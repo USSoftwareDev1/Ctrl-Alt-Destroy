@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ctrl-Alt-Destroy Build Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE everyday dev log, clear and exact
+   IDEA a keyboard: each finished step is a keycap pressed into the board, the app's window sits above it
+   PICTURE the 1920x1080 game window drawn at true 16:9, showing what the app looks like right now
+   COLOUR white ground, charcoal ink, keycap greys, one hot "destroy" red-orange for done/current
+   TYPE Space Grotesk display + Inter text, JetBrains Mono for paths only
+   LAYOUT laptop: title row, window picture left + keycap steps right; phone: title, window, keys, details */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111215);
+--ink:light-dark(#17181b,#eceef2);
+--mute:light-dark(#5d6068,#a3a7b0);
+--line:light-dark(#dfe1e5,#2a2c32);
+--panel:light-dark(#f4f5f7,#1a1c20);
+--cap:light-dark(#eceef1,#25272d);
+--capside:light-dark(#c9ccd2,#0b0c0e);
+--hot:light-dark(#ff3d1f,#ff6a4d);
+--hotink:light-dark(#ffffff,#1a0a06);
+--screen:light-dark(#1d2026,#07080a);
+--screenink:#c9ced8;
+--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+h2{font-size:24px;margin-bottom:14px}
+h3{font-size:18px;margin:18px 0 6px}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:14px;overflow-wrap:anywhere}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:28px}
+.status{color:var(--mute);margin:8px 0 0}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--hot);color:var(--hotink);font-weight:600;padding:8px 14px;border-radius:999px;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+/* the game window */
+.win{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.bar b{font-weight:600}
+.bar span{margin-left:auto;color:var(--mute);white-space:nowrap}
+.dots{display:flex;gap:6px}.dots i{width:11px;height:11px;border-radius:50%;background:var(--capside)}
+.screen{position:relative;aspect-ratio:16/9;background:var(--screen);color:var(--screenink);display:grid;place-items:center;text-align:center;padding:24px}
+.screen::before{content:"";position:absolute;inset:14px;border:1px dashed #ffffff26;border-radius:4px}
+.screen p{margin:0;max-width:30ch}
+.screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.screen.shot::before{display:none}
+.screen.shot .rw,.screen.shot .rh{z-index:1}
+.screen .big{font-family:"Space Grotesk",sans-serif;font-size:clamp(20px,2.6vw,30px);color:#fff;margin-bottom:6px}
+.rw,.rh{position:absolute;font:12px "JetBrains Mono",monospace;color:#8b93a3}
+.rw{bottom:20px;left:50%;transform:translateX(-50%)}
+.rh{right:20px;top:50%;transform:translateY(-50%) rotate(90deg);transform-origin:center}
+.cap-note{padding:10px 14px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+/* keycaps */
+.keys{display:flex;flex-direction:column;gap:12px}
+.keys h2{margin:0 0 2px}
+.key{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;text-decoration:none;color:inherit;background:var(--cap);border-radius:12px;padding:14px 16px;box-shadow:0 6px 0 var(--capside);transition:transform .15s,box-shadow .15s;min-height:44px}
+.key:hover,.key:focus-visible{transform:translateY(2px);box-shadow:0 4px 0 var(--capside);outline:none}
+.key:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.key.done{background:var(--hot);color:var(--hotink);box-shadow:0 2px 0 color-mix(in srgb,var(--hot) 55%,#000);transform:translateY(4px)}
+.key.next{background:transparent;border:2px dashed var(--line);box-shadow:none;color:var(--mute)}
+.num{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:28px;width:1.6em;text-align:center}
+.key small{display:block;opacity:.85;font-size:14px}
+.key strong{display:block;font-size:16px;line-height:1.3}
+.tally{display:flex;gap:24px;flex-wrap:wrap;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}
+.tally div{font-size:14px;color:var(--mute)}
+.tally b{display:block;font:700 28px "Space Grotesk",sans-serif;color:var(--ink)}
+/* step detail */
+.steps{border-top:1px solid var(--line)}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,48px);padding-block:28px;border-bottom:1px solid var(--line)}
+.step header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+.step header .when{color:var(--mute);font-size:14px}
+.step ul,.step ol{margin:0;padding-left:20px}
+.step li{margin-bottom:6px}
+.files li{list-style:none;margin-left:-20px;display:flex;gap:10px;flex-wrap:wrap}
+.files .tag{font-size:13px;font-weight:600;padding:1px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.pass{color:var(--ok);font-weight:600}
+.stepimg{margin:14px 0 0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#212225}
+.stepimg img{display:block;width:100%;height:auto}
+.stepimg figcaption{padding:8px 12px;font-size:14px;color:var(--mute);background:var(--panel)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
+.foot{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){.key{transition:none}}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.step{grid-template-columns:minmax(0,1fr)}table{font-size:13px}th,td{padding:6px 4px}.rh,.rw{display:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Ctrl-Alt-Destroy build log</h1>
+      <p class="status" id="status">Godot 4 desktop app, built one step at a time.</p>
+    </div>
+    <span class="pill" id="pill">Step 1 done</span>
+  </div>
+
+  <section class="hero">
+    <div class="win" aria-label="Current state of the game window">
+      <div class="bar"><div class="dots"><i></i><i></i><i></i></div><b>Ctrl-Alt-Destroy</b><span id="winsize">1920 × 1080</span></div>
+      <div class="screen" id="screen">
+        <div><p class="big" id="scrTitle"></p><p id="scrBody"></p></div>
+        <span class="rw">1920 px</span><span class="rh">1080 px</span>
+      </div>
+      <div class="cap-note" id="scrNote"></div>
+    </div>
+    <div class="keys">
+      <h2>Steps</h2>
+      <div id="keyList" class="keys"></div>
+      <div class="tally" id="tally"></div>
+    </div>
+  </section>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>What each step did</h2>
+  <div class="steps" id="steps"></div>
+  <h2 style="margin-top:36px">Current project settings</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Setting</th><th>Value</th><th>Where to change it</th></tr></thead>
+    <tbody id="settings"></tbody>
+  </table></div>
+  <p class="foot">Updated by Claude after each step. The game itself runs in Godot; this page only reports on it.</p>
+</div></section>
+
+<script>
+{
+// ---- Edit this data after each step ----
+const SCREEN = {
+  shot: "shots/step10.png",   // real frame captured from the running app; leave "" to show title/body instead
+  title: "",
+  body: "",
+  note: "Real frame from the running app (AI Lab open). Since Step 11 every colour here comes from the shared theme; the look is pixel-identical to before."
+};
+const STEPS = [
+  {
+    n: 1, date: "7 Dec 2026", title: "Empty Godot 4 project for Windows at 1920×1080",
+    changed: [
+      "Created the project, named Ctrl-Alt-Destroy, using Godot's Forward+ renderer.",
+      "Base window size 1920×1080, windowed and resizable. Content scales with the window.",
+      "Added a Windows Desktop export preset (64-bit), building to build/windows/Ctrl-Alt-Destroy.exe.",
+      "No scenes, scripts or gameplay: the project is intentionally empty."
+    ],
+    files: [
+      ["project.godot", "new"], ["export_presets.cfg", "new"], [".gitignore", "new"], [".gitattributes", "new"]
+    ],
+    tests: [
+      "Opened the project in Godot 4.7.2 without a window: loaded with no errors.",
+      "Asked the engine to read back its settings: name Ctrl-Alt-Destroy, 1920 × 1080, forward_plus."
+    ],
+    verify: [
+      "In Godot, choose Import and select project.godot in the Ctrl-Alt-Destroy folder.",
+      "Project → Project Settings → Display → Window: width 1920, height 1080, stretch mode canvas_items.",
+      "Project → Export: the Windows Desktop preset is listed."
+    ],
+    note: "Windows export templates aren't installed yet, so building an .exe needs them first (Editor → Manage Export Templates)."
+  },
+  {
+    n: 2, date: "7 Dec 2026", title: "Full-screen dark charcoal background",
+    changed: [
+      "Added the app's first scene, Main, and made it the scene that runs when you press Play.",
+      "Main holds one full-screen ColorRect called Background, coloured charcoal #212225. It stretches with the window and ignores mouse clicks.",
+      "The colour lives in the scene, so you can change it in Godot's Inspector without touching code.",
+      "Changed the window's stretch aspect from keep to expand. With keep, any window that isn't 16:9 showed black bars at the edges instead of charcoal."
+    ],
+    files: [
+      ["scenes/main.tscn", "new"], ["project.godot", "edited"]
+    ],
+    tests: [
+      "Ran the app at 1920 × 1080 and captured a frame: corners and centre are all #212225.",
+      "Resized a real window to 16:9, 16:10, ultrawide and near-square: the background fills the whole window every time.",
+      "Reopened the project in Godot: no errors or warnings."
+    ],
+    verify: [
+      "Open the project in Godot and press Play (F5). The window should be solid dark charcoal.",
+      "Drag the window's edges to any shape: the charcoal should fill it with no black bars.",
+      "Open scenes/main.tscn, select Background, and change Color in the Inspector to try another shade."
+    ]
+  },
+  {
+    n: 3, date: "7 Dec 2026", title: "Thin horizontal header across the top",
+    changed: [
+      "Added a Header panel to the Main scene, pinned to the top edge and stretching across the full width.",
+      "It is 36 px tall, a slightly lighter charcoal (#2b2d31) than the background, with a 1 px divider line (#3d4046) along its bottom edge.",
+      "The header is empty and ignores mouse clicks. Its height and colours are set in the scene, so you can change them in the Inspector without code."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Captured a frame at 1920 × 1080: rows 0–34 are the header colour, row 35 is the divider, row 36 and below are the background.",
+      "Resized a real window to 16:9, 16:10, ultrawide and near-square: the header stays at the top, 36 px tall, spanning the full width each time.",
+      "Reopened the project in Godot: no errors or warnings."
+    ],
+    verify: [
+      "Press Play (F5) in Godot: a thin, slightly lighter bar runs across the top of the charcoal screen.",
+      "Resize the window: the bar always spans edge to edge and keeps the same thickness.",
+      "In scenes/main.tscn, select Header: Layout → Size changes its height; Theme Overrides → Styles → Panel changes its colour and divider."
+    ]
+  },
+  {
+    n: 4, date: "7 Dec 2026", title: "Green EXTINCTION OS title, upper left",
+    changed: [
+      "Added a Title label inside the header reading EXTINCTION OS.",
+      "Bold 16 px text in green #4ade80, using the Segoe UI system font (Arial as a fallback), 16 px in from the left and centred in the header's height.",
+      "Text, colour, size and font are all set in the scene, so you can change them in the Inspector without code.",
+      "Only the title was added. The icon, version number and ONLINE status in the reference image were left out."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Read the label back from the running app: text EXTINCTION OS, colour #4ade80, 16 px, Segoe UI bold.",
+      "Captured a frame at 1920 × 1080: the green text sits at x 17–136, y 13–23, inside the 36 px header.",
+      "Resized a real window to 16:9, ultrawide and near-square: the title stays in the upper-left corner, inside the header.",
+      "Reopened the project in Godot: no errors or warnings."
+    ],
+    verify: [
+      "Press Play (F5): EXTINCTION OS appears in green at the left end of the header.",
+      "Resize the window: the title stays pinned to the upper-left corner.",
+      "In scenes/main.tscn, select Header → Title to edit its text, colour (Theme Overrides → Colors) or size (Theme Overrides → Font Sizes)."
+    ]
+  },
+  {
+    n: 5, date: "7 Dec 2026", title: "Empty resource bar beneath the header",
+    changed: [
+      "Added a ResourceBar panel directly under the header, stretching across the full width.",
+      "It is 40 px tall (y 36–76), in #26282c, a shade between the header and the background, with the same 1 px divider line along its bottom.",
+      "It is empty, with no resources or text, and ignores mouse clicks. Height and colours are set in the scene and can be changed in the Inspector.",
+      "It is positioned by offset, so if the header's height changes, the bar's Top offset needs to change to match."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Captured a frame at 1920 × 1080: header to y 35, resource bar y 36–75 with its divider on y 75, background from y 76.",
+      "Resized a real window to 16:9, ultrawide and near-square: the bar always starts exactly at the header's bottom edge and spans the full width.",
+      "Confirmed the bar has no children (empty) and the EXTINCTION OS title is unchanged.",
+      "Reopened the project in Godot: no errors or warnings."
+    ],
+    verify: [
+      "Press Play (F5): a second, empty strip sits directly under the header, a little darker than it.",
+      "Resize the window: the strip stays under the header and spans edge to edge.",
+      "In scenes/main.tscn, select ResourceBar: Layout → Transform sets its position and height; Theme Overrides → Styles → Panel sets its colour."
+    ]
+  },
+  {
+    n: 6, date: "7 Dec 2026", title: "Empty display area in the centre",
+    changed: [
+      "Added a DisplayArea panel that fills the screen below the resource bar, with a 24 px margin on every side.",
+      "At 1920 × 1080 it is 1872 × 956 px (about 86% of the screen), running from y 100 to y 1056.",
+      "It is a slightly darker inset (#191a1d) with a 1 px border (#3d4046) and 4 px rounded corners.",
+      "It is empty and ignores mouse clicks. Margins and colours are set in the scene and can be changed in the Inspector.",
+      "Its 100 px top margin assumes the header and resource bar stay 76 px tall in total."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Captured a frame at 1920 × 1080: border on x 24 and x 1895, y 100 and y 1055, empty #191a1d inside, background outside.",
+      "Resized a real window to 16:9, ultrawide and near-square: the area keeps a 24 px gap below the bar and 24 px margins left, right and bottom, stays centred, and covers 86–91% of the screen.",
+      "Confirmed the area has no children (empty) and the background, header, title and resource bar are unchanged."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "A large, slightly darker rectangle with a thin border should fill the screen under the resource bar.",
+      "Resize the window: the rectangle grows and shrinks with it, keeping even margins.",
+      "In scenes/main.tscn, select DisplayArea: Layout → Transform sets its margins; Theme Overrides → Styles → Panel sets its colour, border and corners."
+    ]
+  },
+  {
+    n: 7, date: "7 Dec 2026", title: "Narrow information panel right of the display",
+    changed: [
+      "Added an InfoPanel pinned to the right edge: a fixed 320 px wide, 24 px from the right, with the same top and bottom as the display area.",
+      "Narrowed the display area's right edge from 24 px to 360 px in, leaving a 16 px gap before the panel. At 1920 × 1080 the display is now 1536 × 956.",
+      "The panel shares the display area's style (dark inset, thin border, rounded corners), so changing that style changes both.",
+      "It is empty and ignores mouse clicks. Width and margins are set in the scene and can be changed in the Inspector."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Captured a frame at 1920 × 1080 and read across the middle row: display border at x 24 and 1559, 16 px gap, panel border at x 1576 and 1895, background at the edges.",
+      "Resized a real window to 16:9, ultrawide and near-square: the panel stays 320 px wide on the right, tops and bottoms line up with the display, gaps stay 16 px and 24 px, and the display takes the extra space.",
+      "Confirmed the panel is empty and the background, header, title and resource bar are unchanged."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "A tall, narrow panel should sit on the right, beside a slightly narrower central display.",
+      "Resize the window: the panel keeps its width while the display grows or shrinks.",
+      "In scenes/main.tscn, select InfoPanel: Layout → Transform sets its width and margins. If you change its width, change DisplayArea's Right offset to match."
+    ]
+  },
+  {
+    n: 8, date: "7 Dec 2026", title: "Terminal output panel below the display",
+    changed: [
+      "Added a TerminalPanel pinned to the bottom, under the central display: a fixed 220 px tall, 24 px from the bottom, lined up with the display's left and right edges.",
+      "Raised the display area's bottom edge from 24 px to 260 px up, leaving a 16 px gap above the terminal. At 1920 × 1080 the display is now 1536 × 720.",
+      "The terminal uses its own darker style (#121315) so it reads as a separate output area, with the same thin border and rounded corners.",
+      "It is an empty panel: no text, scrolling or terminal behaviour yet. It ignores mouse clicks. The information panel on the right still runs the full height."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Captured a frame at 1920 × 1080 and read down a column: display y 100–819, 16 px gap, terminal y 836–1055 in #121315, background below.",
+      "Resized a real window to 16:9, ultrawide and near-square: the terminal stays 220 px tall with matching left and right edges, the 16 px gap and 24 px bottom margin hold, and the display absorbs the extra height.",
+      "Confirmed the information panel still runs from the display's top to the terminal's bottom, and the earlier elements are unchanged."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "A darker, wide panel should sit under the central display, with the information panel still running full height on the right.",
+      "Resize the window: the terminal keeps its height while the display grows or shrinks.",
+      "In scenes/main.tscn, select TerminalPanel: Layout → Transform sets its height. If you change it, change DisplayArea's Bottom offset by the same amount."
+    ]
+  },
+  {
+    n: 9, date: "7 Dec 2026", title: "Four navigation buttons along the bottom",
+    changed: [
+      "Added a NavBar row across the full bottom of the screen: 48 px tall, 24 px from the edges, holding four buttons labelled World, AI Lab, Systems and Intel.",
+      "The buttons share the width equally (459 px each at 1920 × 1080) with 12 px between them, and resize with the window.",
+      "Styled to match the app: dark grey with a thin border, text and border turn green on hover, a dark green fill while pressed, and a green outline when focused with the keyboard.",
+      "Moved the display, terminal and information panel up 64 px to make room. The terminal stays 220 px tall, so the display is now 1536 × 656 at 1920 × 1080.",
+      "The buttons can be clicked but do nothing yet: no screens or switching were added.",
+      "All button colours, font and spacing live in one Theme on NavBar, so they can be changed in one place."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Read the buttons back from the running app: World, AI Lab, Systems, Intel, in that order.",
+      "Resized a real window to 16:9, ultrawide and near-square: the bar keeps 24 px margins, the four buttons stay equal width (within 1 px) and 48 px tall, and all 16 px gaps hold.",
+      "Simulated a mouse click on the centre of each button: all four registered as pressed.",
+      "Captured a frame at 1920 × 1080: terminal ends at y 991, 16 px gap, buttons from y 1008 to 1055, 24 px of background below."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Four buttons, World, AI Lab, Systems and Intel, should run along the bottom of the window.",
+      "Hover over each: the text and border should turn green. Click one: it briefly fills dark green. Nothing else happens yet.",
+      "In scenes/main.tscn, select NavBar → Theme to change all four buttons' look at once, or a single button to change its label."
+    ]
+  },
+  {
+    n: 10, date: "7 Dec 2026", title: "Navigation buttons switch the central display",
+    changed: [
+      "Added four empty views inside the central display: WorldView, AILabView, SystemsView and IntelView. Only one is visible at a time.",
+      "Each view shows only a dim label with its name, centred, so you can tell which one is open. There is no other content.",
+      "Clicking a navigation button shows its view. The button for the open view stays highlighted in green, and clicking it again keeps it open.",
+      "The app starts on World. The starting view is a setting on DisplayArea (Default View).",
+      "Each button names its view in its Metadata (view), so the pairing can be changed in the Inspector.",
+      "The switching code is a small UI-only script, scripts/ui/view_switcher.gd, attached to DisplayArea. No game logic was added."
+    ],
+    files: [
+      ["scripts/ui/view_switcher.gd", "new"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Checked the new script for errors: none.",
+      "On start, only WorldView is visible and only the World button is lit.",
+      "Simulated mouse clicks on AI Lab, Systems, Intel, World, then World again: each time exactly one view was visible, it was the matching one, and only its button was lit.",
+      "Captured a frame after each click: the display's label and the lit button changed together."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The app opens on World: the display shows a dim 'World' and the World button is green.",
+      "Click AI Lab, Systems and Intel in turn: the display's label changes and the clicked button stays green.",
+      "In scenes/main.tscn, select DisplayArea to change Default View, or a button's Metadata → view to change which view it opens."
+    ]
+  },
+  {
+    n: 11, date: "7 Dec 2026", title: "Shared interface theme",
+    changed: [
+      "Created one shared theme file, themes/extinction_theme.tres, applied to the whole app from the Main node.",
+      "Dark backgrounds: named styles for the background, header, resource bar, standard panels and the terminal.",
+      "Green terminal text: a TerminalText label style and the default for rich text, both green #4ade80 in a monospace font (Cascadia Mono, falling back to Consolas).",
+      "Amber warnings: WarningText (#f5a524) and a WarningPanel with a dark amber fill and amber border.",
+      "Red critical alerts: CriticalText (#ef4444) and a CriticalPanel with a dark red fill and red border.",
+      "Also holds the button styles, title and placeholder text, and a Palette of named colours (terminal_green, warning_amber, critical_red and others) for future code to read.",
+      "Moved every existing element off its own private styling onto the shared theme. The background became a Panel so the theme controls it too. Nothing looks different.",
+      "No warnings or alerts are shown in the app yet: the styles are ready to use."
+    ],
+    files: [
+      ["themes/extinction_theme.tres", "new"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Captured all four views before and after the change and compared them pixel by pixel: 0 pixels differ in any view.",
+      "Navigation still works: simulated clicks switch views and light the right button, as in Step 10.",
+      "Built a test-only swatch from the theme: terminal text #4ade80, warning text #f5a524 on #2a2110, critical text #ef4444 on #2a1214, all in Cascadia Mono 15 px.",
+      "Listed the theme's contents: 6 panel styles, 5 label styles, the NavBar style and 9 palette colours."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5): the app should look exactly as before.",
+      "In the FileSystem dock, double-click themes/extinction_theme.tres to open the Theme editor and see every style.",
+      "Change a colour there, for example HeaderPanel's panel colour, and press Play: the header changes, showing the app uses the shared theme.",
+      "To try the alert styles: add a Label anywhere, set Theme → Type Variation to WarningText or CriticalText, and it turns amber or red."
+    ],
+    image: "shots/step11-theme.png",
+    imageCaption: "Test swatch drawn with the shared theme: terminal, warning and critical styles. Not shown in the app."
+  },
+  {
+    n: 12, date: "7 Dec 2026", title: "Interface resizes correctly with the window",
+    changed: [
+      "Tested the layout at 11 window sizes plus maximised and fullscreen. The layout already held at every size: no overlaps, nothing off-screen, no clipped text, margins kept.",
+      "The one real problem: the window could be dragged down to 64 × 64, and because the interface scales with the window, text became unreadable (8 px at 960 × 540, 3 px at 400 × 300).",
+      "Added a minimum window size of 1280 × 720, where 16 px interface text is still about 11 px on screen. If a screen is smaller than that, the minimum shrinks to fit the screen.",
+      "The minimum is a setting on the Main node (Min Window Size), handled by a small UI-only script, scripts/ui/window_limits.gd.",
+      "Nothing else changed: the scaling, layout, theme and navigation are as before."
+    ],
+    files: [
+      ["scripts/ui/window_limits.gd", "new"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Resized a real window to 1920×1080, 1280×720, 2560×1440, 3440×1440, 1920×1200, tall 1080×1350 and wide 2560×600: every panel inside the window, no overlaps, no clipped labels.",
+      "Asked for 960×540, 640×360 and 400×300, and asked the operating system directly for 500×300: the window stopped at 1280×720 each time.",
+      "Maximised (1920 × 1111 on this screen), fullscreen (1920 × 1200) and back to windowed: the interface filled the window each time, keeping the 24 px margins.",
+      "Navigation and the normal start-up run still work, with no errors."
+    ],
+    verify: [
+      "In the open Godot editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Drag the window's corner smaller: it stops at 1280 × 720 and everything stays readable.",
+      "Drag it wider, taller, or maximise it: the panels stretch to fill the window, the right panel and button bar keep their size, and the gaps stay even.",
+      "To change the limit, select Main in scenes/main.tscn and edit Min Window Size."
+    ],
+    image: "shots/step12-1280x720.png",
+    imageCaption: "Real frame at the new minimum window size, 1280 × 720."
+  }
+];
+const SETTINGS = [
+  ["Window size", "1920 × 1080", "Display → Window → Size"],
+  ["Window mode", "Windowed, resizable", "Display → Window → Size"],
+  ["Minimum window", "1280 × 720", "scenes/main.tscn → Main → Min Window Size"],
+  ["Stretch", "canvas_items, expand aspect", "Display → Window → Stretch"],
+  ["Main scene", "scenes/main.tscn", "Application → Run → Main Scene"],
+  ["Background colour", "#212225", "scenes/main.tscn → Background → Color"],
+  ["Header", "36 px, #2b2d31, 1 px #3d4046 divider", "scenes/main.tscn → Header"],
+  ["Title", "EXTINCTION OS, 16 px bold, #4ade80", "scenes/main.tscn → Header → Title"],
+  ["Resource bar", "40 px under header, #26282c, empty", "scenes/main.tscn → ResourceBar"],
+  ["Display area", "1536 × 656 at 1080p, #191a1d, 1 px border, empty", "scenes/main.tscn → DisplayArea"],
+  ["Info panel", "320 px wide, right side, same style, empty", "scenes/main.tscn → InfoPanel"],
+  ["Terminal panel", "220 px tall under display, #121315, empty", "scenes/main.tscn → TerminalPanel"],
+  ["Navigation", "World, AI Lab, Systems, Intel; 48 px row", "scenes/main.tscn → NavBar (Theme)"],
+  ["Views", "One per button, empty; starts on World", "DisplayArea → Default View; each button → Metadata → view"],
+  ["Theme", "Dark panels, green #4ade80, amber #f5a524, red #ef4444", "themes/extinction_theme.tres"],
+  ["Renderer", "Forward+", "Rendering → Renderer"],
+  ["Export target", "Windows Desktop, x86_64", "Project → Export"],
+  ["Engine", "Godot 4.7.2", "Installed on this PC"]
+];
+// ----------------------------------------
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const last = STEPS[STEPS.length - 1];
+
+document.getElementById("scrTitle").textContent = SCREEN.title;
+document.getElementById("scrBody").textContent = SCREEN.body;
+document.getElementById("scrNote").textContent = SCREEN.note;
+if (SCREEN.shot) {
+  const scr = document.getElementById("screen");
+  const img = document.createElement("img");
+  img.src = SCREEN.shot;
+  img.alt = "Frame captured from the running app";
+  scr.classList.add("shot");
+  scr.prepend(img);
+}
+document.getElementById("pill").textContent = `Step ${last.n} done`;
+document.getElementById("status").textContent = `Godot 4 desktop app, built one step at a time. Last update ${last.date}.`;
+
+document.getElementById("keyList").innerHTML =
+  STEPS.map(s => `<a class="key done" href="#step-${s.n}"><span class="num">${s.n}</span><span><small>Done</small><strong>${esc(s.title)}</strong></span></a>`).join("") +
+  `<div class="key next"><span class="num">${last.n + 1}</span><span><small>Next</small><strong>Waiting for your next step</strong></span></div>`;
+
+const fileCount = new Set(STEPS.flatMap(s => s.files.map(f => f[0]))).size;
+document.getElementById("tally").innerHTML =
+  `<div><b>${STEPS.length}</b>steps done</div><div><b>${fileCount}</b>project files</div><div><b>${STEPS.reduce((a, s) => a + s.tests.length, 0)}</b>checks passed</div>`;
+
+const list = (arr, tag) => `<${tag}>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>`;
+document.getElementById("steps").innerHTML = STEPS.slice().reverse().map(s => `
+  <article class="step" id="step-${s.n}">
+    <header><h3 style="margin:0">Step ${s.n}: ${esc(s.title)}</h3><span class="when">${esc(s.date)}</span></header>
+    <div>
+      <h3>What changed</h3>${list(s.changed, "ul")}
+      <h3>Files</h3><ul class="files">${s.files.map(f => `<li><code>${esc(f[0])}</code><span class="tag">${esc(f[1])}</span></li>`).join("")}</ul>
+    </div>
+    <div>
+      <h3>Tests run</h3><ul>${s.tests.map(t => `<li><span class="pass">Passed</span> ${esc(t)}</li>`).join("")}</ul>
+      <h3>How to check it yourself</h3>${list(s.verify, "ol")}
+      ${s.note ? `<p class="foot">${esc(s.note)}</p>` : ""}
+      ${s.image ? `<figure class="stepimg"><img src="${esc(s.image)}" alt="${esc(s.imageCaption || "")}"><figcaption>${esc(s.imageCaption || "")}</figcaption></figure>` : ""}
+    </div>
+  </article>`).join("");
+
+document.getElementById("settings").innerHTML = SETTINGS.map(r =>
+  `<tr><td>${esc(r[0])}</td><td class="v">${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+}
+</script>
+</body>
+</html>

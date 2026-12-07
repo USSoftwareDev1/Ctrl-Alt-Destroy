@@ -1,0 +1,221 @@
+[gd_scene load_steps=4 format=3 uid="uid://b7k2m4ctrlalt"]
+
+[ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
+[ext_resource type="Script" path="res://scripts/ui/window_limits.gd" id="3_winlim"]
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("3_winlim")
+
+[node name="Background" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_type_variation = &"BackgroundPanel"
+
+[node name="Header" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 36.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"HeaderPanel"
+
+[node name="Title" type="Label" parent="Header"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_right = 216.0
+grow_vertical = 2
+theme_type_variation = &"TitleLabel"
+text = "EXTINCTION OS"
+vertical_alignment = 1
+
+[node name="ResourceBar" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 36.0
+offset_bottom = 76.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_type_variation = &"ResourceBarPanel"
+
+[node name="DisplayArea" type="Panel" parent="." node_paths=PackedStringArray("nav_bar")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 100.0
+offset_right = -360.0
+offset_bottom = -324.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_viewsw")
+nav_bar = NodePath("../NavBar")
+
+[node name="InfoPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -344.0
+offset_top = 100.0
+offset_right = -24.0
+offset_bottom = -88.0
+grow_horizontal = 0
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TerminalPanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -308.0
+offset_right = -360.0
+offset_bottom = -88.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_type_variation = &"TerminalPanel"
+
+[node name="NavBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -72.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"NavBar"
+
+[node name="WorldButton" type="Button" parent="NavBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "World"
+metadata/view = &"WorldView"
+
+[node name="AILabButton" type="Button" parent="NavBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "AI Lab"
+metadata/view = &"AILabView"
+
+[node name="SystemsButton" type="Button" parent="NavBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Systems"
+metadata/view = &"SystemsView"
+
+[node name="IntelButton" type="Button" parent="NavBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Intel"
+metadata/view = &"IntelView"
+
+[node name="WorldView" type="Control" parent="DisplayArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Placeholder" type="Label" parent="DisplayArea/WorldView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PlaceholderLabel"
+text = "World"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="AILabView" type="Control" parent="DisplayArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Placeholder" type="Label" parent="DisplayArea/AILabView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PlaceholderLabel"
+text = "AI Lab"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SystemsView" type="Control" parent="DisplayArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Placeholder" type="Label" parent="DisplayArea/SystemsView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PlaceholderLabel"
+text = "Systems"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="IntelView" type="Control" parent="DisplayArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Placeholder" type="Label" parent="DisplayArea/IntelView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"PlaceholderLabel"
+text = "Intel"
+horizontal_alignment = 1
+vertical_alignment = 1

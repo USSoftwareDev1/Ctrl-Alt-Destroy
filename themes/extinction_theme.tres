@@ -1,0 +1,202 @@
+[gd_resource type="Theme" load_steps=17 format=3]
+
+[sub_resource type="SystemFont" id="SystemFont_ui"]
+font_names = PackedStringArray("Segoe UI", "Arial", "Sans-Serif")
+
+[sub_resource type="SystemFont" id="SystemFont_ui_semibold"]
+font_names = PackedStringArray("Segoe UI", "Arial", "Sans-Serif")
+font_weight = 600
+
+[sub_resource type="SystemFont" id="SystemFont_ui_bold"]
+font_names = PackedStringArray("Segoe UI", "Arial", "Sans-Serif")
+font_weight = 700
+
+[sub_resource type="SystemFont" id="SystemFont_mono"]
+font_names = PackedStringArray("Cascadia Mono", "Consolas", "Courier New", "Monospace")
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_background"]
+bg_color = Color(0.129, 0.133, 0.145, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_header"]
+bg_color = Color(0.169, 0.176, 0.192, 1)
+border_width_bottom = 1
+border_color = Color(0.239, 0.251, 0.275, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_resourcebar"]
+bg_color = Color(0.149, 0.157, 0.173, 1)
+border_width_bottom = 1
+border_color = Color(0.239, 0.251, 0.275, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_panel"]
+bg_color = Color(0.098, 0.102, 0.114, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.251, 0.275, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_terminal"]
+bg_color = Color(0.071, 0.075, 0.082, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.251, 0.275, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_warning"]
+bg_color = Color(0.165, 0.129, 0.063, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.961, 0.647, 0.141, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_critical"]
+bg_color = Color(0.165, 0.071, 0.078, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.937, 0.267, 0.267, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_normal"]
+bg_color = Color(0.149, 0.157, 0.173, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.239, 0.251, 0.275, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_hover"]
+bg_color = Color(0.188, 0.196, 0.216, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.871, 0.502, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_pressed"]
+bg_color = Color(0.11, 0.2, 0.141, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.29, 0.871, 0.502, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_disabled"]
+bg_color = Color(0.129, 0.133, 0.145, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.2, 0.208, 0.227, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_button_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.29, 0.871, 0.502, 0.6)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[resource]
+default_font = SubResource("SystemFont_ui")
+default_font_size = 16
+Button/colors/font_color = Color(0.788, 0.808, 0.847, 1)
+Button/colors/font_disabled_color = Color(0.4, 0.416, 0.447, 1)
+Button/colors/font_focus_color = Color(0.788, 0.808, 0.847, 1)
+Button/colors/font_hover_color = Color(0.29, 0.871, 0.502, 1)
+Button/colors/font_hover_pressed_color = Color(0.29, 0.871, 0.502, 1)
+Button/colors/font_pressed_color = Color(0.29, 0.871, 0.502, 1)
+Button/font_sizes/font_size = 16
+Button/fonts/font = SubResource("SystemFont_ui_semibold")
+Button/styles/disabled = SubResource("StyleBox_button_disabled")
+Button/styles/focus = SubResource("StyleBox_button_focus")
+Button/styles/hover = SubResource("StyleBox_button_hover")
+Button/styles/hover_pressed = SubResource("StyleBox_button_pressed")
+Button/styles/normal = SubResource("StyleBox_button_normal")
+Button/styles/pressed = SubResource("StyleBox_button_pressed")
+BackgroundPanel/base_type = &"Panel"
+BackgroundPanel/styles/panel = SubResource("StyleBox_background")
+CriticalPanel/base_type = &"Panel"
+CriticalPanel/styles/panel = SubResource("StyleBox_critical")
+CriticalText/base_type = &"Label"
+CriticalText/colors/font_color = Color(0.937, 0.267, 0.267, 1)
+CriticalText/fonts/font = SubResource("SystemFont_mono")
+CriticalText/font_sizes/font_size = 15
+HeaderPanel/base_type = &"Panel"
+HeaderPanel/styles/panel = SubResource("StyleBox_header")
+Label/colors/font_color = Color(0.788, 0.808, 0.847, 1)
+NavBar/base_type = &"HBoxContainer"
+NavBar/constants/separation = 12
+Palette/colors/background = Color(0.129, 0.133, 0.145, 1)
+Palette/colors/border = Color(0.239, 0.251, 0.275, 1)
+Palette/colors/critical_red = Color(0.937, 0.267, 0.267, 1)
+Palette/colors/muted_text = Color(0.353, 0.373, 0.416, 1)
+Palette/colors/panel = Color(0.098, 0.102, 0.114, 1)
+Palette/colors/terminal = Color(0.071, 0.075, 0.082, 1)
+Palette/colors/terminal_green = Color(0.29, 0.871, 0.502, 1)
+Palette/colors/text = Color(0.788, 0.808, 0.847, 1)
+Palette/colors/warning_amber = Color(0.961, 0.647, 0.141, 1)
+Panel/styles/panel = SubResource("StyleBox_panel")
+PlaceholderLabel/base_type = &"Label"
+PlaceholderLabel/colors/font_color = Color(0.353, 0.373, 0.416, 1)
+PlaceholderLabel/fonts/font = SubResource("SystemFont_ui_semibold")
+PlaceholderLabel/font_sizes/font_size = 20
+ResourceBarPanel/base_type = &"Panel"
+ResourceBarPanel/styles/panel = SubResource("StyleBox_resourcebar")
+RichTextLabel/colors/default_color = Color(0.29, 0.871, 0.502, 1)
+RichTextLabel/font_sizes/normal_font_size = 15
+RichTextLabel/fonts/normal_font = SubResource("SystemFont_mono")
+TerminalPanel/base_type = &"Panel"
+TerminalPanel/styles/panel = SubResource("StyleBox_terminal")
+TerminalText/base_type = &"Label"
+TerminalText/colors/font_color = Color(0.29, 0.871, 0.502, 1)
+TerminalText/fonts/font = SubResource("SystemFont_mono")
+TerminalText/font_sizes/font_size = 15
+TitleLabel/base_type = &"Label"
+TitleLabel/colors/font_color = Color(0.29, 0.871, 0.502, 1)
+TitleLabel/fonts/font = SubResource("SystemFont_ui_bold")
+TitleLabel/font_sizes/font_size = 16
+WarningPanel/base_type = &"Panel"
+WarningPanel/styles/panel = SubResource("StyleBox_warning")
+WarningText/base_type = &"Label"
+WarningText/colors/font_color = Color(0.961, 0.647, 0.141, 1)
+WarningText/fonts/font = SubResource("SystemFont_mono")
+WarningText/font_sizes/font_size = 15
