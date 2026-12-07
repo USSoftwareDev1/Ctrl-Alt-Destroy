@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step10.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step20.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Real frame from the running app (AI Lab open). Since Step 11 every colour here comes from the shared theme; the look is pixel-identical to before."
+  note: "Real frame from the running app: the debug line in the middle of the header reads ticks since start: 41, matching Day 2, Hour 17."
 };
 const STEPS = [
   {
@@ -434,6 +434,280 @@ const STEPS = [
     ],
     image: "shots/step12-1280x720.png",
     imageCaption: "Real frame at the new minimum window size, 1280 × 720."
+  },
+  {
+    n: 13, date: "7 Dec 2026", title: "Phase 2: simulation clock starting at Day 1, Hour 00",
+    changed: [
+      "Added the simulation clock, SimClock, as pure simulation code with no interface parts. It starts when the app starts, at Day 1, Hour 00.",
+      "It keeps the current day and hour, can move forward by whole hours (rolling into the next day after Hour 23), report total hours elapsed, and give a readable label such as \"Day 1, Hour 00\".",
+      "Start day, start hour and hours per day are settings in config/sim_clock_config.tres, editable in the Inspector.",
+      "It is registered as an autoload (Project Settings → Globals), so any later system can read it.",
+      "Not done yet, on purpose: the clock does not tick on its own, and nothing on screen shows it. When the app starts it prints \"SimClock started at Day 1, Hour 00\" to Godot's Output panel."
+    ],
+    files: [
+      ["scripts/simulation/sim_clock.gd", "new"], ["scripts/simulation/sim_clock_config.gd", "new"],
+      ["config/sim_clock_config.tres", "new"], ["project.godot", "edited"]
+    ],
+    tests: [
+      "Both new scripts checked for errors: none.",
+      "15 automated clock checks all passed: starts at Day 1, Hour 00; +1 hour gives Hour 01; Hour 23 + 1 rolls to Day 2, Hour 00; +49 hours from Day 2, Hour 00 gives Day 4, Hour 01; 0 or negative hours are ignored; reset returns to the start.",
+      "Changing the settings in memory to start Day 3, Hour 07 with 10-hour days gave Day 3, Hour 07, then Day 4, Hour 02 after 5 hours. The settings file was left unchanged.",
+      "The real app starts with the clock at Day 1, Hour 00 and the interface and navigation behave as before."
+    ],
+    verify: [
+      "The new autoload is in project.godot, so in the open editor use Project → Reload Current Project.",
+      "Project → Project Settings → Globals → Autoload: SimClock should be listed.",
+      "Press Play (F5) and open the Output panel at the bottom of the editor: it shows \"SimClock started at Day 1, Hour 00\".",
+      "Open config/sim_clock_config.tres to see or change the start day, start hour and hours per day."
+    ],
+    note: "The screen looks the same as Step 12: the clock is not displayed yet."
+  },
+  {
+    n: 14, date: "7 Dec 2026", title: "One simulation hour per real second",
+    changed: [
+      "The simulation clock now runs by itself: one simulation hour passes every real second, so a simulated day takes 24 seconds.",
+      "Leftover fractions of a second carry over between frames, so no time is lost or gained. If a frame takes longer than a second, the clock catches up by the right number of hours.",
+      "The speed is a setting, Real Seconds Per Hour (1.0), in config/sim_clock_config.tres.",
+      "Added a Print Each Hour setting (on), so every new hour shows in Godot's Output panel while nothing on screen displays the clock. Turn it off in the same file.",
+      "The clock follows Godot's game time, so it advances while the app is running and the game isn't paused. There's no pause or speed control yet.",
+      "Still simulation-only code: no interface changes."
+    ],
+    files: [
+      ["scripts/simulation/sim_clock.gd", "edited"], ["scripts/simulation/sim_clock_config.gd", "edited"], ["config/sim_clock_config.tres", "edited"]
+    ],
+    tests: [
+      "12 automated timing checks passed: half a second adds nothing, a full second adds one hour, 60 frames at 60 fps add one hour, 3.7 s adds 3 hours and keeps 0.7 s for later, 18 s crosses into Day 2, zero or negative time is ignored, and at 2 s per hour it takes 2 s to add an hour.",
+      "Real wall-clock run in a real window: 6.00 seconds passed and exactly 6 simulation hours passed (Day 1, Hour 06).",
+      "Recorded the real app for exactly 5 seconds at a fixed 60 fps: the Output showed Hour 01 through Hour 05, one per second.",
+      "The Step 13 clock tests and navigation still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload if asked about changed files, then press Play (F5).",
+      "Open the Output panel: after \"SimClock started at Day 1, Hour 00\" a new line appears every second, Day 1, Hour 01, Hour 02, and so on.",
+      "Leave it running for 24 seconds: it rolls over from Day 1, Hour 23 to Day 2, Hour 00.",
+      "To try another speed, open config/sim_clock_config.tres, set Real Seconds Per Hour to 0.5 or 2, and press Play again."
+    ],
+    note: "The screen still looks the same as Step 12: the clock runs but isn't displayed yet."
+  },
+  {
+    n: 15, date: "7 Dec 2026", title: "Simulation day and hour shown in the header",
+    changed: [
+      "Added a ClockLabel at the right end of the header, 16 px from the edge, showing the clock as \"Day 1, Hour 00\".",
+      "It uses a new HeaderClock style in the shared theme: light grey (#c9ced8) monospaced text, so the line doesn't jiggle as the digits change.",
+      "The clock now announces each change with a time_changed signal. The label listens and redraws only when the hour changes, instead of checking every frame.",
+      "The display is a small UI-only script, scripts/ui/clock_display.gd, that reads the clock and never changes it. The clock still has no interface code."
+    ],
+    files: [
+      ["scripts/ui/clock_display.gd", "new"], ["scripts/simulation/sim_clock.gd", "edited"],
+      ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Both changed scripts checked for errors: none.",
+      "Real window: the label started at Day 1, Hour 00, changed 4 times in 4.2 seconds, and always matched the clock.",
+      "Pushed the clock forward directly: the label showed Day 2, Hour 00 at the day rollover and Day 100, Hour 07 with a three-digit day.",
+      "At 1600×900, 1280×720 and 2400×900 windows: the label stayed inside the header, 16 px from the right, well clear of the title.",
+      "Recorded the app for exactly 5 seconds: the last frame reads Day 1, Hour 05. Earlier clock tests and navigation still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The right end of the header shows Day 1, Hour 00, ticking up one hour per second.",
+      "After 24 seconds it rolls over to Day 2, Hour 00.",
+      "Resize the window: the time stays pinned to the top-right corner."
+    ]
+  },
+  {
+    n: 16, date: "7 Dec 2026", title: "Pause button that freezes the clock",
+    changed: [
+      "Added a Pause button in the header, just left of the clock. Click it to freeze the simulation clock; it then reads Resume and stays lit green. Click again to carry on.",
+      "The clock now has a paused state. While paused it ignores the passing of time entirely, and any part-hour already built up is kept, so resuming picks up exactly where it stopped.",
+      "The clock announces pause and resume, and the button follows it, so pausing from elsewhere in code also updates the button.",
+      "Only the clock freezes: the rest of the interface, such as the navigation buttons, keeps working.",
+      "The button's two labels are settings on the button (Pause Text, Resume Text) and it uses a new, slightly smaller HeaderButton style. The clock's box was narrowed to its text so the two sit side by side."
+    ],
+    files: [
+      ["scripts/ui/pause_button.gd", "new"], ["scripts/simulation/sim_clock.gd", "edited"],
+      ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Both changed scripts checked for errors: none.",
+      "Logic: a paused clock ignored 5 seconds of time; 0.6 s built up before pausing plus 0.4 s after resuming made exactly one hour.",
+      "Real window with simulated mouse clicks: one click paused the clock, the button switched to Resume and stayed lit, and 3.2 real seconds later the clock and header hadn't moved.",
+      "A second click resumed it: the button said Pause again and 2.6 seconds later the clock had gained 2 hours.",
+      "At 1600×900, 1280×720 and 2400×900: the button stays in the header, clear of the title, at least 8 px from the clock text, with Resume fitting.",
+      "All earlier clock tests, navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Watch the header clock count up, then click Pause: the clock stops and the button turns green and reads Resume.",
+      "Wait a few seconds, then click Resume: the clock carries on from where it stopped.",
+      "While paused, click the World / AI Lab / Systems / Intel buttons: they still switch screens."
+    ]
+  },
+  {
+    n: "16a", date: "7 Dec 2026", title: "Pause button looks like a media player's",
+    changed: [
+      "The pause button now shows symbols instead of words: two vertical bars (pause) while the clock runs, and a sideways triangle (play) while it's paused.",
+      "The symbols are drawn in code in the theme's button colours: grey normally, green on hover, and green with a lit border while paused. No image files were added.",
+      "The button is now a small square, 34 × 26 px, in the same spot just left of the clock.",
+      "Hovering over it shows a tooltip, Pause or Resume. Those words are still settings on the button, and the symbol height (12 px) is a new Icon Size setting.",
+      "The clock's pause behaviour from Step 16 is unchanged."
+    ],
+    files: [
+      ["scripts/ui/pause_button.gd", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Checked the changed script for errors: none.",
+      "Measured the drawn symbol pixel by pixel. Running: two separate bars, each the same width on every row, 12 px tall, centred in the button. Paused: one triangle with a flat left edge, 1 px wide at the tips and 10 px in the middle, pointing right, in green.",
+      "Hovering over the button turns the pause bars green.",
+      "Simulated clicks still pause and resume the clock: frozen for 2.5 s while paused, ticking again after resume.",
+      "At 1600×900, 1280×720 and 2400×900 the button stays in the header, clear of the title and the clock.",
+      "The Step 13–15 clock tests, navigation and a 5-second recording still pass. My first pixel check wrongly counted the button's green border as part of the symbol; I narrowed it to the inside of the button and it passed."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Left of the header clock is a small button showing two vertical bars.",
+      "Click it: the clock stops and the button shows a green play triangle. Click again: the clock carries on and the bars come back.",
+      "Hover over the button to see it turn green and show a Pause or Resume tooltip."
+    ]
+  },
+  {
+    n: 17, date: "7 Dec 2026", title: "1×, 2× and 4× speed buttons",
+    changed: [
+      "Added three speed buttons, 1×, 2× and 4×, in the header just left of the pause button. The current speed's button stays lit green. The app starts at 1×.",
+      "At 1× one simulation hour passes per real second, at 2× two hours, and at 4× four hours (a simulated day in 6 seconds).",
+      "The clock now has a speed setting. Part-hours carry over when you change speed, and the speed is kept while paused.",
+      "The list of speeds and the starting speed are settings in config/sim_clock_config.tres (Speed Options, Start Speed). The buttons are built from that list, so adding, say, 8× is a settings change only.",
+      "The buttons are a UI-only script (scripts/ui/speed_buttons.gd) that asks the clock to change speed and follows the clock's current speed."
+    ],
+    files: [
+      ["scripts/ui/speed_buttons.gd", "new"], ["scripts/simulation/sim_clock.gd", "edited"], ["scripts/simulation/sim_clock_config.gd", "edited"],
+      ["config/sim_clock_config.tres", "edited"], ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "All changed scripts checked for errors: none.",
+      "Clock logic: at 2× one second makes 2 hours, at 4× one second makes 4 hours and half a second makes 2; a part-hour built up at 4× carries over to 1×; zero or negative speeds are ignored; a paused clock stays frozen at 4× and keeps its speed.",
+      "Real window, real seconds, simulated clicks: 3 hours in 3.00 s at 1×, 6 hours at 2×, 12 hours at 4×. Exactly one button lit each time; clicking the lit one again keeps it.",
+      "Pause still freezes the clock at 4× and the 4× button stays lit; setting the speed from code lights the matching button.",
+      "At 1600×900, 1280×720 and 2400×900 the row stays in the header, 8 px from the pause button, clear of the title, with every label fitting.",
+      "All earlier tests (Steps 13–16a), navigation and a 5-second recording at 1× still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The header shows 1× 2× 4×, then the pause button, then the clock. 1× is lit.",
+      "Click 2×: the clock counts two hours per second. Click 4×: four hours per second, a new day every 6 seconds.",
+      "Pause while at 4×, then resume: it carries on at 4×. Click 1× to return to normal speed.",
+      "To change the speeds offered, edit Speed Options in config/sim_clock_config.tres."
+    ]
+  },
+  {
+    n: 18, date: "7 Dec 2026", title: "Central simulation tick, once per simulated hour",
+    changed: [
+      "Added sim_tick to the simulation clock: the central heartbeat future simulation systems will connect to for their hourly work.",
+      "It fires exactly once for every simulated hour, in order, carrying the new day, hour and total hours since Day 1, Hour 00.",
+      "If several hours pass in one frame (at 4× speed, a slow frame, or a direct jump), the clock now steps through them one at a time, so no hour is skipped and none fires twice.",
+      "It never fires while paused or when the clock is reset.",
+      "The existing time_changed signal (used by the header clock) is unchanged: it still fires once per change, however many hours passed.",
+      "The Output panel line now says \"SimClock tick: Day 1, Hour 01\", one per tick. Nothing on screen changed."
+    ],
+    files: [
+      ["scripts/simulation/sim_clock.gd", "edited"]
+    ],
+    tests: [
+      "Checked the clock script for errors: none.",
+      "Half an hour gives no tick; a full hour gives exactly one ([Day 1, Hour 01, total 1]).",
+      "A 10-hour jump in a single frame gives 10 ticks, and a 49-hour jump gives 49, all consecutive with no gaps or repeats, crossing two midnights on Hour 00 of Days 2 and 3. time_changed fired once for that jump.",
+      "At 4× one second gives 4 ticks; paused and reset give none.",
+      "Real time with the running clock: 4 ticks in 4.00 s at 1×, 16 ticks in 4.00 s at 4×, always matching the hours the clock moved and in order.",
+      "All earlier tests (Steps 13–17), navigation and a 5-second recording (5 tick lines) still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload if asked about changed files, then press Play (F5).",
+      "In the Output panel a line \"SimClock tick: Day 1, Hour 01\" appears each simulated hour; at 4× they arrive four per second.",
+      "Pause: the tick lines stop. Resume: they continue from the next hour with none missing.",
+      "In scripts/simulation/sim_clock.gd, the sim_tick signal is at the top with a note on how systems should use it."
+    ],
+    note: "The screen looks the same as Step 17: this step only adds the tick signal for later systems."
+  },
+  {
+    n: 19, date: "7 Dec 2026", title: "Daily simulation tick, once per simulated day",
+    changed: [
+      "Added a second signal to the simulation clock, sim_day_tick, which fires exactly once each time a new simulated day begins. It carries the number of the day that just started.",
+      "It fires at the rollover to Hour 00, right after that hour's sim_tick, so daily work always happens after the hourly work for the same moment.",
+      "Like the hourly tick, it never skips or repeats a day when several pass at once, and it doesn't fire for the starting day, while paused, or on reset.",
+      "It follows the Hours Per Day setting, so with 10-hour days it fires every 10 hours.",
+      "The Output panel now also prints \"SimClock new day: Day 2\" at each rollover. Nothing on screen changed."
+    ],
+    files: [
+      ["scripts/simulation/sim_clock.gd", "edited"]
+    ],
+    tests: [
+      "Checked the clock script for errors: none.",
+      "23 hours give no day tick; the 24th gives exactly one, for Day 2, straight after the Day 2, Hour 00 hourly tick.",
+      "A 5-day jump in one call gives 5 day ticks (Days 3–7) in order, each right after its Hour 00 tick, alongside 120 hourly ticks.",
+      "At 4× six seconds give one day tick; paused and reset give none; with 10-hour days, 25 hours give ticks for Days 2 and 3.",
+      "Real time at 4× for 13 seconds: exactly two day ticks, for Day 2 and Day 3, each at Hour 00.",
+      "All earlier tests (Steps 13–18) and navigation still pass. A 25-second recording at 1× printed \"SimClock new day: Day 2\" right after Day 2, Hour 00."
+    ],
+    verify: [
+      "In the open editor, click Reload if asked about changed files, then press Play (F5).",
+      "Wait 24 seconds at 1× (or 6 at 4×): the Output panel shows \"SimClock tick: Day 2, Hour 00\" followed by \"SimClock new day: Day 2\".",
+      "Each further day adds one more \"new day\" line, never two.",
+      "In scripts/simulation/sim_clock.gd, sim_day_tick sits under sim_tick at the top, with a note on how to use it."
+    ]
+  },
+  {
+    n: 20, date: "7 Dec 2026", title: "Debug display of total simulation ticks",
+    changed: [
+      "Added a debug line in the middle of the header: \"DEBUG  ticks since start: 0\", counting every simulation tick since the app started.",
+      "The count lives in the simulation clock (ticks_since_start), which adds one each time it sends sim_tick. Resetting the clock's time doesn't clear it, since it counts from when the game started.",
+      "The display is a UI-only script that reads that count and refreshes on each tick. It's small grey monospaced text, using a new DebugLabel style in the shared theme, so it doesn't compete with the real interface.",
+      "To hide it, untick Visible on Header → TickDebugDisplay. Its wording is a setting (Text Format) on the same node."
+    ],
+    files: [
+      ["scripts/ui/tick_debug_display.gd", "new"], ["scripts/simulation/sim_clock.gd", "edited"],
+      ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Both changed scripts checked for errors: none.",
+      "Clock logic: the count starts at 0; after 3 ticks, a 49-hour jump and 4 ticks at 4× it reads 56, exactly the number of ticks sent; pausing adds nothing; resetting the time keeps the count.",
+      "Real window: the display started at 0 and read 3 after 3 seconds at 1×, matching both the clock's count and the ticks received; about 8 more in 2 seconds at 4×; frozen while paused; +30 after a 30-hour jump.",
+      "At 1600×900, 1280×720 and 2400×900 the text stays centred in the header, well clear of the title and the speed buttons.",
+      "All earlier tests (Steps 13–19), navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The middle of the header shows DEBUG  ticks since start: 0, going up by one each simulated hour.",
+      "At 4× it climbs four per second; paused, it stops.",
+      "It always equals the hours shown by the clock: for example Day 2, Hour 17 is 41 ticks."
+    ]
+  },
+  {
+    n: "C2", date: "7 Dec 2026", title: "Pause stops every tick; 4× gives the same results as 1×",
+    changed: [
+      "Audited the clock against the two checkpoint rules and found two gaps, both now fixed.",
+      "Gap 1: at 4×, several hours can pass in one frame. If simulation code paused the game during one of those hours, the rest of that frame's hours still ticked, so 4× could end up ahead of 1×. Now the clock checks for a pause before every hour; unfinished hours are held back and tick after resume, exactly as at 1×.",
+      "Gap 2: jumping the clock forward directly (advance_hours) ignored pause. It now does nothing while paused.",
+      "Wrote the frame-rate rules into the clock's own documentation for all future simulation code: game calculations happen only in the hourly and daily tick signals, in whole simulated hours, never using frame time. Frame rate and speed only change when ticks arrive, never what they do.",
+      "Nothing on screen changed."
+    ],
+    files: [
+      ["scripts/simulation/sim_clock.gd", "edited"]
+    ],
+    tests: [
+      "Determinism proof: a test-only model of game calculations (a checksum, a compounding decimal value and a daily counter) driven only by ticks, which pauses the game at hour 37 and stops at hour 240.",
+      "Ran it at 1×, 2× and 4×; at 3, 30, 60 and 144 fps; with irregular frame times; and with speed switching mid-run. All 10 runs gave identical results to the last decimal place: checksum 1076753708, value 20357.096443996354, 10 days, Day 11, Hour 00. No tick ever arrived while paused.",
+      "The same proof against the clock as it was before this checkpoint failed: at 4× with slow frames it ticked once after the model paused, ending at hour 241 with a different checksum. So the fix was needed.",
+      "Real engine, real SimClock, engine-enforced fixed frame rates: 1× and 4× at 30 and 144 fps all stopped at Day 3, Hour 00 after 48 ticks with checksum 776012706 and value 1702.940003752268, using anywhere from 361 to 6,912 frames.",
+      "While paused, a 50-hour jump and 100 seconds of time both did nothing. A pause at hour 5 inside an 8-hour batch ticked only 5; the other 3 ticked right after resume.",
+      "All earlier tests (Steps 13–20), navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload if asked about changed files, then press Play (F5).",
+      "Click pause: the clock, the debug tick count and the Output panel's tick lines all stop.",
+      "Run at 4× until, say, Day 3, then compare: the debug tick count always equals the hours on the clock, exactly as at 1×.",
+      "Read the rules at the top of scripts/simulation/sim_clock.gd. Every later simulation system will follow them."
+    ],
+    note: "The determinism tests live in my scratch folder for now; they can be added to the project as permanent tests if you'd like."
   }
 ];
 const SETTINGS = [
@@ -452,6 +726,13 @@ const SETTINGS = [
   ["Navigation", "World, AI Lab, Systems, Intel; 48 px row", "scenes/main.tscn → NavBar (Theme)"],
   ["Views", "One per button, empty; starts on World", "DisplayArea → Default View; each button → Metadata → view"],
   ["Theme", "Dark panels, green #4ade80, amber #f5a524, red #ef4444", "themes/extinction_theme.tres"],
+  ["Simulation clock", "Starts Day 1, Hour 00; 24-hour days; 1 real second per hour", "config/sim_clock_config.tres"],
+  ["Header clock", "Right end of header, 15 px mono, #c9ced8", "Header → ClockLabel; theme HeaderClock"],
+  ["Pause button", "Header, left of clock; ⏸ / ▶ symbols, 34 × 26 px", "Header → PauseButton; theme HeaderButton"],
+  ["Speed buttons", "1×, 2×, 4×; starts at 1×", "config/sim_clock_config.tres → Speed Options, Start Speed"],
+  ["Simulation tick", "SimClock.sim_tick(day, hour, total_hours), once per simulated hour", "scripts/simulation/sim_clock.gd"],
+  ["Daily tick", "SimClock.sim_day_tick(day), once per simulated day", "scripts/simulation/sim_clock.gd"],
+  ["Tick debug display", "Header centre, 13 px grey mono; visible", "Header → TickDebugDisplay; theme DebugLabel"],
   ["Renderer", "Forward+", "Rendering → Renderer"],
   ["Export target", "Windows Desktop, x86_64", "Project → Export"],
   ["Engine", "Godot 4.7.2", "Installed on this PC"]
@@ -472,12 +753,14 @@ if (SCREEN.shot) {
   scr.classList.add("shot");
   scr.prepend(img);
 }
-document.getElementById("pill").textContent = `Step ${last.n} done`;
+const stepName = n => /^C\d+$/.test(String(n)) ? `Checkpoint ${String(n).slice(1)}` : `Step ${n}`;
+const nextNum = Math.max(...STEPS.map(s => parseInt(s.n, 10)).filter(v => !isNaN(v))) + 1;
+document.getElementById("pill").textContent = `${stepName(last.n)} done`;
 document.getElementById("status").textContent = `Godot 4 desktop app, built one step at a time. Last update ${last.date}.`;
 
 document.getElementById("keyList").innerHTML =
   STEPS.map(s => `<a class="key done" href="#step-${s.n}"><span class="num">${s.n}</span><span><small>Done</small><strong>${esc(s.title)}</strong></span></a>`).join("") +
-  `<div class="key next"><span class="num">${last.n + 1}</span><span><small>Next</small><strong>Waiting for your next step</strong></span></div>`;
+  `<div class="key next"><span class="num">${nextNum}</span><span><small>Next</small><strong>Waiting for your next step</strong></span></div>`;
 
 const fileCount = new Set(STEPS.flatMap(s => s.files.map(f => f[0]))).size;
 document.getElementById("tally").innerHTML =
@@ -486,7 +769,7 @@ document.getElementById("tally").innerHTML =
 const list = (arr, tag) => `<${tag}>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>`;
 document.getElementById("steps").innerHTML = STEPS.slice().reverse().map(s => `
   <article class="step" id="step-${s.n}">
-    <header><h3 style="margin:0">Step ${s.n}: ${esc(s.title)}</h3><span class="when">${esc(s.date)}</span></header>
+    <header><h3 style="margin:0">${stepName(s.n)}: ${esc(s.title)}</h3><span class="when">${esc(s.date)}</span></header>
     <div>
       <h3>What changed</h3>${list(s.changed, "ul")}
       <h3>Files</h3><ul class="files">${s.files.map(f => `<li><code>${esc(f[0])}</code><span class="tag">${esc(f[1])}</span></li>`).join("")}</ul>

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/sim_clock_config.gd" id="1_cfg"]
+
+[resource]
+script = ExtResource("1_cfg")
+start_day = 1
+start_hour = 0
+hours_per_day = 24
+real_seconds_per_hour = 1.0
+speed_options = PackedFloat32Array(1, 2, 4)
+start_speed = 1.0
+print_each_hour = true
