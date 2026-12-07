@@ -1,0 +1,395 @@
+extends Control
+## Draws the flat vector world map on the World screen, one selectable region
+## per gameplay region (groups of countries, see data/world/regions.json).
+##
+## Display and input only. Borders, countries and regions come from
+## WorldMapData; colours and line widths come from the "WorldMap" entries in
+## the shared theme. The map uses a flat (equirectangular) projection and keeps
+## its proportions, centred. Only region borders are drawn: borders between
+## countries in the same region are hidden.
+##
+## Every region is individually selectable: hovering highlights it and shows a
+## tooltip with its name, id and member countries; clicking selects it (click
+## the sea to clear). The selection is announced with region_selected.
+##
+## Mouse wheel zooms in and out toward the mouse pointer, between min_zoom and
+## max_zoom. Click-and-drag pans the zoomed map: a press only becomes a drag
+## once the mouse moves more than drag_threshold pixels, so a plain click still
+## selects. The map always covers its frame: it never pulls away from an edge.
+##
+## Layers: a clipping canvas the size of the map frame holds a content layer
+## the size of the zoomed map. The content is redrawn only when the size or
+## zoom changes; panning just moves it. Hover and selection are drawn on a
+## separate overlay so they update instantly.
+
+## Emitted when the selected region changes. id is "" when nothing is selected.
+signal region_selected(id: String)
+## Emitted when the region under the mouse changes. id is "" over the sea.
+signal hovered_region_changed(id: String)
+## Emitted when the zoom level changes.
+signal zoom_changed(zoom: float)
+## Emitted when the map is panned.
+signal view_moved()
+
+## Country border data file.
+@export_file("*.json") var data_path: String = "res://data/world/countries.json"
+## Region grouping file.
+@export_file("*.json") var regions_path: String = "res://data/world/regions.json"
+## Map country info file (names, geographic regions, continents).
+@export_file("*.json") var info_path: String = "res://data/world/country_info.json"
+## Westmost and eastmost longitude shown, in degrees.
+@export var lon_range := Vector2(-180.0, 180.0)
+## Southmost and northmost latitude shown, in degrees (Antarctica is not a country and is left off).
+@export var lat_range := Vector2(-58.0, 84.0)
+## Spacing of the faint grid lines, in degrees. 0 hides the grid.
+@export_range(0.0, 90.0, 5.0) var grid_step: float = 30.0
+@export_group("Zoom")
+## Smallest zoom (1 = whole map fits).
+@export_range(1.0, 4.0, 0.1) var min_zoom: float = 1.0
+## Largest zoom.
+@export_range(1.0, 32.0, 0.5) var max_zoom: float = 8.0
+## Zoom multiplier for one mouse-wheel notch.
+@export_range(1.01, 2.0, 0.01) var zoom_step: float = 1.2
+@export_group("Panning")
+## Distance in pixels the mouse must move while held before a click becomes a drag.
+@export_range(0.0, 32.0, 1.0) var drag_threshold: float = 4.0
+
+## Id of the selected region, or "".
+var selected_region_id: String = ""
+## Id of the region under the mouse, or "".
+var hovered_region_id: String = ""
+## Current zoom level (min_zoom = whole map).
+var zoom: float = 1.0
+
+var _data
+var _map_rect := Rect2()       # map frame in this control's coordinates (zoom 1 fits exactly)
+var _view_offset := Vector2()  # top-left of the zoomed map relative to the frame (always <= 0)
+var _fills := {}       # region id -> Array[PackedVector2Array]: member country shapes, content coords
+var _outlines := {}    # region id -> Array[PackedVector2Array]: merged region borders, content coords
+var _draw_order: Array = []   # region dicts, largest first
+var _canvas: Control   # clipping frame
+var _content: Control  # zoomed map, moved by panning
+var _overlay: Control  # hover + selection, inside _content
+var _pressing := false
+var _dragging := false
+var _press_pos := Vector2()
+
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	zoom = clampf(zoom, min_zoom, max_zoom)
+	_data = load("res://scripts/world/world_map_data.gd").load_from(data_path, regions_path, info_path)
+	if _data:
+		_draw_order = _data.regions.duplicate()
+		_draw_order.sort_custom(func(a, b): return a.bbox.get_area() > b.bbox.get_area())
+	_canvas = _make_layer("MapCanvas", self)
+	_canvas.clip_contents = true
+	_content = _make_layer("MapContent", _canvas)
+	_content.draw.connect(_draw_map)
+	_overlay = _make_layer("SelectionOverlay", _content)
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.draw.connect(_draw_overlay)
+	resized.connect(_on_resized)
+	mouse_exited.connect(func(): _set_hovered(""))
+	_on_resized()
+
+
+func _make_layer(layer_name: String, parent: Node) -> Control:
+	var c := Control.new()
+	c.name = layer_name
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(c)
+	return c
+
+
+## The loaded map data (WorldMapData), or null if it failed to load.
+func get_data():
+	return _data
+
+
+## Selects a region by id ("" clears the selection). Unknown ids are ignored.
+func select_region(id: String) -> void:
+	if id != "" and (_data == null or not _data.has_region(id)):
+		return
+	if id == selected_region_id:
+		return
+	selected_region_id = id
+	_overlay.queue_redraw()
+	region_selected.emit(id)
+
+
+## Sets the zoom, keeping the map point under `anchor` (control coordinates)
+## fixed on screen. The zoom is clamped to min_zoom..max_zoom.
+func zoom_at(anchor: Vector2, new_zoom: float) -> void:
+	new_zoom = clampf(new_zoom, min_zoom, max_zoom)
+	if is_equal_approx(new_zoom, zoom):
+		return
+	var lon_lat := unproject(anchor)
+	zoom = new_zoom
+	_view_offset = (anchor - _map_rect.position) - _uv(lon_lat) * _map_rect.size * zoom
+	_apply_view(true)
+	zoom_changed.emit(zoom)
+
+
+## Returns to the whole-map view.
+func reset_zoom() -> void:
+	zoom_at(_map_rect.get_center(), min_zoom)
+
+
+## Resets both zoom and position to the starting view (whole map at min_zoom,
+## top-left aligned). Emits zoom_changed and/or view_moved if anything changed.
+func reset_view() -> void:
+	var zoom_was := zoom
+	var offset_was := _view_offset
+	zoom = min_zoom
+	_view_offset = Vector2.ZERO
+	_apply_view(not is_equal_approx(zoom_was, zoom))
+	if not is_equal_approx(zoom_was, zoom):
+		zoom_changed.emit(zoom)
+	if _view_offset != offset_was:
+		view_moved.emit()
+	if not _dragging:
+		_set_hovered(region_at_point(get_local_mouse_position()))
+
+
+## True when the map is at its starting zoom and position.
+func is_default_view() -> bool:
+	return is_equal_approx(zoom, min_zoom) and _view_offset.is_zero_approx()
+
+
+## Moves the zoomed map by `delta` pixels (positive x moves the map right).
+## Stops at the edges. Returns the distance actually moved.
+func pan_by(delta: Vector2) -> Vector2:
+	var before := _view_offset
+	_view_offset += delta
+	_apply_view(false)
+	var moved := _view_offset - before
+	if moved != Vector2.ZERO:
+		view_moved.emit()
+	return moved
+
+
+## True while the map is being dragged.
+func is_dragging() -> bool:
+	return _dragging
+
+
+## Rectangle (in this control's coordinates) of the map frame.
+func get_map_rect() -> Rect2:
+	return _map_rect
+
+
+## Rectangle (in this control's coordinates) the whole, possibly zoomed, map covers.
+func get_view_rect() -> Rect2:
+	return Rect2(_map_rect.position + _view_offset, _map_rect.size * zoom)
+
+
+## Converts longitude/latitude (degrees) to a point inside this control.
+func project(lon_lat: Vector2) -> Vector2:
+	return _map_rect.position + _view_offset + _uv(lon_lat) * _map_rect.size * zoom
+
+
+## Converts a point inside this control to longitude/latitude (degrees).
+func unproject(point: Vector2) -> Vector2:
+	var uv := (point - _map_rect.position - _view_offset) / (_map_rect.size * zoom)
+	return Vector2(lon_range.x + uv.x * (lon_range.y - lon_range.x), lat_range.y - uv.y * (lat_range.y - lat_range.x))
+
+
+## Id of the region drawn at this point (control coordinates), or "".
+func region_at_point(point: Vector2) -> String:
+	if _data == null or not _map_rect.has_point(point):
+		return ""
+	return _data.region_at(unproject(point))
+
+
+func _uv(lon_lat: Vector2) -> Vector2:
+	return Vector2((lon_lat.x - lon_range.x) / (lon_range.y - lon_range.x), (lat_range.y - lon_lat.y) / (lat_range.y - lat_range.x))
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if _pressing and not _dragging and event.position.distance_to(_press_pos) > drag_threshold:
+			_dragging = true
+			mouse_default_cursor_shape = Control.CURSOR_DRAG
+			_set_hovered("")
+			pan_by(event.position - _press_pos)   # catch up the distance moved before the threshold
+		elif _dragging:
+			pan_by(event.relative)
+		else:
+			_set_hovered(region_at_point(event.position))
+	elif event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					_pressing = true
+					_dragging = false
+					_press_pos = event.position
+				elif _pressing:
+					if not _dragging:
+						select_region(region_at_point(event.position))
+					_end_drag(event.position)
+				accept_event()
+			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+				if event.pressed and _map_rect.has_point(event.position):
+					# factor is 1 per wheel notch; touchpads send smaller fractions.
+					var notches: float = event.factor if event.factor > 0.0 else 1.0
+					var step := pow(zoom_step, notches)
+					zoom_at(event.position, zoom * step if event.button_index == MOUSE_BUTTON_WHEEL_UP else zoom / step)
+					if not _dragging:
+						_set_hovered(region_at_point(event.position))
+				accept_event()
+
+
+func _end_drag(at: Vector2) -> void:
+	var was_dragging := _dragging
+	_pressing = false
+	_dragging = false
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+	if was_dragging:
+		_set_hovered(region_at_point(at))
+
+
+func _notification(what: int) -> void:
+	# If the window loses focus mid-drag, the release may never arrive: stop dragging.
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_OUT and _pressing:
+		_end_drag(get_local_mouse_position())
+
+
+func _get_tooltip(at_position: Vector2) -> String:
+	if _dragging:
+		return ""
+	var id := region_at_point(at_position)
+	if id == "":
+		return ""
+	var r: Dictionary = _data.get_region(id)
+	var title := "%s (%s)" % [r.name, id]
+	if r.members.size() == 1:
+		return title
+	var names := PackedStringArray()
+	for cid in r.members:
+		names.append(_data.get_country(cid).name)
+	return title + "\n" + ", ".join(names)
+
+
+func _set_hovered(id: String) -> void:
+	if id == hovered_region_id:
+		return
+	hovered_region_id = id
+	_overlay.queue_redraw()
+	hovered_region_changed.emit(id)
+
+
+func _on_resized() -> void:
+	var old_size := _map_rect.size
+	_update_map_rect()
+	if old_size.x > 0.0:
+		_view_offset *= _map_rect.size.x / old_size.x
+	_canvas.position = _map_rect.position
+	_canvas.size = _map_rect.size
+	_apply_view(true)
+
+
+func _update_map_rect() -> void:
+	var aspect := (lon_range.y - lon_range.x) / (lat_range.y - lat_range.x)
+	var w := size.x
+	var h := w / aspect
+	if h > size.y:
+		h = size.y
+		w = h * aspect
+	_map_rect = Rect2((size - Vector2(w, h)) / 2.0, Vector2(w, h))
+
+
+## Clamps the view so the map covers the frame, positions the content layer,
+## and (when the zoom or size changed) rebuilds and redraws the map.
+func _apply_view(rebuild: bool) -> void:
+	var full := _map_rect.size * zoom
+	_view_offset.x = clampf(_view_offset.x, _map_rect.size.x - full.x, 0.0)
+	_view_offset.y = clampf(_view_offset.y, _map_rect.size.y - full.y, 0.0)
+	_content.position = _view_offset
+	if rebuild:
+		_content.size = full
+		_rebuild_shapes()
+		_content.queue_redraw()
+		_overlay.queue_redraw()
+
+
+func _rebuild_shapes() -> void:
+	_fills.clear()
+	_outlines.clear()
+	if _data == null:
+		return
+	for r in _data.regions:
+		var fills: Array[PackedVector2Array] = []
+		for cid in r.members:
+			for s in _data.get_country(cid).shapes:
+				fills.append(_to_content(s.outer))
+		var lines: Array[PackedVector2Array] = []
+		for ring in r.outlines:
+			lines.append(_to_content(ring))
+		_fills[r.id] = fills
+		_outlines[r.id] = lines
+
+
+func _to_content(ring: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var scale := _map_rect.size * zoom
+	for p in ring:
+		out.append(_uv(p) * scale)
+	return out
+
+
+func _content_point(lon_lat: Vector2) -> Vector2:
+	return _uv(lon_lat) * _map_rect.size * zoom
+
+
+func _draw_map() -> void:
+	var ocean := get_theme_color(&"ocean", &"WorldMap")
+	var land := get_theme_color(&"land", &"WorldMap")
+	var border := get_theme_color(&"coast", &"WorldMap")
+	var grid := get_theme_color(&"grid", &"WorldMap")
+	var border_w := float(get_theme_constant(&"coast_width", &"WorldMap"))
+	var area := Rect2(Vector2.ZERO, _content.size)
+	_content.draw_rect(area, ocean)
+	if grid_step > 0.0:
+		var lon := ceilf(lon_range.x / grid_step) * grid_step
+		while lon <= lon_range.y:
+			_content.draw_line(_content_point(Vector2(lon, lat_range.x)), _content_point(Vector2(lon, lat_range.y)), grid, 1.0)
+			lon += grid_step
+		var lat := ceilf(lat_range.x / grid_step) * grid_step
+		while lat <= lat_range.y:
+			_content.draw_line(_content_point(Vector2(lon_range.x, lat)), _content_point(Vector2(lon_range.y, lat)), grid, 1.0)
+			lat += grid_step
+	for r in _draw_order:
+		for ring in _fills.get(r.id, []):
+			_fill(_content, ring, land)
+	for r in _draw_order:
+		for ring in _outlines.get(r.id, []):
+			_outline(_content, ring, border, border_w)
+	_content.draw_rect(area, border * Color(1, 1, 1, 0.35), false, 1.0)
+
+
+func _draw_overlay() -> void:
+	if hovered_region_id != "" and hovered_region_id != selected_region_id:
+		_highlight(hovered_region_id, get_theme_color(&"hover", &"WorldMap"), get_theme_color(&"coast", &"WorldMap"), 1.0)
+	if selected_region_id != "":
+		_highlight(selected_region_id, get_theme_color(&"selected", &"WorldMap"), get_theme_color(&"selected_border", &"WorldMap"),
+			float(get_theme_constant(&"selected_border_width", &"WorldMap")))
+
+
+func _highlight(id: String, fill: Color, line: Color, width: float) -> void:
+	for ring in _fills.get(id, []):
+		_fill(_overlay, ring, fill)
+	for ring in _outlines.get(id, []):
+		_outline(_overlay, ring, line, width)
+
+
+static func _fill(target: CanvasItem, ring: PackedVector2Array, color: Color) -> void:
+	if not Geometry2D.triangulate_polygon(ring).is_empty():
+		target.draw_colored_polygon(ring, color)
+
+
+static func _outline(target: CanvasItem, ring: PackedVector2Array, color: Color, width: float) -> void:
+	var closed: PackedVector2Array = ring.duplicate()
+	closed.append(ring[0])
+	target.draw_polyline(closed, color, width, true)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=12 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -7,6 +7,10 @@
 [ext_resource type="Script" path="res://scripts/ui/pause_button.gd" id="5_pause"]
 [ext_resource type="Script" path="res://scripts/ui/speed_buttons.gd" id="6_speed"]
 [ext_resource type="Script" path="res://scripts/ui/tick_debug_display.gd" id="7_tickdbg"]
+[ext_resource type="Script" path="res://scripts/ui/world_map_view.gd" id="8_worldmap"]
+[ext_resource type="Script" path="res://scripts/ui/selected_region_label.gd" id="9_selname"]
+[ext_resource type="Script" path="res://scripts/ui/reset_view_button.gd" id="10_resetview"]
+[ext_resource type="Script" path="res://scripts/ui/map_search.gd" id="11_mapsearch"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -214,17 +218,19 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Placeholder" type="Label" parent="DisplayArea/WorldView"]
+[node name="WorldMap" type="Control" parent="DisplayArea/WorldView"]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_type_variation = &"PlaceholderLabel"
-text = "World"
-horizontal_alignment = 1
-vertical_alignment = 1
+script = ExtResource("8_worldmap")
 
 [node name="AILabView" type="Control" parent="DisplayArea"]
 layout_mode = 1
@@ -288,3 +294,57 @@ theme_type_variation = &"PlaceholderLabel"
 text = "Intel"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="SelectedName" type="Label" parent="InfoPanel" node_paths=PackedStringArray("map")]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 46.0
+grow_horizontal = 2
+theme_type_variation = &"InfoEmpty"
+text = "No country selected"
+autowrap_mode = 3
+script = ExtResource("9_selname")
+map = NodePath("../../DisplayArea/WorldView/WorldMap")
+
+[node name="ResetViewButton" type="Button" parent="DisplayArea/WorldView" node_paths=PackedStringArray("map")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -132.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 48.0
+grow_horizontal = 0
+tooltip_text = "Reset map position and zoom"
+theme_type_variation = &"HeaderButton"
+text = "Reset view"
+script = ExtResource("10_resetview")
+map = NodePath("../WorldMap")
+
+[node name="MapSearch" type="VBoxContainer" parent="DisplayArea/WorldView" node_paths=PackedStringArray("map")]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 300.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_constants/separation = 2
+script = ExtResource("11_mapsearch")
+map = NodePath("../WorldMap")
+
+[node name="Query" type="LineEdit" parent="DisplayArea/WorldView/MapSearch"]
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+placeholder_text = "Search country…"
+clear_button_enabled = true
+select_all_on_focus = true
+
+[node name="Results" type="ItemList" parent="DisplayArea/WorldView/MapSearch"]
+visible = false
+layout_mode = 2
+auto_height = true

@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step20.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step30.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Real frame from the running app: the debug line in the middle of the header reads ticks since start: 41, matching Day 2, Hour 17."
+  note: "Real frame from the running app (bottom buttons cropped off): \"an\" typed in the search field, with matching countries suggested."
 };
 const STEPS = [
   {
@@ -708,6 +708,343 @@ const STEPS = [
       "Read the rules at the top of scripts/simulation/sim_clock.gd. Every later simulation system will follow them."
     ],
     note: "The determinism tests live in my scratch folder for now; they can be added to the project as permanent tests if you'd like."
+  },
+  {
+    n: 21, date: "7 Dec 2026", title: "Phase 3: flat vector world map on the World screen",
+    changed: [
+      "The World screen now shows a flat world map: dark green land with bright green coastlines on a dark ocean, with a faint grid every 30° of longitude and latitude.",
+      "The coastlines are simplified outlines I drew by hand as longitude/latitude points (595 points, 28 landmasses including the main islands, plus the Caspian and Black Seas as inland water). No map files were downloaded.",
+      "The outlines are data, not code: data/world/world_map.json. A small data-only loader reads it (scripts/world/world_map_data.gd), and a separate display script draws it (scripts/ui/world_map_view.gd).",
+      "Flat (equirectangular) projection from 180°W to 180°E and 58°S to 84°N, so Antarctica is left off. The map keeps its proportions and stays centred as the window changes size.",
+      "Colours and coastline width are WorldMap entries in the shared theme. The shown area and grid spacing are settings on the WorldMap node.",
+      "The map replaces the World screen's dim placeholder label. The other three screens are unchanged. The map is static: nothing on it changes over time yet."
+    ],
+    files: [
+      ["data/world/world_map.json", "new"], ["scripts/world/world_map_data.gd", "new"], ["scripts/ui/world_map_view.gd", "new"],
+      ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Both new scripts checked for errors: none.",
+      "Data: loads 28 landmasses and 2 lakes; every outline is clean (no edge crosses another, so each fills correctly) and every point is a valid longitude/latitude. A missing file is reported without crashing.",
+      "Layout at 1920×1080, 1280×720, 2400×900 and 1080×1350: the map keeps its 360:142 shape, fits inside the screen, fills its width or height, and stays centred.",
+      "Read the drawn colour at 11 known places: Central Africa, Australia, the Amazon, Siberia and Canada are land; the mid-Atlantic, Pacific, Indian Ocean, Caspian Sea, Mediterranean and Hudson Bay are water.",
+      "Navigation: the map shows on World and hides on AI Lab, Systems and Intel, which keep their labels.",
+      "All earlier tests, the Checkpoint 2 determinism proof and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The app opens on World, showing the world map in the central display.",
+      "Resize or maximise the window: the map scales with it and keeps its shape.",
+      "Switch to AI Lab and back: the map hides and reappears.",
+      "Open data/world/world_map.json to see or edit the outlines, and themes/extinction_theme.tres (WorldMap) to change the colours."
+    ],
+    note: "Superseded in Step 22: the hand-drawn outlines were replaced by accurate country borders."
+  },
+  {
+    n: 22, date: "7 Dec 2026", title: "Every country has a unique ID and is a selectable map region",
+    changed: [
+      "With your approval, downloaded Natural Earth's public-domain 1:110m country borders (819 KB) and converted them into the project's own file, data/world/countries.json (175 KB). It replaces Step 21's hand-drawn continent outlines, which had no borders.",
+      "176 countries, each with a unique identifier: its three-letter Natural Earth code (FRA, JPN, BRA...). Also stored: name, two-letter ISO code and continent. Antarctica is left out as it isn't a country.",
+      "Every country is now its own region on the map. Hover over one to highlight it and see a tooltip like \"France (FRA)\". Click to select it: it fills brighter green with a bright outline. Click the sea to clear the selection.",
+      "The map data (scripts/world/world_map_data.gd) can find which country is at any longitude/latitude, independent of the screen, so later simulation code can use it. Enclaves work: a point in Lesotho returns Lesotho, not South Africa.",
+      "The map announces selection changes (country_selected) for later features. Nothing else uses the selection yet.",
+      "Hover and selection are drawn on a separate layer, so the full map isn't redrawn on every mouse move. Highlight colours are new WorldMap entries in the shared theme.",
+      "Borders follow Natural Earth's de facto lines, so disputed areas such as Northern Cyprus, Somaliland and Kosovo are separate regions."
+    ],
+    files: [
+      ["data/world/countries.json", "new"], ["data/world/world_map.json", "removed"], ["scripts/world/world_map_data.gd", "rewritten"],
+      ["scripts/ui/world_map_view.gd", "rewritten"], ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Data: 176 countries, all 176 IDs unique three-letter codes, every country named, every border shape fillable.",
+      "Lookups at 20 known places all correct: Paris → FRA, Tokyo → JPN, Taipei → TWN, a point in Lesotho → LSO while nearby South Africa → ZAF, the Gulf of Guinea, mid-Pacific and Caspian → sea. (My first US test point, New York City, fell just offshore at this map's simplified detail, so I used an inland one.)",
+      "For every one of the 176 countries, a point inside it returns that country, and a real simulated mouse click there selects exactly that country, with one selection event each.",
+      "Clicking the sea clears the selection; hovering France shows \"France (FRA)\"; no tooltip over sea; unknown IDs are ignored.",
+      "Selected Brazil is drawn bright green while neighbouring Argentina stays plain land colour.",
+      "Nine countries are under 4 px across on a 1920×1080 screen (Cyprus, Northern Cyprus, Gambia, Jamaica, Luxembourg, Puerto Rico, Palestine, Qatar, Trinidad and Tobago). They're selectable, but fiddly to click until the map can zoom.",
+      "Found and fixed a bug before it reached you: two lines in the display script needed an explicit type or Godot wouldn't load the map.",
+      "All earlier tests, the Checkpoint 2 determinism proof, navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Move the mouse over the map: each country lights up as you pass over it; pause for a moment to see its name and ID.",
+      "Click a country: it stays highlighted with a bright outline. Click another to move the selection; click the sea to clear it.",
+      "Open data/world/countries.json to see every country's id, name and code."
+    ],
+    note: "Step 22a groups these countries into 59 selectable regions; the individual countries and their IDs are kept underneath."
+  },
+  {
+    n: "22a", date: "7 Dec 2026", title: "Map simplified to 59 gameplay regions",
+    changed: [
+      "Grouped the 176 countries into 59 regions for gameplay. Large or distinct countries keep their own region (United States, China, Russia, Japan, Brazil, Egypt and others); neighbouring smaller countries are combined by geography, such as Central America, Benelux, the Balkans, West Africa and Central Asia.",
+      "The grouping is its own editable file, data/world/regions.json: each region has a unique ID (USA, CENTAM, NORDIC...), a name and its member countries. Change it to rebalance the map; no code changes needed. A country left out becomes its own region automatically.",
+      "Each region's member borders are merged into one outline when the map loads (26 ms), so borders between countries in the same region disappear and only region borders are drawn.",
+      "Regions are now the selectable map areas: hover to highlight, click to select, click the sea to clear. The tooltip shows the region's name and ID, plus its member countries, e.g. \"Central America (CENTAM)\" followed by Belize, Guatemala, ...",
+      "The 176 countries and their IDs are kept underneath, so later systems can still work per country. The map data can say which region and which country are at any point.",
+      "Kept separate on purpose: Taiwan, and North and South Korea, as distinct regions. Grouping choices like Levant & Cyprus or the Southern Cone with the Falklands are geographic, not political."
+    ],
+    files: [
+      ["data/world/regions.json", "new"], ["scripts/world/world_map_data.gd", "edited"], ["scripts/ui/world_map_view.gd", "rewritten"]
+    ],
+    tests: [
+      "Both changed scripts checked for errors: none.",
+      "Grouping: 59 regions (within 50–60), all IDs unique, and every one of the 176 countries in exactly one region.",
+      "Merging: 13 land-joined groups (Visegrad, Central Europe, Caucasus, Central Asia, Sahel, East Africa, Sudan, Horn of Africa and more) each became a single outline. Zambezi has two, correctly, because Angola's Cabinda exclave is separate land. My first test wrongly expected one, and also wrongly expected France to merge with the distant French Southern Lands; I fixed those expectations, not the map.",
+      "Lookups: Berlin and Vienna are both Central Europe, Warsaw is Visegrad, Lesotho is Southern Africa, Taipei is Taiwan, open sea is no region.",
+      "Clicking inside every one of the 176 countries selected the right region, and all 59 regions were reached this way. The sea clears the selection; unknown IDs are ignored.",
+      "Read the drawn pixels on shared borders: Germany–Austria, Poland–Czechia, Kenya–Tanzania and Argentina–Uruguay (same region) are no longer drawn; Germany–France, USA–Canada and China–India (different regions) still are.",
+      "All earlier tests, the Checkpoint 2 determinism proof, navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The map has far fewer borders: Africa is 13 regions, Europe a handful of blocks.",
+      "Hover over Central America: the whole isthmus lights up together; pause to see the region name and its seven countries.",
+      "Click a region to select it, click the sea to clear.",
+      "Open data/world/regions.json to see or change which countries make up each region."
+    ]
+  },
+  {
+    n: 23, date: "7 Dec 2026", title: "Countries change colour on mouse hover (already built; verified)",
+    changed: [
+      "No code changes: hover colouring was built in Step 22 as part of making each map area selectable, and carried over to regions in Step 22a.",
+      "Moving the mouse over a region tints the whole region green (land #1b2e24 becomes #234e35) and lights its border; moving off, onto the sea or out of the map restores it straight away.",
+      "Hover is drawn on its own layer, so it responds instantly without redrawing the whole map. A selected region keeps its stronger selected colour while hovered.",
+      "The tint is the WorldMap → hover colour in the shared theme (green at 18% strength), so it can be made stronger or a different colour without code."
+    ],
+    files: [],
+    tests: [
+      "With the mouse away, all 59 regions show plain land colour.",
+      "Hovered each of the 59 regions in turn with simulated mouse movement: each one turned exactly the hover colour, and a region elsewhere on the map stayed unchanged every time.",
+      "Hovering Central America tinted Guatemala and Panama together: the whole region changes, not just one country.",
+      "Moving onto the sea and leaving the map both removed the tint; hovering the selected region (Brazil) kept the selected colour."
+    ],
+    verify: [
+      "Press Play (F5) and move the mouse slowly across the map: each region lights up green as the pointer enters it and returns to normal as it leaves.",
+      "To change the hover colour, open themes/extinction_theme.tres and edit WorldMap → Colors → hover."
+    ],
+    image: "shots/step23-hover.png",
+    imageCaption: "Real frame: Central America hovered, tinted green as one region."
+  },
+  {
+    n: 24, date: "7 Dec 2026", title: "Clicking a country selects it and outlines its borders (already built; verified)",
+    changed: [
+      "No code changes: click-to-select with a border outline was built in Step 22 and carried over to regions in Step 22a.",
+      "Clicking a region selects it: it fills brighter green and its whole border is traced with a bright 2 px outline (#9effc2), including detached parts such as Alaska and Hawaii for the United States.",
+      "The outline follows the region's outer border only: lines between countries inside the same region are not outlined.",
+      "Clicking another region moves the selection and its outline; clicking the selected region again keeps it; clicking the sea clears it.",
+      "Outline colour and thickness are WorldMap → selected_border and selected_border_width in the shared theme."
+    ],
+    files: [],
+    tests: [
+      "Before any click, no region is outlined.",
+      "Clicked each of the 59 regions in turn: each was selected and 100% of its border samples showed the bright outline, while a distant region never did.",
+      "With Central Europe selected, its outer border is outlined but the Germany–Austria line inside it is not.",
+      "Clicking the selected region again kept it selected; clicking the sea cleared both the selection and the outline.",
+      "My first version of this test sampled single pixels at segment midpoints and counted borders shared with the newly selected neighbour as leftovers, so it under-reported. Screenshots showed the outlines were correct; I fixed the test (3×3 pixel sampling, distant-region check), not the game."
+    ],
+    verify: [
+      "Press Play (F5) and click a region: it lights up with a bright outline all the way round.",
+      "Click the United States: Alaska and Hawaii are outlined too.",
+      "Click Central Europe: the outline goes round Germany, Austria and Switzerland together, with no line between them.",
+      "Click another region to move the outline; click the sea to clear it."
+    ],
+    image: "shots/step24-select.png",
+    imageCaption: "Real frame: the United States selected, outlined including Alaska and Hawaii."
+  },
+  {
+    n: 25, date: "7 Dec 2026", title: "Selected country's name in the information panel",
+    changed: [
+      "The right-hand information panel now shows the selected region's name at the top, in bold 22 px light text (#e6e9ef), 16 px in from the edges.",
+      "With nothing selected it shows \"No country selected\" in dim grey. Clicking the sea returns to that message.",
+      "Long names wrap onto a second line if needed; all 59 current names fit on one line.",
+      "It's a display-only script (scripts/ui/selected_region_label.gd) that listens to the map's selection signal; the map and data are unchanged.",
+      "The empty-state wording and the two text styles are settings: Empty Text on the label, and new InfoTitle and InfoEmpty styles in the shared theme."
+    ],
+    files: [
+      ["scripts/ui/selected_region_label.gd", "new"], ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Checked the new script for errors: none.",
+      "Starts with \"No country selected\" in the dim style.",
+      "Clicked each of the 59 regions: the panel showed exactly that region's name every time, in the bold style, and every name stayed inside the panel.",
+      "Clicking the sea brought back the empty message; selecting from code (Southern Africa) updated the panel too.",
+      "At 1280×720 and 2400×900 the name stays at the panel's top-left with 16 px margins.",
+      "All earlier tests, including the region, hover and selection tests from Steps 22a–24, the Checkpoint 2 determinism proof, navigation and a 5-second recording, still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The information panel on the right says \"No country selected\".",
+      "Click a region on the map: its name appears at the top of the panel. Click another to change it.",
+      "Click the sea: the panel goes back to \"No country selected\"."
+    ]
+  },
+  {
+    n: 26, date: "7 Dec 2026", title: "Mouse-wheel zoom on the map",
+    changed: [
+      "Scrolling the mouse wheel over the map zooms in and out, 1.2× per notch, from the whole map (1×) up to 8×. Touchpad scrolling zooms smoothly in smaller steps.",
+      "Zoom heads toward the mouse pointer: the place under the cursor stays under the cursor, so you aim with the mouse and scroll.",
+      "The zoomed map always fills its frame: near an edge it stops rather than showing empty space past the edge of the world.",
+      "The map is now drawn inside a clipping area the size of the map frame, so a zoomed map never spills outside it.",
+      "Hover, tooltips, click-to-select and the selection outline all work at any zoom; the zoom is kept when the window is resized.",
+      "Zoom limits and step are settings on the WorldMap node (Min Zoom 1, Max Zoom 8, Zoom Step 1.2). There's no drag-to-pan yet: to move around, zoom out and back in elsewhere."
+    ],
+    files: [
+      ["scripts/ui/world_map_view.gd", "edited"]
+    ],
+    tests: [
+      "Checked the script for errors: none.",
+      "Starts at 1× showing the whole map. One wheel notch gives exactly 1.2×; six give 1.2⁶ = 2.986×, with one zoom event per notch.",
+      "Zooming six notches toward Paris kept Paris on exactly the same screen pixel (765.87, 165.43) and France still under the cursor.",
+      "Clicking Belgium while zoomed selected Benelux. Hover tooltip over Tokyo while zoomed read \"Japan (JPN)\".",
+      "30 more notches stopped at 8×; 40 notches out stopped at 1× and returned exactly to the whole map.",
+      "Zooming at the top-left and bottom-right corners, and at 8×, the map always covered the whole frame with no gaps. Scrolling outside the map didn't zoom.",
+      "Resizing to 1280×720, 2400×900 and back kept the zoom level and full coverage.",
+      "All earlier tests (region, hover, selection and info-panel tests, Checkpoint 2 determinism proof, clock tests), navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Point at Europe and scroll up: the map zooms in toward the pointer. Keep scrolling: it stops at 8×.",
+      "Scroll down to zoom back out to the whole world.",
+      "While zoomed, hover and click small regions such as Benelux or the Caribbean: they're much easier to hit.",
+      "To change the limits, select WorldMap in scenes/main.tscn and edit the Zoom settings."
+    ]
+  },
+  {
+    n: 27, date: "7 Dec 2026", title: "Click-and-drag map panning",
+    changed: [
+      "Hold the left mouse button and drag to move the zoomed map; it follows the mouse exactly. The cursor changes to a drag hand while dragging.",
+      "A click still selects: a press only becomes a drag once the mouse moves more than 4 px, and releasing after a drag doesn't change the selection. Selection now happens on release rather than press.",
+      "The map stops at the edges of the world, so you can't drag it off-screen. At 1× the whole world already fits, so there's nothing to drag.",
+      "Panning doesn't redraw the map: it's drawn once per zoom level on its own layer, and dragging just slides that layer inside the clipping frame.",
+      "Hover highlight and tooltip pause while dragging and come back on release. If the window loses focus mid-drag, the drag ends cleanly.",
+      "The drag threshold is a setting on the WorldMap node (Panning → Drag Threshold, 4 px)."
+    ],
+    files: [
+      ["scripts/ui/world_map_view.gd", "edited"]
+    ],
+    tests: [
+      "Checked the script for errors: none.",
+      "At 1×, a 300 px drag didn't move the map and didn't select anything.",
+      "At 4×, a (200, 80) px drag moved Paris by exactly (200, 80) on screen, with zero map redraws during the pan; releasing over the Sahel didn't select it.",
+      "After panning, a click with a 2 px wobble still selected Japan; a following 30 px drag showed the drag cursor, cleared hover, and left Japan selected.",
+      "Dragging 5,000 px right/down stopped with the world's top-left corner (Alaska) in the corner of the frame; dragging the other way stopped at the bottom-right. The map always covered its frame.",
+      "Zooming after panning still anchors on the pointer; resizing to 1280×720, 2400×900 and back kept the 6× zoom and full coverage.",
+      "Checked a screenshot after panning to South Asia: I thought Bangladesh looked left out of the highlight, so I checked: Dhaka, Kathmandu, Thimphu, Delhi and Colombo are all inside the region, and a zoomed crop shows Bangladesh highlighted. The dip was the Bay of Bengal coast.",
+      "All earlier tests, including Step 26's zoom test, the Checkpoint 2 determinism proof, navigation and a 5-second recording, still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Scroll to zoom in, then hold the left button and drag: the map follows the mouse and the cursor becomes a hand.",
+      "Drag towards an edge of the world: the map stops there.",
+      "Click (without dragging) a region: it still selects. Drag and release over a region: the selection doesn't change."
+    ]
+  },
+  {
+    n: 28, date: "7 Dec 2026", title: "Reset view button for map position and zoom",
+    changed: [
+      "Added a \"Reset view\" button in the top-right corner of the World screen, over the map, 20 px in from the edges. Hovering shows \"Reset map position and zoom\".",
+      "Clicking it returns the map to the starting view in one step: whole world, 1× zoom, no panning.",
+      "It's greyed out while the map is already at the starting view, and lights up as soon as you zoom or pan.",
+      "The selected region stays selected after a reset.",
+      "Clicking the button never clicks the map underneath it. It only appears on the World screen.",
+      "The map gained reset_view() and is_default_view() for this; the button is a small UI-only script (scripts/ui/reset_view_button.gd)."
+    ],
+    files: [
+      ["scripts/ui/reset_view_button.gd", "new"], ["scripts/ui/world_map_view.gd", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Both changed scripts checked for errors: none.",
+      "Disabled at start; enabled after zooming to 5× and panning; one click returned zoom to 1× and the view exactly to its starting position, and disabled the button again.",
+      "France stayed selected through the reset. Zooming back out to 1× by other means also disabled the button.",
+      "Clicked the button while Iran was underneath it on the zoomed map: nothing on the map was selected. Pressing it while disabled changed nothing.",
+      "At 1920×1080, 1280×720 and 2400×900 it stays 20 px from the top-right corner with its label fitting; it's hidden on the AI Lab screen.",
+      "All earlier tests, including Steps 26–27 zoom and pan tests, the Checkpoint 2 determinism proof, navigation and a 5-second recording, still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The \"Reset view\" button in the map's top-right corner starts greyed out.",
+      "Zoom in and drag the map somewhere: the button lights up.",
+      "Click it: the whole world is back, and the button greys out again."
+    ]
+  },
+  {
+    n: 29, date: "7 Dec 2026", title: "Country data file: name, region, identifier and continent",
+    changed: [
+      "Created data/world/country_info.json with one entry for each of the 59 map countries (as you chose, the selectable gameplay countries rather than the 176 real ones underneath).",
+      "Each entry has an identifier (USA, BENELUX, CENTAM...), a display name, a geographic region and a continent. Example: Benelux, Western Europe, Europe.",
+      "21 geographic regions such as Northern America, Western Europe, Middle East, East Asia, Southeast Asia and West Africa; 6 continents: Africa 13, Asia 20, Europe 12, North America 6, Oceania 3, South America 5.",
+      "This file is now the one place map country names live. regions.json keeps only each map country's identifier and its member real countries, so names can't drift apart between two files.",
+      "The map data loads the file and attaches name, region and continent to each map country, ready for later systems. It reports any map country missing from the file, unknown identifiers and duplicates; if the file is missing, the game still runs using identifiers as names.",
+      "Nothing on screen changed: names shown on the map and in the information panel are exactly as before."
+    ],
+    files: [
+      ["data/world/country_info.json", "new"], ["data/world/regions.json", "edited"], ["scripts/world/world_map_data.gd", "edited"], ["scripts/ui/world_map_view.gd", "edited"]
+    ],
+    tests: [
+      "Both changed scripts checked for errors: none.",
+      "The file parses; it has 59 entries, every one with a non-empty identifier, name, region and continent; identifiers are unique; continents are only the six expected names.",
+      "Its identifiers are exactly the map's 59 country identifiers.",
+      "Compared every displayed name with a copy of the grouping file saved before the change: all 59 identical.",
+      "Spot checks: Benelux → Western Europe, Europe; Central America → Central America, North America; Japan → East Asia, Asia; Zambezi → Southern Africa, Africa; Russia → Eastern Europe, Europe.",
+      "Each map country's continent matches the continent Natural Earth gives its member countries.",
+      "With the info file missing, the map still loads all 59 map countries, using identifiers as names.",
+      "The normal app start shows no data warnings. All earlier tests, the Checkpoint 2 determinism proof, navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "Open data/world/country_info.json to see every map country's identifier, name, region and continent.",
+      "Change a name there (for example \"Benelux\" to \"Low Countries\"), reload the project and press Play: hovering or selecting that area shows the new name.",
+      "In the open editor, click Reload on the files-changed prompt first; the map and info panel otherwise look and behave exactly as before."
+    ],
+    note: "The screen looks the same as Step 28: this step adds data for later systems."
+  },
+  {
+    n: 30, date: "7 Dec 2026", title: "Search field to select a country by name",
+    changed: [
+      "Added a \"Search country…\" field in the top-left corner of the World screen, over the map (opposite Reset view).",
+      "As you type, up to 8 suggestions appear underneath. It searches map country names and identifiers, and also the real countries inside them: typing \"germany\" suggests \"Central Europe — Germany\". Upper/lower case doesn't matter.",
+      "Best matches come first: exact name, then names starting with the text, then a word starting with it, then names containing it.",
+      "Click a suggestion, or use Up/Down then Enter, to select that country: it's highlighted on the map and its name appears in the information panel. Enter on its own picks the best match. Escape clears the field.",
+      "Clicks on the field or the suggestions never reach the map underneath.",
+      "Matching lives in the map data (search()), so other systems can reuse it; the field is a UI-only script. The shared theme gained matching styles for text fields and lists (dark panel, green focus border and highlight).",
+      "Not added: the map doesn't move to the chosen country. If you're zoomed in elsewhere, the selection is made but may be off-screen; Reset view shows it."
+    ],
+    files: [
+      ["scripts/ui/map_search.gd", "new"], ["scripts/world/world_map_data.gd", "edited"], ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Both new and changed scripts checked for errors: none.",
+      "Search logic: \"japan\" and \"JAPAN\" find Japan; \"germany\" finds Central Europe via Germany; \"kenya\" finds East Africa; \"benelux\" and \"CENTAM\" work as identifiers; \"korea\" finds both Koreas; \"south\" puts South Asia, South Korea, Southern Africa and Southern Cone first; at most 8 results; nonsense finds nothing.",
+      "Searching each of the 59 map country names returns that country first, and each of the 176 real country names finds the map country it belongs to.",
+      "In the running app with real key presses: typing \"germ\" suggested \"Central Europe — Germany\"; Enter selected it and the info panel showed Central Europe; Down, Down, Enter on \"south\" selected the second suggestion; clicking the Japan suggestion selected Japan; Escape cleared the field; Enter with no matches changed nothing.",
+      "With the map zoomed so Canada sat directly under the search box, clicking the Japan suggestion selected Japan (not Canada), and clicking the field selected nothing.",
+      "At 1920×1080, 1280×720 and 2400×900 the field stays 20 px from the top-left, 280 px wide, clear of Reset view; hidden on other screens.",
+      "Found and fixed before testing: the \"…\" in the placeholder was written in the wrong text encoding by a shell command and came out garbled; re-saved as UTF-8.",
+      "All earlier tests, the Checkpoint 2 determinism proof, navigation and a 5-second recording still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click \"Search country…\" in the map's top-left corner and type \"germ\": Central Europe — Germany is suggested. Press Enter: Central Europe is selected and named in the info panel.",
+      "Type \"south\", press Down twice and Enter: the second suggestion is selected.",
+      "Type something and press Escape to clear it."
+    ]
+  },
+  {
+    n: "C3", date: "7 Dec 2026", title: "Explore the whole planet, click countries, show names; no gameplay running",
+    changed: [
+      "No code changes: this checkpoint verifies Phase 3 as a whole.",
+      "Recorded your rule for what comes next: real geography is used for presentation only; all upcoming gameplay attributes will be fictional and procedurally assigned, never modelled on real-world infrastructure vulnerabilities. Saved to memory so it applies to every later step.",
+      "Confirmed nothing gameplay-related exists yet. The only running system is the simulation clock; the only things listening to it are two displays (header clock and debug tick count). The data files hold only borders, groupings, names, regions and continents."
+    ],
+    files: [],
+    tests: [
+      "End-to-end tour with real mouse input at the 8× maximum zoom: all four corners of the world (far north-west, north-east, south-west, south-east) were reached by dragging.",
+      "Each of the 59 map countries was dragged into view, clicked, selected, and named correctly in the information panel.",
+      "Reset view brought back the whole planet afterwards.",
+      "Only one autoload (SimClock) is running; no other systems."
+    ],
+    verify: [
+      "Press Play (F5): zoom in with the wheel, drag around the whole world, click countries and read their names in the panel; use Search or Reset view at any time."
+    ]
   }
 ];
 const SETTINGS = [
@@ -733,6 +1070,13 @@ const SETTINGS = [
   ["Simulation tick", "SimClock.sim_tick(day, hour, total_hours), once per simulated hour", "scripts/simulation/sim_clock.gd"],
   ["Daily tick", "SimClock.sim_day_tick(day), once per simulated day", "scripts/simulation/sim_clock.gd"],
   ["Tick debug display", "Header centre, 13 px grey mono; visible", "Header → TickDebugDisplay; theme DebugLabel"],
+  ["World map", "59 selectable regions over 176 countries; flat projection, 58°S–84°N", "data/world/regions.json, countries.json; WorldMap node; theme WorldMap"],
+  ["Map zoom", "Mouse wheel, 1× to 8×, 1.2× per notch, toward the pointer", "WorldMap → Zoom: Min Zoom, Max Zoom, Zoom Step"],
+  ["Map panning", "Left-drag; becomes a drag after 4 px; stops at world edges", "WorldMap → Panning: Drag Threshold"],
+  ["Reset view", "Button top-right of the World screen; disabled at the start view", "WorldView → ResetViewButton"],
+  ["Country info", "59 map countries: id, name, region, continent", "data/world/country_info.json"],
+  ["Map search", "Top-left of the World screen; up to 8 suggestions", "WorldView → MapSearch (Max Results)"],
+  ["Info panel name", "Selected region's name, bold 22 px; empty text \"No country selected\"", "InfoPanel → SelectedName; theme InfoTitle, InfoEmpty"],
   ["Renderer", "Forward+", "Rendering → Renderer"],
   ["Export target", "Windows Desktop, x86_64", "Project → Export"],
   ["Engine", "Godot 4.7.2", "Installed on this PC"]
