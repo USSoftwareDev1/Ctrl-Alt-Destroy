@@ -17,10 +17,18 @@ extends Control
 ## once the mouse moves more than drag_threshold pixels, so a plain click still
 ## selects. The map always covers its frame: it never pulls away from an edge.
 ##
+## Countries are coloured by the current overlay: one attribute from the
+## simulation with its own colour scale (Stability by default: green at 100,
+## through amber, to dark red at 0). Overlays are listed in
+## config/map_coloring_config.tres and switched with set_overlay() (the overlay
+## selector on the World screen). Colours are read from WorldState; the map
+## never changes the simulation.
+##
 ## Layers: a clipping canvas the size of the map frame holds a content layer
 ## the size of the zoomed map. The content is redrawn only when the size or
-## zoom changes; panning just moves it. Hover and selection are drawn on a
-## separate overlay so they update instantly.
+## zoom changes, or when a country's colour actually changes; panning just
+## moves it. Hover and selection are drawn on a separate overlay so they update
+## instantly.
 
 ## Emitted when the selected region changes. id is "" when nothing is selected.
 signal region_selected(id: String)
@@ -30,6 +38,8 @@ signal hovered_region_changed(id: String)
 signal zoom_changed(zoom: float)
 ## Emitted when the map is panned.
 signal view_moved()
+## Emitted when the colour overlay changes (index into coloring.overlays).
+signal overlay_changed(index: int)
 
 ## Country border data file.
 @export_file("*.json") var data_path: String = "res://data/world/countries.json"
@@ -53,6 +63,9 @@ signal view_moved()
 @export_group("Panning")
 ## Distance in pixels the mouse must move while held before a click becomes a drag.
 @export_range(0.0, 32.0, 1.0) var drag_threshold: float = 4.0
+@export_group("Colouring")
+## Colouring settings (attribute and colour scale).
+@export var coloring: Resource = preload("res://config/map_coloring_config.tres")
 
 ## Id of the selected region, or "".
 var selected_region_id: String = ""
@@ -60,6 +73,8 @@ var selected_region_id: String = ""
 var hovered_region_id: String = ""
 ## Current zoom level (min_zoom = whole map).
 var zoom: float = 1.0
+## Index of the colour overlay shown (into coloring.overlays).
+var current_overlay: int = 0
 
 var _data
 var _map_rect := Rect2()       # map frame in this control's coordinates (zoom 1 fits exactly)
@@ -73,6 +88,10 @@ var _overlay: Control  # hover + selection, inside _content
 var _pressing := false
 var _dragging := false
 var _press_pos := Vector2()
+var _world: Node                # WorldState autoload (read only)
+var _colors := {}               # region id -> current fill colour
+## Number of times the base map has been redrawn (for diagnostics/tests).
+var redraw_count := 0
 
 
 func _ready() -> void:
@@ -92,7 +111,77 @@ func _ready() -> void:
 	_overlay.draw.connect(_draw_overlay)
 	resized.connect(_on_resized)
 	mouse_exited.connect(func(): _set_hovered(""))
+	_world = get_node_or_null(^"/root/WorldState")
+	if _world:
+		_world.country_changed.connect(func(_id, _a, _v): _update_colors())
+		_world.world_reset.connect(_update_colors)
+	var clock := get_node_or_null(^"/root/SimClock")
+	if clock:
+		clock.sim_tick.connect(func(_d, _h, _t): _update_colors())
+	if coloring and not coloring.overlays.is_empty():
+		current_overlay = clampi(coloring.default_overlay, 0, coloring.overlays.size() - 1)
+	_compute_colors()
 	_on_resized()
+
+
+## Fill colour of a map country, from the current overlay (or the plain
+## land colour if colouring is off or the country has no state).
+func get_region_color(id: String) -> Color:
+	return _colors.get(id, get_theme_color(&"land", &"WorldMap"))
+
+
+## The current overlay resource (display_name, attribute, gradient), or null.
+func get_overlay() -> Resource:
+	if coloring == null or coloring.overlays.is_empty():
+		return null
+	return coloring.overlays[clampi(current_overlay, 0, coloring.overlays.size() - 1)]
+
+
+## Number of overlays available.
+func get_overlay_count() -> int:
+	return 0 if coloring == null else coloring.overlays.size()
+
+
+## Switches the map to overlay `index` (out-of-range indexes are ignored).
+func set_overlay(index: int) -> void:
+	if index < 0 or index >= get_overlay_count() or index == current_overlay:
+		return
+	current_overlay = index
+	_update_colors()
+	_overlay.queue_redraw()
+	overlay_changed.emit(index)
+
+
+## Colour the current overlay's scale gives for a value from 0 to 100.
+func color_for_value(value: float) -> Color:
+	var o := get_overlay()
+	if o == null or o.gradient == null:
+		return get_theme_color(&"land", &"WorldMap")
+	return o.gradient.sample(clampf(value, 0.0, 100.0) / 100.0)
+
+
+func _compute_colors() -> bool:
+	var changed := false
+	if _data == null:
+		return false
+	var land := get_theme_color(&"land", &"WorldMap")
+	var o := get_overlay()
+	for r in _data.regions:
+		var c := land
+		if coloring and coloring.enabled and o and o.gradient and _world:
+			var s = _world.get_country(r.id)
+			if s:
+				c = color_for_value(s.get_value(o.attribute))
+		if _colors.get(r.id) != c:
+			_colors[r.id] = c
+			changed = true
+	return changed
+
+
+# Recolours only if some country's colour actually changed.
+func _update_colors() -> void:
+	if _compute_colors():
+		_content.queue_redraw()
 
 
 func _make_layer(layer_name: String, parent: Node) -> Control:
@@ -360,9 +449,11 @@ func _draw_map() -> void:
 		while lat <= lat_range.y:
 			_content.draw_line(_content_point(Vector2(lon_range.x, lat)), _content_point(Vector2(lon_range.y, lat)), grid, 1.0)
 			lat += grid_step
+	redraw_count += 1
 	for r in _draw_order:
+		var fill: Color = _colors.get(r.id, land)
 		for ring in _fills.get(r.id, []):
-			_fill(_content, ring, land)
+			_fill(_content, ring, fill)
 	for r in _draw_order:
 		for ring in _outlines.get(r.id, []):
 			_outline(_content, ring, border, border_w)

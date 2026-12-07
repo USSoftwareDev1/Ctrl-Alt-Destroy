@@ -1,0 +1,28 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/country_generation_config.gd" id="1_gen"]
+
+[resource]
+script = ExtResource("1_gen")
+world_seed = 20261207
+ranges = {
+"adaptation": Vector2(10, 30),
+"ai_influence": Vector2(0, 0),
+"alert_level": Vector2(0, 0),
+"digitalization": Vector2(20, 90),
+"economic_health": Vector2(25, 85),
+"government_capacity": Vector2(25, 85),
+"infrastructure_health": Vector2(35, 90),
+"international_cooperation": Vector2(20, 85),
+"offline_resilience": Vector2(15, 85),
+"population_weight": Vector2(5, 100),
+"recovery_capacity": Vector2(25, 80),
+"research_capacity": Vector2(10, 85),
+"security": Vector2(20, 85),
+"social_stability": Vector2(30, 85)
+}
+default_range = Vector2(20, 80)
+round_to = 0.1
+balance_resistance = true
+resistance_attributes = PackedStringArray("security", "infrastructure_health", "economic_health", "social_stability", "government_capacity", "research_capacity", "international_cooperation", "recovery_capacity", "adaptation", "offline_resilience")
+vulnerability_attributes = PackedStringArray("digitalization")

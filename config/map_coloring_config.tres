@@ -1,0 +1,54 @@
+[gd_resource type="Resource" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/map_coloring_config.gd" id="1_mc"]
+[ext_resource type="Script" path="res://scripts/ui/map_overlay.gd" id="2_ov"]
+
+[sub_resource type="Gradient" id="Gradient_stability"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.36, 0.05, 0.05, 1, 0.55, 0.45, 0.1, 1, 0.13, 0.55, 0.26, 1)
+
+[sub_resource type="Resource" id="Overlay_stability"]
+script = ExtResource("2_ov")
+display_name = "Stability"
+attribute = &"social_stability"
+gradient = SubResource("Gradient_stability")
+description = "Social stability: dark red at 0, amber at 50, green at 100."
+
+[sub_resource type="Gradient" id="Gradient_security"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.1, 0.12, 0.2, 1, 0.25, 0.62, 0.9, 1)
+
+[sub_resource type="Resource" id="Overlay_security"]
+script = ExtResource("2_ov")
+display_name = "Security"
+attribute = &"security"
+gradient = SubResource("Gradient_security")
+description = "Security: dark navy at 0, bright blue at 100."
+
+[sub_resource type="Gradient" id="Gradient_ai"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(0.16, 0.17, 0.19, 1, 0.75, 0.15, 0.85, 1)
+
+[sub_resource type="Resource" id="Overlay_ai"]
+script = ExtResource("2_ov")
+display_name = "AI influence"
+attribute = &"ai_influence"
+gradient = SubResource("Gradient_ai")
+description = "AI influence: dark grey at 0, bright magenta at 100."
+
+[sub_resource type="Gradient" id="Gradient_alert"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0.16, 0.17, 0.19, 1, 0.7, 0.45, 0.08, 1, 0.95, 0.85, 0.2, 1)
+
+[sub_resource type="Resource" id="Overlay_alert"]
+script = ExtResource("2_ov")
+display_name = "Alert level"
+attribute = &"alert_level"
+gradient = SubResource("Gradient_alert")
+description = "Alert level: dark grey at 0, orange at 50, bright yellow at 100."
+
+[resource]
+script = ExtResource("1_mc")
+enabled = true
+overlays = Array[Resource]([SubResource("Overlay_stability"), SubResource("Overlay_security"), SubResource("Overlay_ai"), SubResource("Overlay_alert")])
+default_overlay = 0

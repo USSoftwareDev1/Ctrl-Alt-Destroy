@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step30.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step40.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Real frame from the running app (bottom buttons cropped off): \"an\" typed in the search field, with matching countries suggested."
+  note: "Real frame from the running app (bottom buttons cropped off): the Security overlay chosen with the new buttons at the bottom-left of the map; brighter blue means higher security."
 };
 const STEPS = [
   {
@@ -1045,6 +1045,314 @@ const STEPS = [
     verify: [
       "Press Play (F5): zoom in with the wheel, drag around the whole world, click countries and read their names in the panel; use Search or Reset view at any time."
     ]
+  },
+  {
+    n: 31, date: "7 Dec 2026", title: "Phase 4: CountryState data structure with all 14 attributes",
+    changed: [
+      "Added CountryState (scripts/simulation/country_state.gd): the simulation record for one map country, holding its identifier and the fourteen gameplay attributes from your Phase 4 table, in the same order.",
+      "Each attribute is a decimal number from 0 to 100. Anything outside that range is clamped when set (−12 becomes 0, 150 becomes 100, an invalid number becomes 0), so values can never escape the scale.",
+      "Attributes can be read and written directly (state.security) or by name, nudged up or down with change_value(), copied, compared exactly, and saved to / loaded from a dictionary or JSON without losing precision.",
+      "All values start at 0. No country has a CountryState yet and nothing is generated: filling them from fictional archetypes is for later steps. Nothing uses real-world data.",
+      "Pure simulation code: no interface, nothing on screen changed."
+    ],
+    files: [
+      ["scripts/simulation/country_state.gd", "new"]
+    ],
+    tests: [
+      "Checked the script for errors: none.",
+      "Exactly fourteen attributes, with names and order matching the Phase 4 table; each starts at 0.",
+      "Setting and reading by property and by name; clamping of −12, 150 and an invalid number; change_value adding, capping at 100 and going back down; unknown attribute names rejected without changing anything.",
+      "Saving to a dictionary and to JSON text and loading back gives an exactly equal state; a copy is independent of the original; partial or junk data loads safely.",
+      "Applying the same 1,000 changes to two states gives identical results, all within 0–100.",
+      "Checkpoint 2 determinism proof, Step 29–30 data and search tests, the Checkpoint 3 tour and a 5-second app run still pass."
+    ],
+    verify: [
+      "Open scripts/simulation/country_state.gd to see the fourteen attributes, each with its gameplay purpose in the notes at the top.",
+      "In the editor, CountryState now appears as a type you can use in scripts. Nothing changes on screen yet."
+    ],
+    note: "The screen looks the same as Step 30: this step adds the data structure the rest of Phase 4 builds on."
+  },
+  {
+    n: 32, date: "7 Dec 2026", title: "Each country has its own independent CountryState",
+    changed: [
+      "Added WorldState (scripts/simulation/world_state.gd), registered as a global that starts with the app. It creates one separate CountryState for each of the 59 map countries.",
+      "The country list comes from data/world/regions.json, the same file that defines the map, so every selectable country gets exactly one state and the two can't get out of step.",
+      "States are created in the file's order (United States first, Madagascar last), so the world is built identically every time.",
+      "Other code can ask WorldState for one country's state by id, for all states in order, or for the id list; an unknown id simply returns nothing. reset() rebuilds a fresh set.",
+      "All values are still 0 and nothing reads or changes them yet: WorldState holds data and runs nothing. Filling the values from fictional archetypes comes later.",
+      "On start the Output panel now also says \"WorldState: created 59 country states\". Nothing on screen changed."
+    ],
+    files: [
+      ["scripts/simulation/world_state.gd", "new"], ["project.godot", "edited"]
+    ],
+    tests: [
+      "Checked the script for errors: none.",
+      "WorldState starts with the app and holds 59 states, for exactly the same 59 identifiers as the map and as country_info.json.",
+      "Each state carries its own country's identifier; all 59 are separate objects; all start at 0; an unknown id returns nothing.",
+      "Independence: setting Japan's security to 80 and AI influence to 12.5 left the other 58 untouched; giving all 59 different values, each kept its own.",
+      "The order is identical on every load; reset() gives fresh states at 0.",
+      "Earlier tests still pass: CountryState, clock, Checkpoint 2 determinism, country info, and the Checkpoint 3 tour. I updated the tour's \"only SimClock is running\" check, which this step intentionally changes: it now confirms both globals exist and that only the debug display listens to the simulation ticks.",
+      "The app starts normally, printing the WorldState line after the clock's."
+    ],
+    verify: [
+      "WorldState is registered in project.godot, so in the open editor use Project → Reload Current Project.",
+      "Project → Project Settings → Globals → Autoload: SimClock and WorldState are listed.",
+      "Press Play (F5): the Output panel shows \"WorldState: created 59 country states\"."
+    ],
+    note: "The screen looks the same as Step 30: the 59 states exist but don't hold values yet."
+  },
+  {
+    n: 33, date: "7 Dec 2026", title: "Fictional starting attributes from a deterministic random seed",
+    changed: [
+      "Every country's 14 attributes are now filled in when the game starts, with fictional values drawn at random from editable ranges, using a fixed seed (20261207). The same seed always gives exactly the same world; a different seed gives a different, equally repeatable one.",
+      "Each country's numbers come only from the seed and its identifier: nothing uses real-world data. Each country has its own random stream, so its values don't depend on which other countries exist or in what order they're generated.",
+      "Starting ranges are settings in config/country_generation_config.tres, e.g. Security 20–85, Infrastructure health 35–90, Population weight 5–100, Adaptation 10–30. AI influence and Alert level start at 0 everywhere.",
+      "Fairness, so no country starts objectively easier to influence: purely random numbers left New Zealand and Southern Africa weaker than another country on all 10 defensive attributes. Now each country's random values are balanced so its resistance total (the 10 defensive attributes plus Digitalization counted in reverse) is exactly the same everywhere, 560.0. Countries still differ in where their strengths and weaknesses are.",
+      "Population weight isn't part of the balance (it isn't about resistance). Balancing can be turned off, and the attribute lists changed, in the same config file.",
+      "No archetypes yet: this step is seeded random generation only. Nothing on screen changed; the Output panel's WorldState line now shows the seed and a checksum of the whole world (2236409288)."
+    ],
+    files: [
+      ["scripts/simulation/country_generator.gd", "new"], ["scripts/simulation/country_generation_config.gd", "new"],
+      ["config/country_generation_config.tres", "new"], ["scripts/simulation/world_state.gd", "edited"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none.",
+      "Started the game twice as completely separate processes: all 826 values (59 countries × 14) were identical, checksum 2236409288 both times. Resetting with the same seed in-process gives the identical world; seed 12345 gives a different world that is itself repeatable.",
+      "All 826 values are inside their configured ranges, at one decimal place; AI influence and Alert level are 0 everywhere.",
+      "Japan generated on its own matches Japan in the full world, and generating all 59 in reverse order gives the same values.",
+      "Fairness: every country's resistance total is exactly 560.0, and no country is below another on every resistance attribute. Before balancing, two countries were.",
+      "Variety survives balancing: every balanced attribute still has 40+ different values across countries, with a spread of at least 20% of its range (e.g. Security runs 20.0–85.0).",
+      "Changing a range in the config changes the result.",
+      "Updated Step 32's two \"all values start at 0\" checks, which this step intentionally changes. All earlier tests, the Checkpoint 2 determinism proof and the Checkpoint 3 tour still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload if asked about changed files, then press Play (F5).",
+      "The Output panel shows \"WorldState: created 59 country states (seed 20261207, checksum 2236409288)\". Run it again: the checksum is the same.",
+      "Change World Seed in config/country_generation_config.tres and run again: a different checksum, the same every time with that seed.",
+      "The numbers aren't shown on screen yet."
+    ],
+    note: "The screen looks the same as Step 30: the values exist in the simulation but aren't displayed yet."
+  },
+  {
+    n: 34, date: "7 Dec 2026", title: "Selected country's attributes in the information panel",
+    changed: [
+      "Selecting a country now lists its fourteen attributes in the information panel, below its name, in the order of your Phase 4 table.",
+      "Each row shows the attribute's name, its value to one decimal place, and a thin green bar showing where it sits on the 0–100 scale. Hovering a row shows what the attribute does (e.g. Security: \"Resistance to player influence\").",
+      "With nothing selected, the list is hidden and the panel just says \"No country selected\".",
+      "Display only: it reads the country's values from the simulation and never changes them. It refreshes when the selection changes and on every simulation tick, so it will stay current once values start changing in later steps.",
+      "Row text and bar colours are new AttributeName, AttributeValue and AttributeBar styles in the shared theme."
+    ],
+    files: [
+      ["scripts/ui/country_attributes_panel.gd", "new"], ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Checked the new script for errors: none.",
+      "Hidden with nothing selected; fourteen rows in the table's order.",
+      "Selected each of the 59 countries: all 14 numbers and bars matched that country's simulation values exactly, every time (826 values).",
+      "The display doesn't change values; when the test changed Japan's Security in the simulation to 99, the panel showed 99.0 after the next tick.",
+      "Clearing the selection hides the list; row tooltips show each attribute's purpose.",
+      "At 1920×1080, 1280×720 and 2400×900 all fourteen rows fit inside the panel below the name (last row ends at 658 px of 992).",
+      "All earlier tests pass. The Checkpoint 3 check that only one display listens to the ticks no longer fit, since this panel also listens; it now checks the real point instead: every tick listener is a display script, and 100 simulated hours leave all 826 values unchanged."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click any country: its name and fourteen attribute rows appear on the right.",
+      "Click another country: the values change to that country's. Click the sea: the list disappears.",
+      "Hover over a row to see what that attribute does."
+    ]
+  },
+  {
+    n: 35, date: "7 Dec 2026", title: "Debug button: selected country's infrastructure health −10",
+    changed: [
+      "Added an amber \"DEBUG  Infrastructure health −10\" button at the bottom of the information panel. Each click lowers the selected country's Infrastructure health by 10 points.",
+      "Values never go below 0: the last click stops at exactly 0, and the button then greys out for that country. It's also greyed out while nothing is selected.",
+      "The change goes through a new single entry point in the simulation, WorldState.change_attribute(country, attribute, amount), which keeps values within 0–100 and announces each change. Later systems will use the same entry point.",
+      "The information panel updates straight away when a change is announced, even while the clock is paused, instead of waiting for the next tick.",
+      "Debug changes only last until the world is reset or the game restarts: the next start regenerates the same seeded world.",
+      "The button's attribute and amount are settings on the button node, so it can be repurposed for other debug checks. Its look is a new DebugButton style (amber on dark) so it stands apart from the real interface."
+    ],
+    files: [
+      ["scripts/ui/debug_attribute_button.gd", "new"], ["scripts/simulation/world_state.gd", "edited"],
+      ["scripts/ui/country_attributes_panel.gd", "edited"], ["themes/extinction_theme.tres", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none.",
+      "Greyed out with nothing selected; enabled after selecting Brazil.",
+      "With the clock paused, one real click took Brazil's Infrastructure health from 84.4 to 74.4, and the panel showed 74.4 immediately; the clock didn't move.",
+      "Nothing else changed: Brazil's other 13 attributes and all 58 other countries were identical before and after.",
+      "Eight more clicks reached exactly 0, the panel showed 0.0, and the button greyed out.",
+      "Selecting Japan re-enabled it; a click changed Japan only, leaving Brazil at 0, and didn't change the map selection.",
+      "change_attribute announces each change and rejects unknown countries or attributes; reset restores the seeded world (checksum 2236409288) and the panel follows.",
+      "At 1920×1080, 1280×720 and 2400×900 the button sits at the bottom of the panel, below all fourteen rows, with its label fitting.",
+      "All earlier tests, including Checkpoints 2 and 3, still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click a country, then click \"DEBUG  Infrastructure health −10\" at the bottom of the panel: its Infrastructure health drops by 10 and the bar shortens.",
+      "Keep clicking: it stops at 0 and the button greys out. Pause the clock first if you like; it works the same.",
+      "Select another country: the button works again for that one. Restart the game: the original values return."
+    ]
+  },
+  {
+    n: 36, date: "7 Dec 2026", title: "Changing one country never changes another",
+    changed: [
+      "Audited every way code could reach country data. Each country already had its own CountryState object holding plain numbers, and copies, saved dictionaries and the list of states were already independent.",
+      "Found and fixed one real leak: WorldState.get_country_ids() handed out its own internal list of countries, so code that edited the list it got back would have silently rewritten WorldState's list, which could make countries vanish from lookups. It now hands out a copy.",
+      "Added a permanent test inside the project, tests/country_isolation_test.gd, so this can be re-checked any time. For every country and every attribute it changes that one value four different ways and checks that all other 825 values stay exactly the same; it also pushes three countries to 0 and 100 on everything, checks handed-out lists are copies, and presses the debug button for all 59 countries through the real interface.",
+      "Run it from the project folder; it exits with code 0 when everything passes, so it can be automated later. The tests/ and docs/ folders are now excluded from the Windows export, so neither ships with the game.",
+      "Nothing on screen changed."
+    ],
+    files: [
+      ["tests/country_isolation_test.gd", "new"], ["scripts/simulation/world_state.gd", "edited"], ["export_presets.cfg", "edited"]
+    ],
+    tests: [
+      "Before the fix, a probe showed that editing the list from get_country_ids() changed WorldState's own list; after the fix it doesn't.",
+      "The new permanent test: 3,304 single-value changes (826 values × 4 ways) each altered only their own value and took effect; the world was restored exactly afterwards.",
+      "United States, Central Asia and Madagascar each pushed to 0 and to 100 on all fourteen attributes: no other country affected.",
+      "Editing the lists WorldState hands out leaves the world untouched; all 59 countries have their own object.",
+      "The debug button, pressed once for each of the 59 countries in the real interface, changed only that country's Infrastructure health each time.",
+      "19 checks, all passed, in 4.6 seconds, exit code 0. All earlier tests, including Checkpoints 2 and 3 and Steps 31–35, still pass."
+    ],
+    verify: [
+      "Run the isolation test from the project folder:",
+      "Godot_v4.7.2-stable_win64_console.exe --path . --quit-after 20000 --script res://tests/country_isolation_test.gd",
+      "It prints each check and ends with \"RESULT: all passed (19 checks)\".",
+      "In the game: select a country, use the debug button, then select a different country; its values are unchanged."
+    ],
+    note: "The screen looks the same as Step 35."
+  },
+  {
+    n: 37, date: "7 Dec 2026", title: "Global stability: weighted average of all countries' stability",
+    changed: [
+      "Added global stability, calculated as every country's Social stability averaged with each country weighted by its Population weight (the attribute whose purpose is \"contribution to global statistics\"): sum(stability × weight) ÷ sum(weight).",
+      "So heavily weighted countries count for more: −10 stability in the heaviest country (Turkey, weight 99.8) moves global stability about 15× more than in the lightest (Russia, weight 6.5). These weights are the fictional generated ones, not real populations.",
+      "It's calculated fresh from the current values whenever asked (WorldState.get_global_stability()), so it's always up to date, and WorldState announces global_stability_changed whenever it actually changes.",
+      "Edge cases: if every weight were 0 it falls back to a plain average; with no countries it's 0.",
+      "Which attribute is averaged and which is the weight are settings in config/global_stats_config.tres. The maths is its own small simulation module (scripts/simulation/global_stats.gd) so other global statistics can reuse it.",
+      "Not displayed on screen yet: the Output panel shows \"WorldState: global stability 56.80\" at startup."
+    ],
+    files: [
+      ["scripts/simulation/global_stats.gd", "new"], ["scripts/simulation/global_stats_config.gd", "new"],
+      ["config/global_stats_config.tres", "new"], ["scripts/simulation/world_state.gd", "edited"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none.",
+      "Matches an independent hand calculation: 56.7972 (the plain, unweighted average would be 57.3525). The same value, 56.7971645126, in two separate processes.",
+      "Worked examples: (80×30 + 20×10) ÷ 40 = 65; all weights 0 → plain average 50; a weight-0 country doesn't count; no countries → 0; all countries at 42 → exactly 42.",
+      "Live changes through WorldState.change_attribute: −10 stability in Turkey moved global by −0.301, exactly −10 × weight ÷ total weight; in Russia by −0.020. Undoing returns exactly to the start; each change is announced; changing Infrastructure health doesn't affect it.",
+      "Raising Canada's population weight from 49.2 to 79.2 moved global stability from 56.7972 to 57.0504, exactly as calculated. My first version of this check used Russia, whose stability (57.3) is almost exactly the global average, so its weight barely matters; I switched to the country furthest from the average.",
+      "Reset restores the starting value; the order countries are listed in makes no difference. The permanent isolation test and all earlier tests still pass."
+    ],
+    verify: [
+      "Press Play (F5): the Output panel shows \"WorldState: global stability 56.80\".",
+      "Change Stability Attribute or Weight Attribute in config/global_stats_config.tres and run again to see a different figure.",
+      "It isn't shown on screen yet."
+    ],
+    note: "The screen looks the same as Step 35: global stability is calculated but not yet displayed."
+  },
+  {
+    n: 38, date: "7 Dec 2026", title: "Global stability shown in the header",
+    changed: [
+      "The header now shows \"Global stability  56.8\" on its right side, just left of the speed buttons, in the same light monospaced style as the clock. Hovering it explains what it is.",
+      "Display only: it reads the simulation's global stability and never changes it.",
+      "It updates the moment a country's stability or population weight changes through the simulation (even while paused), when the world is reset, and on every simulation tick.",
+      "Wording and number format are settings on the label (Text Format, Value Format)."
+    ],
+    files: [
+      ["scripts/ui/global_stability_display.gd", "new"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "Checked the new script for errors: none.",
+      "Shows exactly the simulation's value: \"Global stability  56.8\" at start.",
+      "With the clock paused, Turkey's stability −30 changed it to 55.9 immediately; an unrelated Infrastructure change left it alone; a change made without announcing appeared on the next tick (55.6); reset brought back 56.8.",
+      "At 1920×1080, 1280×720 and 2400×900 it stays inside the header, well clear of the centre debug text and at least 8 px left of the speed buttons.",
+      "The permanent isolation test and all earlier tests, including Checkpoints 2 and 3 and the Step 37 global stability test, still pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The header reads \"Global stability  56.8\" to the left of the 1× 2× 4× buttons.",
+      "The debug button only changes infrastructure, so the number won't move yet in normal play; it will once later steps change stability."
+    ],
+    image: "shots/step38-header.png",
+    imageCaption: "The header: title, debug tick count, Global stability 56.8, speed and pause buttons, clock."
+  },
+  {
+    n: 39, date: "7 Dec 2026", title: "Map coloured by country stability, green at 100 to dark red at 0",
+    changed: [
+      "Each country on the map is now filled according to its Social stability: green (#218c42) at 100, amber (#8c731a) at 50, dark red (#5c0d0d) at 0, blending smoothly in between.",
+      "Right now stabilities run from 30 to 85 (the generation range), so the map shows greens, olives and ambers; the deepest reds will appear as stability falls in later steps.",
+      "Colours update the moment a country's stability changes through the simulation (even while paused), on reset, and on each tick. The map only redraws when a colour actually changes, so ordinary ticks cost nothing.",
+      "Hover and selection still show on top; borders, zoom and panning are unchanged.",
+      "The colour scale, the attribute it follows, and an on/off switch are in config/map_coloring_config.tres; switched off, countries return to the plain land colour.",
+      "Display only: the map reads stability from WorldState and never changes it."
+    ],
+    files: [
+      ["scripts/ui/world_map_view.gd", "edited"], ["scripts/ui/map_coloring_config.gd", "new"], ["config/map_coloring_config.tres", "new"]
+    ],
+    tests: [
+      "Both new and changed scripts checked for errors: none.",
+      "Scale: 0 is a dark red, 100 is green, and higher stability is steadily greener and less red.",
+      "All 59 countries' on-screen pixels match the colour their stability calls for.",
+      "Australia set to 100, 50 and 0 through the simulation: pixels exactly green, amber and dark red; each change redrew the map once.",
+      "An unrelated change (infrastructure) and five quiet ticks caused no redraw; a silent change appeared on the next tick; reset restored the colours.",
+      "The selected country still stands out; with colouring switched off, countries are plain land colour.",
+      "Updated the Step 22a borders test and Step 23 hover test, which compared pixels against the old single land colour: they now compare against each country's own colour, and pass (internal borders hidden, real borders drawn, hover tint on every region). All other earlier tests and the permanent isolation test pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The map is now coloured: greener countries are more stable, amber ones less so.",
+      "Click a country and compare its Social stability in the panel with its colour.",
+      "To try the extremes, set a Stability range in config/country_generation_config.tres to, e.g., 0–20 and run again: those countries turn dark red."
+    ]
+  },
+  {
+    n: 40, date: "7 Dec 2026", title: "Map overlay selector: Stability, Security, AI influence, Alert level",
+    changed: [
+      "Added a row of four buttons at the bottom-left of the World map: Stability, Security, AI influence and Alert level. The lit button shows which overlay the map is coloured by; Stability is lit at the start.",
+      "Each overlay has its own colour scale: Stability dark red → amber → green (as in Step 39); Security dark navy → bright blue; AI influence dark grey → bright magenta; Alert level dark grey → orange → bright yellow. Hovering a button explains its scale.",
+      "Every country starts at 0 AI influence and 0 alert level, so those two overlays show the whole map in the same dark grey for now; countries will light up once something raises those values.",
+      "Switching overlays recolours the map at once and doesn't touch selection, hover, zoom or panning. Live updates work for every overlay, as in Step 39.",
+      "The overlays, their order, names, attributes, colour scales and descriptions, plus which one shows at start, are all editable in config/map_coloring_config.tres. Adding a fifth overlay there adds a fifth button.",
+      "Display only: the overlays read WorldState and never change it."
+    ],
+    files: [
+      ["scripts/ui/map_overlay.gd", "new"], ["scripts/ui/map_overlay_selector.gd", "new"], ["scripts/ui/map_coloring_config.gd", "rewritten"], ["config/map_coloring_config.tres", "rewritten"], ["scripts/ui/world_map_view.gd", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none.",
+      "Four buttons in order; clicking each lights only that button and recolours all 59 countries by its attribute (on-screen pixels checked); clicking a button never selects a country.",
+      "Security's scale runs from #1a1f33 to #409ee6, clearly different from Stability's colours.",
+      "AI influence: all 59 countries share the 0 colour; giving Brazil 80 AI influence through the simulation turned it magenta (#a127b7) immediately while others stayed grey; back on Stability, Brazil shows its stability colour.",
+      "Switching overlay from code lights the matching button; an out-of-range overlay is ignored.",
+      "At 1920×1080, 1280×720 and 2400×900 the row sits 20 px in from the map's bottom-left, clear of search and Reset view, with every label fitting.",
+      "Full regression: all earlier tests and the permanent isolation test pass. The Step 24 selection test missed one click once in a windowed run, then passed three reruns in a row; nothing sits over that spot, so it was a stray input event, not a bug."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "At the bottom-left of the map, click Security: the map turns shades of blue. Click a bright country and check its Security in the panel is high.",
+      "Click AI influence and Alert level: the whole map goes dark grey, because every country starts at 0.",
+      "Click Stability to return to the Step 39 colours. Hover each button to read its scale."
+    ]
+  },
+  {
+    n: "C4", date: "7 Dec 2026", title: "A world of independently adjustable country states; global stability follows them",
+    changed: [
+      "No code changes: this checkpoint verifies Phase 4 as a whole.",
+      "Each of the 59 map countries has its own 14-attribute state; changing one never touches another, and global stability recalculates the moment any country's social stability changes.",
+      "Worth knowing: the only in-game control so far is the debug button, which lowers infrastructure health. Global stability is built from social stability, so pressing that button changes the country's panel but not the header number. Seeing the header move from inside the game needs a control that changes social stability, which no step has asked for yet."
+    ],
+    files: [],
+    tests: [
+      "All 826 attributes (59 countries × 14) adjusted one at a time: each change applied exactly, no other country moved, everything reverted cleanly.",
+      "Setting the heaviest country's stability (Turkey, fictional weight 99.8) to 0 dropped global stability 56.80 → 55.70, matching the weighted formula, and the header updated at once, even while paused.",
+      "The lightest country (Russia, weight 6.5) moved it only 0.11: the weighting works. Changes to other attributes leave global stability alone.",
+      "Selected Japan, changed its stability: the info panel and its map colour updated immediately. Debug button: Japan's infrastructure −10, other 58 countries untouched.",
+      "100 simulated hours change nothing (no gameplay systems run yet); reset restores the seeded world (checksum 2236409288) and 56.8 in the header."
+    ],
+    verify: [
+      "Press Play (F5), click a country, press the debug button: only that country's Infrastructure health drops, by 10 each press.",
+      "To see global stability move, lower a Stability range in config/country_generation_config.tres and run again: the header number and the map colours change."
+    ]
   }
 ];
 const SETTINGS = [
@@ -1076,6 +1384,13 @@ const SETTINGS = [
   ["Reset view", "Button top-right of the World screen; disabled at the start view", "WorldView → ResetViewButton"],
   ["Country info", "59 map countries: id, name, region, continent", "data/world/country_info.json"],
   ["Map search", "Top-left of the World screen; up to 8 suggestions", "WorldView → MapSearch (Max Results)"],
+  ["CountryState", "14 attributes per map country, each 0–100", "scripts/simulation/country_state.gd"],
+  ["Starting attributes", "Seed 20261207; per-attribute ranges; resistance balanced to 560 per country", "config/country_generation_config.tres"],
+  ["Attribute display", "14 rows with value and bar in the info panel; theme AttributeName/Value/Bar", "InfoPanel → AttributeList"],
+  ["Debug button", "Infrastructure health −10 on the selected country", "InfoPanel → DebugInfraButton (Attribute, Amount)"],
+  ["Global stability", "Social stability weighted by population weight; starts at 56.80; shown in the header", "config/global_stats_config.tres; Header → GlobalStability"],
+  ["Map overlays", "Stability (start), Security, AI influence, Alert level; buttons bottom-left of the map", "config/map_coloring_config.tres → Overlays, Default Overlay"],
+  ["WorldState", "One CountryState per map country (59), list from regions.json", "Global WorldState; scripts/simulation/world_state.gd"],
   ["Info panel name", "Selected region's name, bold 22 px; empty text \"No country selected\"", "InfoPanel → SelectedName; theme InfoTitle, InfoEmpty"],
   ["Renderer", "Forward+", "Rendering → Renderer"],
   ["Export target", "Windows Desktop, x86_64", "Project → Export"],
