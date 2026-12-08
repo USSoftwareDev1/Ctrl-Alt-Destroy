@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step155_entropy_pulse.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step189_catastrophe.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Test run (bottom buttons cropped off): Systems screen for South Asia after two Entropy Pulses, one on Food and one on Water (both 92). Water is the selected sector (purple outline); the new debug item is at the bottom of DEBUG Resources."
+  note: "Test run right after Judgment Day: the new world status line (amber) shows Strategic Crisis 40 and the Brinkmanship world event; the Intel feed below reports the 25 threshold and the event; Recent abilities shows Judgment Day; its 168 h cooldown is on the button."
 };
 const STEPS = [
   {
@@ -3463,7 +3463,710 @@ const STEPS = [
     verify: [
       "Play (F5), pick a country, Systems → click the Food bar. DEBUG Resources: \"Food health −10\" now takes it to exactly 90. Hover \"Use Entropy Pulse on selected sector\": it shows Base damage 10 and After Resilience 20%: 8; clicking it takes Food from 90 to 82."
     ],
-    note: "Committed as a checkpoint before Step 156."
+    note: "Committed as a checkpoint before Step 156 (a067655)."
+  },
+  {
+    n: 156, date: "8 Dec 2026", title: "Activation button on the Systems screen",
+    changed: [
+      "The Systems screen has an \"Activate Entropy Pulse\" button at the bottom-left, below the sector bars. It uses the ability on the selected sector (click a bar) of the country selected on the map, under the normal gameplay rules: unlike the debug item, nothing is skipped.",
+      "The button is enabled only when a target is chosen and nothing stands in the way. Hover it to see the target (\"South Asia's Food\"), the base damage and the damage after the target's Resilience (\"Base damage: 10\" / \"After Resilience 20%: 8\"), and, while it's disabled, every reason: choose a country, choose a sector, Requires Neural Expansion, needs 25% influence, cooling down, not enough Data/Compute/Energy.",
+      "It re-checks as things change (resources, upgrades, influence, cooldown, selection), so it lights up the moment it becomes usable. Generic: the same button script can activate any ability by changing its ability id.",
+      "As before, this step doesn't yet spend costs, start the cooldown, add Exposure or use the duration. The debug item now shares the button's damage text."
+    ],
+    files: [
+      ["scripts/ui/ability_button.gd", "new"], ["scenes/main.tscn", "edited (ActivateAbilityButton on the Systems screen)"], ["scripts/ui/debug_ability_button.gd", "edited (shares the damage text)"]
+    ],
+    tests: [
+      "New test, 19 checks, all pass. The button shows only on Systems, below the bars, and fits at 1280×720 and 2400×900. With no target it is disabled and says what to choose; with a target the tooltip shows South Asia's Food, base 10, after Resilience 8, and the remaining reasons. Clicking while disabled does nothing.",
+      "With Neural Expansion owned and 30% influence it enabled, and a click took Food 100 → 92, changing only that sector. Retargeting Defense (Resilience 50) showed and landed 5. Running short of Compute, a cooldown, influence below 25% and deselecting each disabled it with the right reason. Costs, cooldown and Exposure are untouched.",
+      "Phase 10 tests (definition, manager, Entropy Pulse) and the sector bar tests pass, as do the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5) and pick a starting country. Click Systems, then a sector bar: hover \"Activate Entropy Pulse\" to see the damage and why it can't be used yet (Neural Expansion, 25% influence).",
+      "To use it: buy Neural Expansion in the AI Lab (raise Data with DEBUG Resources if needed) and let the clock run until your starting country reaches 25% AI influence (the country panel shows it). The button lights up; click it and the selected bar drops by 8."
+    ],
+    note: ""
+  },
+  {
+    n: 157, date: "8 Dec 2026", title: "Activation button unavailable without resources",
+    changed: [
+      "Already in place from Step 156 (logged as its own step, now with a dedicated test): the Activate button is unavailable (greyed out, clicks do nothing) whenever the player lacks any of the ability's resources: Data, Compute or Energy.",
+      "Its tooltip names each missing resource with the amount needed and the amount held, e.g. \"Not enough Compute: needs 15, has 14\". It becomes available again the moment the resources are there, whether set by hand or earned through normal play.",
+      "No code changes in this step."
+    ],
+    files: [
+      ["(none: built in Steps 154 and 156)", "scripts/simulation/ability_manager.gd, scripts/ui/ability_button.gd"]
+    ],
+    tests: [
+      "New test, 15 checks, all pass, with every other requirement met so only resources decide. Each resource one below its cost (Data 9, Compute 14, Energy 4) makes the button unavailable with the right reason, and clicking does nothing; exactly the cost (10 / 15 / 5) makes it available again at once. Data 9.99 still counts as short. With all three short, all three are listed.",
+      "From Data 8, the normal hourly income reached 10 within 2 hours and the button became available on its own. A resource reason still shows alongside other reasons (e.g. influence).",
+      "The Step 156 button test and the three permanent tests also pass."
+    ],
+    verify: [
+      "With Entropy Pulse otherwise usable (see Step 156), open DEBUG Resources and set Compute to 14: the button greys out and its tooltip ends with \"Not enough Compute: needs 15, has 14\". Set it to 15: it lights up again."
+    ],
+    note: ""
+  },
+  {
+    n: 158, date: "8 Dec 2026", title: "Cooldown timer after use",
+    changed: [
+      "Using an ability now starts its cooldown: Entropy Pulse's 24 simulated hours. Until it runs out the ability can't be used again on any target, since there is one cooldown per ability. A refused use doesn't restart it.",
+      "The Activate button shows the timer on its label, \"Entropy Pulse: ready in 24 h\", counting down one simulated hour per tick (one second per hour at 1×), and stays unavailable meanwhile. At 0 it returns to \"Activate Entropy Pulse\" and lights up. The tooltip also says \"Cooling down: N simulated hours left\".",
+      "Follows the timing rules: paused = the timer freezes; 1×, 2× and 4× give the same result. A new game clears it.",
+      "Debug: the Entropy Pulse debug item skips cooldowns both ways. It works during a cooldown and doesn't start one, so testing never blocks the real button."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (use starts the cooldown)"], ["scripts/ui/ability_button.gd", "edited (cooldown timer on the label)"]
+    ],
+    tests: [
+      "New test, 19 checks, all pass. A use starts exactly 24 hours. A second use is refused, even on another country, and doesn't restart the timer. Debug use works during the cooldown and never starts one.",
+      "On screen: after a click the label reads \"ready in 24 h\" and the button is unavailable, with the reason in the tooltip. It is frozen while paused, then counts 23 h … 12 h … 1 h, returns to \"Activate\" after 24 hours, and the next use restarts it. 8 hours at 1× equals 4× (16 h left). The timer fits on the button, and a new game clears it.",
+      "The Steps 155–156 tests now clear the cooldown between repeated test hits. All Phase 10 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "With Entropy Pulse usable (see Step 156), click Activate: the bar drops by 8 and the button greys out, reading \"Entropy Pulse: ready in 24 h\". Unpause: it counts down about one hour per second at 1×, faster at 4×, and freezes when paused. At 0 it reads \"Activate Entropy Pulse\" again."
+    ],
+    note: ""
+  },
+  {
+    n: 159, date: "8 Dec 2026", title: "Cooldown timer on the ability button",
+    changed: [
+      "Already in place from Step 158 (logged as its own step, as with Steps 151 and 157): while an ability cools down, its button shows the timer on its label, e.g. \"Entropy Pulse: ready in 23 h\", in simulated hours.",
+      "The timer counts down one hour per sim tick, freezes when paused, keeps pace at 1×, 2× and 4×, and fits on the button. When it reaches 0 the button returns to \"Activate Entropy Pulse\". The label format is editable on the button (cooldown_format).",
+      "No code changes in this step."
+    ],
+    files: [
+      ["(none: built in Step 158)", "scripts/ui/ability_button.gd"]
+    ],
+    tests: [
+      "Rechecked on the current build: the cooldown test (19 checks) and the button test pass. They cover the label reading \"ready in 24 h\" right after use, staying frozen while paused, counting 23 h … 12 h … 1 h, returning to \"Activate\" at 0, 1× equalling 4× (16 h left after 8 hours), and the text fitting on the button."
+    ],
+    verify: [
+      "Use Entropy Pulse from the Systems screen (see Step 156): the button's label becomes \"Entropy Pulse: ready in 24 h\" and counts down as the clock runs."
+    ],
+    note: "Screenshot: see Step 158 (the button showing \"Entropy Pulse: ready in 24 h\")."
+  },
+  {
+    n: 160, date: "8 Dec 2026", title: "Abilities raise Exposure",
+    changed: [
+      "Using an ability now raises the player's Exposure by its specified amount: Entropy Pulse +3 percentage points per use, shown at once in the resource bar and recorded in the resource history as \"Used Entropy Pulse\". Exposure stops at 100%. Refused uses add nothing.",
+      "Modifiers (your rule: gameplay respects modifiers): the gain passes through the existing upgrade effects \"Exposure gain\" (every rise in Exposure) and \"Exposure generated by abilities\". The latter was stored but marked \"(not active yet)\" since Phase 8; it now works. So with Spectral Core (−15%) a pulse adds 2.55 instead of 3.",
+      "The Activate button's tooltip shows the Exposure a use adds, e.g. \"Exposure: +3%\", or \"Exposure: +2.55% (base 3%)\" when upgrades change it.",
+      "Debug: the Entropy Pulse debug item adds no Exposure, consistent with it skipping costs and cooldowns."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (get_exposure_gain; use raises Exposure)"], ["scripts/ui/ability_button.gd", "edited (Exposure line in the tooltip)"], ["config/modifier_config.tres", "edited (ability_exposure is now active)"], ["scripts/simulation/modifier_config.gd", "edited (same, plus notes)"]
+    ],
+    tests: [
+      "New test, 15 checks, all pass. Entropy Pulse's cost is 3 and one use takes Exposure 0 → 3, recorded as \"Used Entropy Pulse\". A refused use adds nothing, a second use adds 3 more (6), and debug use adds none. \"Exposure generated by abilities\" is now active.",
+      "With Spectral Core owned the gain is 3 × 0.85 = 2.55, a use adds exactly that, and the tooltip reads \"+2.55% (base 3%)\". Exposure never passes 100. On screen, the tooltip shows \"+3%\" and clicking Activate adds 3, as the resource bar shows.",
+      "Updated for the new behaviour: the Steps 155–156 tests (uses now add Exposure, and the tooltip has an Exposure line) and the Tree D concealment test (Spectral Core's effect no longer says \"not active yet\"). All Phase 10 tests, the concealment, tooltip, modifier and upkeep tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "With Entropy Pulse usable (see Step 156), note Exposure in the resource bar, then click Activate: Exposure rises by 3%. Hover the button first to see \"Exposure: +3%\".",
+      "In the AI Lab, Tree D: Spectral Core's effect no longer says \"(not active yet)\"; with it owned, the tooltip shows +2.55% (base 3%)."
+    ],
+    note: ""
+  },
+  {
+    n: 161, date: "8 Dec 2026", title: "Abilities that apply status effects",
+    changed: [
+      "Abilities can now place a timed status effect on their target instead of changing Health at once. New optional ability property status_effect: the id of an effect from data/world/status_effects.json. Left empty (the default) the ability is an immediate hit, as Entropy Pulse still is.",
+      "With a status effect, using the ability places that effect on the selected sector for the ability's own duration (e.g. 6 h). The effect's definition decides what happens each tick: Health per tick, recovery modifiers. Resilience, Adaptation and expiry all work as for any status effect from Phase 9. Costs, cooldown and Exposure still apply.",
+      "The Activate button's tooltip describes such abilities: \"Applies Signal Decay for 6 h\", \"Per hour: base −5 Health, after Resilience 20%: −4\", \"Recovery while active: −50% (after Resilience 20%: −40%)\". Base and adjusted values are shown separately, as per your rule. The debug item does the same.",
+      "Checks: an ability naming an effect that doesn't exist is reported when loading and refused when used; one with a status effect but no duration is flagged. The game has no status effects defined yet, so nothing changes on screen."
+    ],
+    files: [
+      ["scripts/simulation/ability_definition.gd", "edited (status_effect)"], ["scripts/simulation/ability_manager.gd", "edited (use places the effect; load check)"], ["scripts/simulation/world_state.gd", "edited (apply_status_effect takes a duration)"], ["scripts/ui/ability_button.gd", "edited (status-effect description)"], ["scripts/ui/debug_ability_button.gd", "edited (same)"]
+    ],
+    tests: [
+      "New test, 18 checks, all pass, with a test-only ability \"Signal Decay\" and effect. Using it changed no Health at once but placed the effect for the ability's 6 hours (not the effect's own 2), with Exposure and cooldown as usual. The effect's −50% recovery counted as −40% after Resilience 20.",
+      "Health went 96.3, 92.6 … 77.8 over the 6 hours (−5 weakened to −4, +0.3 recovery), then recovered normally once the effect expired. Using it again raised Adaptation to the effect, and only the targeted sector was affected. A missing effect is refused, debug use works, immediate-hit abilities are unchanged, and both tooltip texts match.",
+      "Step 153's property list now includes status_effect. All Phase 10 tests, the Phase 9 effect and Adaptation tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes on screen yet: Entropy Pulse is still an immediate hit and the game has no status effects defined. In the open editor, click Reload and press Play (F5): everything works as in Step 160.",
+      "To try it, an ability entry in data/abilities/abilities.json gets \"status_effect\": \"<effect id>\", with that effect defined in data/world/status_effects.json."
+    ],
+    note: "No new screenshot: no ability uses this yet."
+  },
+  {
+    n: 162, date: "8 Dec 2026", title: "Abilities that target a whole country",
+    changed: [
+      "New target type \"Selected simulated country\" (selected_country): the ability hits every sector of the country selected on the map, and no sector needs to be chosen. Sector abilities (Entropy Pulse) are unchanged.",
+      "Your choice: the strength is split evenly across the sectors. A strength-10 country ability gives each of the 12 sectors 10 / 12 ≈ 0.83 base damage, and each share is weakened by that sector's own Resilience, so the total on a fresh country is 8, the same as one Entropy Pulse on one sector. A status-effect country ability places its effect on every sector unchanged, since the effect's definition, not the strength, sets what it does. The cost, influence check, Exposure and cooldown apply once per use, not per sector.",
+      "The Activate button (and the debug item) accept a country alone for such abilities. The tooltip shows \"Target: South Asia (all 12 sectors)\", \"Base damage: 10 in total, 0.83 per sector\" and \"After Resilience: 0.67 per sector, 8 in total\", with a range if the sectors' Resilience differs. Each use is announced once for the whole country, with the total that landed."
+    ],
+    files: [
+      ["scripts/simulation/ability_definition.gd", "edited (selected_country target type)"], ["scripts/simulation/ability_manager.gd", "edited (get_target_sectors, get_base_damage_per_sector, get_total_adjusted_damage; use splits the strength over every target sector)"], ["scripts/ui/ability_button.gd", "edited (country targets in the tooltip)"], ["scripts/ui/debug_ability_button.gd", "edited (country targets)"]
+    ],
+    tests: [
+      "New test, 17 checks, all pass, with test-only abilities \"Blackout Wave\" (country hit) and \"Static Smog\" (country status effect). The target is all 12 sectors with no sector needed. The split gives 0.833 base per sector, 0.667 after Resilience 20, and Defense at Resilience 50 takes 0.417, for 7.75 in total. One use hit all 12 accordingly, touched no other country, was announced once with −7.75, moved infrastructure health by 7.75/12, and charged Exposure and cooldown once.",
+      "The influence requirement is checked on the target country. The smog effect was placed on all 12 sectors for 4 h. Entropy Pulse still needs, and hits, exactly one sector. On screen the button was usable with only a country selected, its tooltip matched (\"10 in total, 0.83 per sector\" / \"0.67 per sector, 8 in total\"), a click took all 12 bars to 99.33, and the debug item read \"Use Blackout Wave on selected country\".",
+      "Fixed along the way: a total like 7.9999 displayed as \"8.0\", and now shows \"8\". Step 153's \"unknown target type\" message now lists both types. All Phase 10 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes on screen yet: the only ability in the game, Entropy Pulse, targets a sector. In the open editor, click Reload and press Play (F5): everything works as before.",
+      "To try it, an ability entry in data/abilities/abilities.json gets \"target_type\": \"selected_country\"."
+    ],
+    note: "No new screenshot: no ability in the game targets a country yet."
+  },
+  {
+    n: 163, date: "8 Dec 2026", title: "Abilities that target several sectors",
+    changed: [
+      "New target type \"Selected simulated sectors\" (selected_sectors): the ability hits several chosen sectors of the selected country. A new optional ability property, max_targets, limits how many may be chosen (e.g. up to 3; 0 = no limit). Choosing none, or more than the limit, makes the ability unavailable with the reason.",
+      "As with whole-country abilities (your earlier choice), the strength is split evenly across the chosen sectors: strength 9 over 3 sectors = 3 each, over 2 = 4.5 each. Each share is weakened by that sector's own Resilience. A status-effect version places its effect on each chosen sector. Cost, influence, Exposure and cooldown apply once per use.",
+      "Choosing sectors on the Systems screen: a plain click still selects one sector; Ctrl-click (or Shift-click) adds a sector to the selection or removes it, and every selected bar is outlined. Single-sector abilities such as Entropy Pulse use the most recently clicked sector.",
+      "The Activate button and the debug item support it. The tooltip shows \"Target: South Asia's Food, Water, Power (3 sectors)\", \"Base damage: 9 in total, 3 per sector\" and \"After Resilience: 2.4 per sector, 7.2 in total\"."
+    ],
+    files: [
+      ["scripts/simulation/ability_definition.gd", "edited (selected_sectors, max_targets)"], ["scripts/simulation/ability_manager.gd", "edited (targets can be a list; split over the chosen sectors)"], ["scripts/ui/sector_health_grid.gd", "edited (Ctrl/Shift-click multi-selection)"], ["scripts/ui/ability_button.gd", "edited (multi-sector targets; shared split-damage text)"], ["scripts/ui/debug_ability_button.gd", "edited (multi-sector targets)"]
+    ],
+    tests: [
+      "New test, 21 checks, all pass, with test-only abilities \"Triple Fault\" (strength 9, up to 3 sectors) and \"Spread Static\" (status effect). Targets are the chosen sectors, with repeats and unknown ids dropped; more than 3, or none, is refused. The split gives 3 each, 2.4 after Resilience 20 and 1.5 for Defense at Resilience 50. One use changed exactly those three sectors and was announced once with the total, charging Exposure and cooldown once. The status version reached each chosen sector, and single-sector abilities given a list use its last sector.",
+      "On screen: click Food, Ctrl-click Water and Power gave three outlined bars. The tooltip matched, a fourth was refused with \"Choose at most 3 sectors (4 selected)\", and Ctrl-clicking it again removed it. Activate took the three bars to 97, and a plain click returned to a single selection.",
+      "Caught and fixed during testing: a type error that stopped the debug item's script from loading. Updated: the Step 153 and 161 tests for the new property and type. All Phase 10 tests, the sector bar tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5) and click Systems. Click one sector bar, then Ctrl-click two more: all three are outlined; Ctrl-click one again to drop it; a plain click returns to one.",
+      "No ability in the game targets several sectors yet (Entropy Pulse uses the last-clicked sector). To try it, an ability entry gets \"target_type\": \"selected_sectors\" (and optionally \"max_targets\")."
+    ],
+    note: ""
+  },
+  {
+    n: 164, date: "8 Dec 2026", title: "Ability confirmation panel",
+    changed: [
+      "Clicking Activate now opens a confirmation panel in the middle of the screen instead of using the ability at once. It previews:",
+      "the target (\"South Asia's Food\"); each resource cost with what you have and what would remain (\"10 Data (492 → 482)\"); Exposure now → after (\"+3% (0% → 3%)\"); the cooldown it starts (24 h); and the gameplay effect. For an immediate hit that is each target sector's Health now → after with base and adjusted damage (\"Food: 100 → 92 (base −10, after Resilience −8)\", plus a total for several sectors); for a status effect it is the effect, its duration and what it does each hour.",
+      "Confirm uses the ability; Cancel or Esc closes the panel and nothing happens. The panel stays live while open: if something changes (e.g. Compute runs short), the numbers update, Confirm is disabled and the reason is shown.",
+      "The numbers come from a new preview in the ability manager, which uses the same calculations as the real use but changes nothing, so the preview always matches the result. Works for single-sector, multi-sector and whole-country abilities.",
+      "Note: abilities check their resource costs, but deducting them hasn't been asked for yet. The panel shows what would remain, but the amounts don't drop yet.",
+      "Also fixed: the ability buttons no longer error if their ability disappears from the data (they disable themselves)."
+    ],
+    files: [
+      ["scripts/ui/ability_confirm_panel.gd", "new"], ["scripts/simulation/ability_manager.gd", "edited (preview)"], ["scripts/ui/ability_button.gd", "edited (opens the panel; missing-ability guard)"], ["scripts/ui/debug_ability_button.gd", "edited (missing-ability guard)"], ["scenes/main.tscn", "edited (AbilityConfirmPanel)"]
+    ],
+    tests: [
+      "New test, 23 checks, all pass. The preview's costs, Exposure 0 → 3, cooldown 24 and Food 100 → 92 (base 10, after Resilience 8) match the real use, and it changes nothing. Clicking Activate opened the panel without using the ability; the title, target, three costs, Exposure, cooldown and Food line all matched, and the panel is centred and fully on screen.",
+      "Cancel and Esc each closed it with nothing changed. Compute dropping to 3 while open disabled Confirm with \"Can't use: Not enough Compute: needs 15, has 3\" and updated the preview; clicking the disabled Confirm did nothing, and restoring Compute re-enabled it. Confirm then used the ability exactly as previewed (Food 92, Exposure 3, cooldown 24), closed the panel, and the button showed the cooldown. A whole-country ability previewed 12 sectors and a total.",
+      "Older ability tests that check other things (targets, cooldown, Exposure, resources) use the button directly; the panel has its own test. All Phase 10 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "With Entropy Pulse usable (see Step 156), select a sector and click Activate: the panel appears with the costs, Exposure, cooldown and the sector's Health now → after. Press Esc or Cancel: nothing happens. Click Activate again and Confirm: the bar drops by 8 and the button shows the cooldown."
+    ],
+    note: ""
+  },
+  {
+    n: "164b", date: "8 Dec 2026", title: "Costs deducted; activation is one transaction",
+    changed: [
+      "Your choices: confirmed abilities now deduct their Data, Compute and Energy costs (Entropy Pulse: 10 / 15 / 5) through the existing resource system, recorded in the resource history as \"Used Entropy Pulse\". The resource bar updates at once.",
+      "Permanent rule (yours): every resource transaction is atomic: either all of it succeeds or nothing changes, and resources are never deducted for an unsuccessful action. An activation now runs as a single transaction: (1) every requirement and the target are validated before anything changes; (2) all costs are spent at once, and if any part fails, what was already taken is restored exactly; (3) the effect is applied; (4) Exposure and cooldown follow; (5) the use is announced.",
+      "Confirm re-checks everything at the moment it is pressed. If something is no longer satisfied, the activation is cancelled with nothing changed and the panel shows why. Rapid repeated clicks can't activate twice: Confirm ignores clicks while confirming and the panel closes first, and the manager refuses a second activation started while one is in progress. Cancel and Esc change nothing.",
+      "Also fixed: an ability button whose ability was missing when the screen loaded stayed disabled for good; buttons now pick their ability up once it exists. The debug item still spends nothing."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (use as one transaction; atomic cost spending with rollback; re-entry guard)"], ["scripts/ui/ability_confirm_panel.gd", "edited (re-validate on Confirm; click guard)"], ["scripts/ui/ability_button.gd", "edited (recovers when its ability appears)"], ["scripts/ui/debug_ability_button.gd", "edited (same)"]
+    ],
+    tests: [
+      "New cost test, 13 checks, all pass. A use spends exactly 10 / 15 / 5, matching the preview, recorded as \"Used Entropy Pulse\" for each resource. Refused and debug uses spend nothing, Energy 4 of 5 refuses with nothing spent, and exactly enough spends down to 0. Through the panel: Cancel spends nothing, Confirm spends exactly what was shown, and the resource bar updates.",
+      "New transaction test, 14 checks, all pass. Energy was drained between the check and the deduction: the use failed and Data and Compute were restored exactly, with no effect, Exposure or cooldown. Not enough Data, cooldown, low influence and an invalid target each refused with nothing at all changed. A second activation started during the first was refused (charged once). Confirm re-validated when Data dropped after the panel opened (cancelled, panel shows why), three rapid clicks gave exactly one activation and one deduction, and Cancel changed nothing.",
+      "The Step 155 test now expects the costs to be spent. All Phase 10 tests, the DEBUG Resources test and the three permanent tests pass."
+    ],
+    verify: [
+      "With Entropy Pulse usable (see Step 156), note Data/Compute/Energy, click Activate and Confirm: they drop by 10 / 15 / 5, exactly as the panel showed. Activate again and Cancel: nothing changes."
+    ],
+    note: ""
+  },
+  {
+    n: 165, date: "8 Dec 2026", title: "Recent abilities history",
+    changed: [
+      "The Systems screen has a \"Recent abilities\" panel beside the Activate button, listing the last ten abilities activated, newest first. Each row gives the simulated time, the ability, its target and what it did, e.g. \"Day 1, Hour 05 Entropy Pulse → South Asia's Food −8 Health\". Country and multi-sector abilities show their target the same way (\"all of Japan\", \"China's Food, Water, Power\"), and status effects show the effect and its duration.",
+      "It updates the moment an ability is confirmed. Only completed gameplay activations are recorded: cancelled, refused and debug uses aren't. A new game clears it.",
+      "Data-driven: the ability manager keeps the history (Abilities.get_history(), limit editable as history_limit = 10); the panel only displays it."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (history, history_changed)"], ["scripts/ui/ability_history_panel.gd", "new"], ["scenes/main.tscn", "edited (AbilityHistory on the Systems screen)"]
+    ],
+    tests: [
+      "New test, 15 checks, all pass. The panel starts with \"No abilities used yet.\" One use each of a sector, a country, a multi-sector and a status-effect test ability gave four correct rows, newest first. Failed and debug uses weren't recorded. Twelve uses kept only the last ten, dropping the two oldest. Through the real button: a cancelled activation wasn't recorded and a confirmed one appeared at once.",
+      "Ten rows fit at least 16 px below the sector bars, inside the screen and clear of the button, at 1280×720, 1920×1080 and 2400×900. A new game clears the history.",
+      "All Phase 10 tests, the sector bar tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5), pick a starting country and click Systems: under the bars, right of the Activate button, \"Recent abilities\" says \"No abilities used yet.\"",
+      "Use Entropy Pulse (see Step 156) and Confirm: a row appears with the time, Entropy Pulse, the target sector and −8 Health."
+    ],
+    note: ""
+  },
+  {
+    n: "165b", date: "8 Dec 2026", title: "Entropy Pulse official; debug item removed",
+    changed: [
+      "Your direction for the first 24 abilities: Entropy Pulse is now an official gameplay ability, the first of the 24, to be listed at Step 166. Only its temporary debug activation item (\"Use Entropy Pulse on selected sector\" in DEBUG Resources) is removed. The per-sector debug items stay.",
+      "Recorded for the coming steps: every ability has configurable Data, Compute and Energy costs, Exposure, cooldown, duration, prerequisite, target scope and distribution (shared or individual effect strength). Abilities fall into five power tiers with costs rising by tier, all numbers are provisional balancing values kept in data (final balancing in Phase 21), and everything stays a fictional local simulation mechanic.",
+      "Already in place: costs, Exposure, cooldown, duration, prerequisite and target scope are all data properties of the existing ability system. Distribution today is fixed by target scope: country and multi-sector abilities share (split) their strength. A separate distribution property, for an \"individual\" option, and a tier property will be added when the ability steps call for them."
+    ],
+    files: [
+      ["scenes/main.tscn", "edited (debug item removed)"], ["scripts/ui/debug_ability_button.gd", "deleted"], ["scripts/ui/ability_button.gd", "edited (comment)"]
+    ],
+    tests: [
+      "The Step 155 test's on-screen part now uses the real Activate button (selection, tooltip numbers, hits on Food and Water, clearing the selection) and checks the debug item is gone while the sector debug items remain. The Step 162 test dropped its debug-item check.",
+      "All Phase 10 tests, the DEBUG Resources and Power debug tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5) and open DEBUG Resources: the sector items are there, but \"Use Entropy Pulse on selected sector\" is gone. Entropy Pulse is used through the Systems screen's Activate button."
+    ],
+    note: ""
+  },
+  {
+    n: 166, date: "8 Dec 2026", title: "Entropy Pulse (Tier 1)",
+    changed: [
+      "Your Entropy table begins. Entropy Pulse, already built, is now the first official ability: Tier 1, −10 sector Health (weakened by Resilience), 10 Data / 15 Compute / 5 Energy, 3% Exposure, 24 h cooldown, needs Neural Expansion and 25% influence.",
+      "Two new ability properties from your property list. tier (1–5; costs generally rise with tier) and distribution: \"shared\" splits the strength across several targets (as before), while \"individual\" gives each target the full strength.",
+      "Provisional tier pricing (your choice): T1 10/15/5, 3%, 24 h; T2 25/30/15, 5%, 36 h; T3 50/60/30, 8%, 48 h; T4 100/120/60, 15%, 96 h; T5 200/200/120, 25%, 168 h. All values sit in data/abilities/abilities.json for Phase 21 balancing.",
+      "New on the Systems screen: an ability chooser above the Activate button lists every ability as \"T1 Entropy Pulse\" etc. (built from the data file, so new abilities appear automatically)."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "rewritten (the Entropy table)"],       ["scripts/simulation/ability_definition.gd", "edited (tier, distribution, target_health_below, stress range, random_sector)"],       ["scripts/ui/ability_selector.gd", "new"],       ["scenes/main.tscn", "edited (AbilitySelector)"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "All 8 Entropy abilities load in order with the right tiers and costs, and every prerequisite is a real upgrade. Entropy Pulse takes Food to 92. A shared country ability splits 12 into 1 (0.8) per sector, an individual one hits each for the full 8, and an unknown distribution is reported. The chooser lists all 8 with tiers and points the button at the chosen one."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources)."
+    ],
+    note: ""
+  },
+  {
+    n: 167, date: "8 Dec 2026", title: "Blackout (Tier 2)",
+    changed: [
+      "Applies a temporary Disabled status to one sector for 6 h. While disabled the sector's status reads \"Disabled\" (its Health is unchanged), it doesn't recover, and it counts as 0 in the country's infrastructure health. When the effect ends the normal status and recovery return.",
+      "Engine: status effects can now set disables (data/world/status_effects.json). The game's first real status effects are defined there: Blackout, Fracture, Decay Field, Stasis and Critical Failure.",
+      "Tier 2: 25/30/15, 5% Exposure, 36 h cooldown, needs Cognitive Compression and 30% influence."
+    ],
+    files: [
+      ["data/world/status_effects.json", "edited (the game's effects)"],       ["scripts/simulation/sector_state.gd", "edited (disabled)"],       ["scripts/simulation/world_state.gd", "edited (disables, effect-driven sector state)"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Power at 80 became Disabled with Health unchanged; infrastructure health became 11/12 of 100; no recovery while disabled; after 6 h it ended and recovery resumed. On screen, the Power bar's tooltip says \"Status: Disabled\"."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources).",
+      "After Blackout, hover the sector's bar: \"Status: Disabled\"; the country panel's Infrastructure health drops by a twelfth."
+    ],
+    note: ""
+  },
+  {
+    n: 168, date: "8 Dec 2026", title: "Fracture (Tier 2)",
+    changed: [
+      "−15 sector Resilience for 12 ticks. While active, every harmful effect on the sector is weakened less (Resilience 20 → 5, so a −10 hit lands as −9.5 instead of −8). Resilience returns after 12 ticks.",
+      "Engine: status effects can change Resilience (resilience_add), applied exactly. Everything that weakens harm now uses the sector's effective Resilience, and tooltips show it.",
+      "Tier 2, needs Cognitive Compression and 30% influence."
+    ],
+    files: [
+      ["scripts/simulation/sector_state.gd", "edited (effective Resilience)"],       ["scripts/simulation/world_state.gd", "edited (resilience_add)"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Water's Resilience 20 → 5, a −10 hit then landed as −9.5, and Resilience was back to 20 after 12 ticks."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources)."
+    ],
+    note: ""
+  },
+  {
+    n: 169, date: "8 Dec 2026", title: "Decay Field (Tier 2)",
+    changed: [
+      "Gradual Health decay for 10 ticks: −2 Health a tick (−1.6 after Resilience 20), while normal recovery still runs. Built entirely from the existing status-effect engine (data only).",
+      "Tier 2, needs Parallel Thought and 30% influence."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "Decay Field"],       ["data/world/status_effects.json", "decay_field"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Finance 100 → 89 after 10 ticks (−1.6 + 0.5 each tick), then the effect ended."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources)."
+    ],
+    note: ""
+  },
+  {
+    n: 170, date: "8 Dec 2026", title: "Overload (Tier 3)",
+    changed: [
+      "−25 sector Health at once (20 after Resilience 20), with a high Compute cost: 100 instead of Tier 3's usual 60. Tier 3: 50 Data / 100 Compute / 30 Energy, 8% Exposure, 48 h cooldown, needs Quantum Fabrication and 40% influence."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "Overload"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Industry 100 → 80, and exactly 100 Compute spent."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources)."
+    ],
+    note: ""
+  },
+  {
+    n: 171, date: "8 Dec 2026", title: "Stasis (Tier 2)",
+    changed: [
+      "Suspends one sector's passive recovery for 6 ticks: no recovery at all. As a suspension it is absolute by design, not weakened by Resilience. Recovery resumes when it ends.",
+      "Engine: status effects can suspend recovery (suspends_recovery). Tier 2, needs Autonomous Learning and 30% influence."
+    ],
+    files: [
+      ["scripts/simulation/world_state.gd", "edited (suspends_recovery)"],       ["data/world/status_effects.json", "stasis"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Transportation at 50 stayed at 50 for 6 ticks, then recovered to 50.5."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources)."
+    ],
+    note: ""
+  },
+  {
+    n: 172, date: "8 Dec 2026", title: "System Shock (Tier 3) and sector Stress",
+    changed: [
+      "Applies random fictional Stress (10–30, weakened by Resilience) to one random sector of the selected country; no sector needs choosing. The pick and amount use a seeded random generator, so the same game state always gives the same result.",
+      "New sector value Stress (0–100), from your Phase 9 sector spec, as a minimal generic version (your choice). Stress slows recovery (recovery × (1 − Stress/100)) and fades 1 a tick (stress_decay_per_tick in data/world/sectors.json). It is saved with the sector and shown in the bar's tooltip.",
+      "New target type \"random_sector\" and ability properties stress_min / stress_max. Tier 3, needs Recursive Intelligence and 40% influence."
+    ],
+    files: [
+      ["scripts/simulation/sector_state.gd", "edited (stress)"],       ["scripts/simulation/world_state.gd", "edited (change_sector_stress, decay_stress)"],       ["scripts/simulation/ability_manager.gd", "edited (random sector, Stress, seeded random)"],       ["data/world/sectors.json", "edited (stress_decay_per_tick)"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Exactly one sector got 8–24 Stress after Resilience, recorded in the history with the sector hit. Its recovery was 0.5 × (1 − Stress/100), and Stress faded 1 a tick. Two identical game states gave the same sector and amount. Stress survives saving."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources).",
+      "After System Shock the history shows which sector it hit; hover that sector's bar to see its Stress."
+    ],
+    note: ""
+  },
+  {
+    n: 173, date: "8 Dec 2026", title: "Critical Failure (Tier 3)",
+    changed: [
+      "A critical-status debuff that can only be applied to an already weakened sector: Health below 75 (strained or worse). On a healthy sector it is unavailable, with \"Target must already be weakened: Healthcare Health 100 (needs below 75)\".",
+      "The debuff lasts 8 h: −3 Health a tick, recovery −100% and Resilience −10 (both counted through the gameplay rules: the −100% is weakened by the remaining Resilience 10 to −90%). A strained sector is pushed down into Critical.",
+      "New ability property target_health_below, checked with the target in the requirements, the tooltip and the confirmation panel. Tier 3, needs Recursive Intelligence and 40% influence."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (target condition)"],       ["data/world/status_effects.json", "critical_failure"]
+    ],
+    tests: [
+      "Covered by the Entropy-table test (test_entropy_abilities, 33 checks, all pass).",
+      "Refused on Healthcare at 100 with the reason; allowed at 70. Resilience 10, recovery 0.05, Health −2.65 a tick, reaching Critical. On screen the button shows the reason on a healthy sector.",
+      "Updated older tests for the new data and fields: SectorState now saves stress; sectors have stress_decay_per_tick; the game has 8 abilities and 5 status effects; new target type and properties. All Phase 9 and Phase 10 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the new drop-down above Activate, click a sector bar, hover Activate for its costs, effect and requirements. To use it you need its prerequisite upgrade and enough AI influence in the target (Data can be raised in DEBUG Resources).",
+      "Critical Failure is unavailable on a healthy sector; weaken one first (e.g. Entropy Pulse or DEBUG \"health −10\" ×3), then use it."
+    ],
+    note: ""
+  },
+  {
+    n: 174, date: "8 Dec 2026", title: "Neural Bloom (Tier 1)",
+    changed: [
+      "+5 AI influence in the selected country at once. Like damage through Resilience, the gain goes through the target's Security, with the same factor that slows influence growth: 5 × (1 − 0.75 × Security/100). At Security 37 that is +3.62.",
+      "Needs AI presence in the target (at least 0.1%); unavailable on a country already at 100%. Never goes above 100. Tier 1 (10/15/5, +3% Exposure, 24 h), needs Signal Resonance.",
+      "New ability property influence_gain. The tooltip, confirmation panel and history show base and adjusted influence, before → after."
+    ],
+    files: [
+      ["scripts/simulation/ability_definition.gd", "edited (influence_gain and the new properties)"],       ["scripts/simulation/ability_manager.gd", "edited (influence, Security factor)"],       ["scripts/ui/ability_button.gd", "edited"],       ["scripts/ui/ability_confirm_panel.gd", "edited"],       ["scripts/ui/ability_history_panel.gd", "edited"],       ["data/abilities/abilities.json", "neural_bloom"]
+    ],
+    tests: [
+      "Covered by the Influence-table test (test_influence_abilities, 44 checks, all pass).",
+      "Refused at 0% with nothing spent; at 10% the gain matched the Security formula, with costs, Exposure and cooldown taken; capped at 100; history and preview correct."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and select a country on the world map (Resonance Burst needs no country). Hover Activate for its costs, effect and requirements; its prerequisite is a Tree B (influence) upgrade."
+    ],
+    note: ""
+  },
+  {
+    n: 175, date: "8 Dec 2026", title: "Resonance Burst (Tier 2)",
+    changed: [
+      "Doubles AI influence generation for 12 simulated hours: the ai_growth multiplier, which covers growth in the starting country and spread between countries, is ×2 while active.",
+      "First global ability (new target type global, \"Your AI\"): no country needed.",
+      "New minimal timed-modifier system: an ability's modifiers (same format as upgrade modifiers) count in the Modifiers global for its duration. The timer counts down on sim ticks; using it again restarts the timer instead of stacking. A new game clears it. Tier 2, needs Digital Echo."
+    ],
+    files: [
+      ["scripts/simulation/modifier_manager.gd", "edited (timed modifiers)"],       ["scripts/simulation/ability_manager.gd", "edited (timed effects, global target)"],       ["data/abilities/abilities.json", "resonance_burst"]
+    ],
+    tests: [
+      "Covered by the Influence-table test (test_influence_abilities, 44 checks, all pass).",
+      "While active the starting country grew exactly twice as much in the same hour; 11 h left after one tick; reuse restarted to 12 h with one effect; ended after its duration; a new game ended it."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and select a country on the world map (Resonance Burst needs no country). Hover Activate for its costs, effect and requirements; its prerequisite is a Tree B (influence) upgrade.",
+      "After Resonance Burst the Activate tooltip shows \"Active: N h left\"."
+    ],
+    note: ""
+  },
+  {
+    n: 176, date: "8 Dec 2026", title: "Digital Seed (Tier 1)",
+    changed: [
+      "One point of AI influence (after Security) into an eligible region: one the AI hasn't reached yet (below 1%) that borders a country with at least 5% AI influence.",
+      "New ability properties target_influence_below and neighbor_influence_min, each with a reason when not met. A seeded region has AI presence, so Neural Bloom can then be used there. Tier 1, needs Distributed Presence."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (target conditions)"],       ["data/abilities/abilities.json", "digital_seed"]
+    ],
+    tests: [
+      "Covered by the Influence-table test (test_influence_abilities, 44 checks, all pass).",
+      "Refused with no influenced neighbour and on a region at 1%; worked once a neighbour had 5%; Bloom then became usable there."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and select a country on the world map (Resonance Burst needs no country). Hover Activate for its costs, effect and requirements; its prerequisite is a Tree B (influence) upgrade."
+    ],
+    note: ""
+  },
+  {
+    n: 177, date: "8 Dec 2026", title: "Collective Mind (Tier 3)",
+    changed: [
+      "For 24 h the selected region combines influence from all its adjacent regions: every influenced neighbour spreads into it even below the normal spread threshold (20%), and it receives twice as much. Only the target region is affected.",
+      "Uses the timed-modifier system per country: spread_threshold ×0 and influence_received ×2 for that country. Influence spread now reads these two country modifiers. Needs a neighbour with 1%+ influence. Tier 3, needs Hyperconnectivity."
+    ],
+    files: [
+      ["scripts/simulation/influence_spread.gd", "edited (per-country threshold and received multiplier)"],       ["scripts/simulation/player.gd", "edited (passes Modifiers to spread)"],       ["scripts/simulation/modifier_manager.gd", "edited (country modifiers)"],       ["config/modifier_config.tres", "labels"],       ["data/abilities/abilities.json", "collective_mind"]
+    ],
+    tests: [
+      "Covered by the Influence-table test (test_influence_abilities, 44 checks, all pass).",
+      "A 10% neighbour spread nothing before; with the effect the region gained exactly the spread formula ×2 (no other neighbour gained); back to normal after 24 h.",
+      "Updated the Entropy test for 12 abilities. All Phase 10 tests, the influence spread, growth and modifier tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and select a country on the world map (Resonance Burst needs no country). Hover Activate for its costs, effect and requirements; its prerequisite is a Tree B (influence) upgrade.",
+      "Collective Mind: use it on a country next to one with some influence; its AI influence then rises each hour for 24 h."
+    ],
+    note: ""
+  },
+  {
+    n: 178, date: "8 Dec 2026", title: "Emergency Reboot (Tier 1)",
+    changed: [
+      "+15 AI Integrity, never above the Integrity limit; unavailable when Integrity is already full.",
+      "New ability property resource_gains ({resource: amount}: Data, Compute, Energy, AI Integrity), applied after costs in the same transaction. Targets your AI. Needs Memory Redundancy."
+    ],
+    files: [
+      ["scripts/simulation/ability_definition.gd", "edited (resource_gains, ai_status_effect, purges_negative_effects, ability target)"],       ["scripts/simulation/ability_manager.gd", "edited (gains)"],       ["data/abilities/abilities.json", "emergency_reboot"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "Refused at full Integrity; 70 → 85 with costs, Exposure and cooldown; max − 5 → max (only +5 recorded)."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees."
+    ],
+    note: ""
+  },
+  {
+    n: 179, date: "8 Dec 2026", title: "Power Surge (Tier 2)",
+    changed: [
+      "+25 Compute for −20 Energy (its Energy cost) plus 25 Data. Unavailable when Compute is already at its maximum. Needs Energy Optimization."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "power_surge"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "50 → 75 Compute, 1000 → 980 Energy; without 20 Energy refused with nothing changed."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees."
+    ],
+    note: ""
+  },
+  {
+    n: 180, date: "8 Dec 2026", title: "Memory Purge (Tier 2)",
+    changed: [
+      "Removes one negative AI status effect: the one with the most time left. Unavailable when there is none.",
+      "New minimal AI status effects: timed effects on the AI itself, defined in data/abilities/ai_status_effects.json (name, negative, duration, modifiers). The first is Overheating, Overclock's drawback. Needs Error Correction."
+    ],
+    files: [
+      ["data/abilities/ai_status_effects.json", "new (overheating)"],       ["scripts/simulation/ability_manager.gd", "edited (AI status effects, purge)"],       ["data/abilities/abilities.json", "memory_purge"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "Refused with nothing to remove; after Overclock it removed Overheating (decay stopped) while Overclock's +30% stayed."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees.",
+      "Use Overclock, then Memory Purge: the confirmation panel says it removes Overheating."
+    ],
+    note: ""
+  },
+  {
+    n: 181, date: "8 Dec 2026", title: "Hibernation (Tier 3)",
+    changed: [
+      "For 24 h: all AI upkeep and all active influence generation (growth and spread) are paused.",
+      "New modifier target upkeep (multiplies all upgrade upkeep), used ×0 here together with ai_growth ×0. Needs Emergency Restoration."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "edited (upkeep modifier)"],       ["data/abilities/abilities.json", "hibernation"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "With an upgrade given upkeep for the test: upkeep 0 and growth factor 0 while active; the starting country did not grow; both back after 24 h. (No upgrade has upkeep in the data yet.)"
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees."
+    ],
+    note: ""
+  },
+  {
+    n: 182, date: "8 Dec 2026", title: "Overclock (Tier 3)",
+    changed: [
+      "Ability strength +30% for 12 h (new ability_strength modifier: it scales every ability's damage, Stress, influence and resource gains before the target's Resilience or Security).",
+      "Drawback: places Overheating on the AI for 12 h, +1 Integrity decay per hour. Integrity decay is now a real mechanic: base 0 per hour (player_config integrity_decay_per_hour), changed by the integrity_decay modifier, so Recursive Intelligence's +10% now applies to it. Needs Virtual Foundry."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited (Integrity decay)"],       ["scripts/simulation/player_config.gd", "integrity_decay_per_hour"],       ["config/modifier_config.tres", "integrity_decay active; labels"],       ["data/abilities/abilities.json", "overclock"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "Strength ×1.3 for 12 h; Entropy Pulse 10 → 10.4 after Resilience; Reboot would give 19.5; Integrity fell by the decay each hour; both ended after 12 h."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees."
+    ],
+    note: ""
+  },
+  {
+    n: 183, date: "8 Dec 2026", title: "Data Conversion (Tier 1)",
+    changed: [
+      "Converts 30 Data into 10 Energy, an unfavourable 3:1 rate (cost 30 Data, resource_gains 10 Energy). Needs Data Harvest."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "data_conversion"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "100 → 70 Data, 50 → 60 Energy; with under 30 Data refused, nothing changed."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees."
+    ],
+    note: ""
+  },
+  {
+    n: 184, date: "8 Dec 2026", title: "Cognitive Reset (Tier 2)",
+    changed: [
+      "Resets one unlocked ability's cooldown. New target type ability: the target is another ability, which must be unlocked (its upgrade owned), cooling down, and not Cognitive Reset itself.",
+      "A second drop-down appears above the ability chooser when Cognitive Reset is chosen, listing unlocked abilities on cooldown with the hours left. Needs Parallel Thought."
+    ],
+    files: [
+      ["scripts/ui/ability_target_selector.gd", "new"],       ["scenes/main.tscn", "AbilityTargetSelector"],       ["scripts/ui/ability_button.gd", "edited"],       ["scripts/ui/ability_confirm_panel.gd", "edited"],       ["scripts/ui/ability_history_panel.gd", "edited"],       ["data/abilities/abilities.json", "cognitive_reset"]
+    ],
+    tests: [
+      "Covered by the AI management test (test_ai_abilities, 48 checks, all pass).",
+      "Refused with no target, on itself, on a ready ability and on a locked one; reset Power Surge to ready and started its own 36 h cooldown; on screen the second chooser, tooltip, confirmation panel and history all show it.",
+      "All Phase 10 tests, the upkeep, modifier, research-tree and influence tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate (these need no country). Hover Activate for its costs, effect and requirements; prerequisites are in the Integrity, Resource and Processing trees.",
+      "Use any ability with a cooldown, then choose Cognitive Reset: pick the ability in the second drop-down and Activate."
+    ],
+    note: ""
+  },
+  {
+    n: 185, date: "8 Dec 2026", title: "Pandora Event (Tier 4)",
+    changed: [
+      "Starts one random world crisis, chosen with seeded randomness (the same game state always gives the same crisis): Cascade Failure (recovery ×0.5, 48 h), Market Panic (stability −0.5/h, 48 h), Signal Storm (every sector −0.5 Health/h, 24 h) or Supply Shock (recovery ×0.75 and stability −0.25/h, 48 h).",
+      "New minimal world events (data/world/world_events.json): timed world-wide crises made of modifiers, reported in the Intel feed when they start. New world modifiers read by WorldState each hour: world_recovery, stability_drain (every country''s stability, so global instability rises) and sector_decay (through Resilience).",
+      "New restriction global_influence_requirement: Tier 4 needs 10% global AI influence. Needs Synthetic Ubiquity."
+    ],
+    files: [
+      ["data/world/world_events.json", "new"],       ["scripts/simulation/world_state.gd", "edited (world pressure, recovery multiplier)"],       ["scripts/simulation/ability_manager.gd", "edited (world events, global influence)"],       ["scripts/simulation/intel.gd", "edited (post)"],       ["data/abilities/abilities.json", "pandora_event"]
+    ],
+    tests: [
+      "Covered by the Catastrophe test (test_catastrophe_abilities, 41 checks, all pass).",
+      "Refused below 10% global influence with nothing spent; one crisis from the pool started, reported in Intel and history; different hours gave different crises; the same state gave the same one."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and hover Activate. These need a lot of global AI influence (10% for Tier 4, 30% / 50% for Tier 5); for a quick look, raise influence with Neural Bloom or wait for spread."
+    ],
+    note: ""
+  },
+  {
+    n: 186, date: "8 Dec 2026", title: "Containment Breach (Tier 4)",
+    changed: [
+      "Global instability for 24 h: every country loses 1 stability per hour, so global stability falls. Needs Disappearing Act."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "containment_breach"]
+    ],
+    tests: [
+      "Covered by the Catastrophe test (test_catastrophe_abilities, 41 checks, all pass).",
+      "A country lost exactly 1 stability in an hour and global stability fell; it stopped after 24 h."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and hover Activate. These need a lot of global AI influence (10% for Tier 4, 30% / 50% for Tier 5); for a quick look, raise influence with Neural Bloom or wait for spread."
+    ],
+    note: ""
+  },
+  {
+    n: 187, date: "8 Dec 2026", title: "Deadlock (Tier 4)",
+    changed: [
+      "The world''s generic recovery multiplier ×0.5 for 48 h: every sector in every country recovers at half speed. Needs Immutable Core."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "deadlock"]
+    ],
+    tests: [
+      "Covered by the Catastrophe test (test_catastrophe_abilities, 41 checks, all pass).",
+      "A damaged sector''s recovery rate halved; back to normal after 48 h."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and hover Activate. These need a lot of global AI influence (10% for Tier 4, 30% / 50% for Tier 5); for a quick look, raise influence with Neural Bloom or wait for spread."
+    ],
+    note: ""
+  },
+  {
+    n: 188, date: "8 Dec 2026", title: "Judgment Day (Tier 5)",
+    changed: [
+      "A fictional strategic crisis, built only from an invented Strategic Crisis meter, narrative events and consequences. It models no weapons, authorization, targeting or launch systems, and none of its texts mention them.",
+      "Use: the meter jumps 0 → 40 and Brinkmanship begins (72 h, +1.5 a hour, against a natural fade of 0.5). Narrative reports appear in the Intel feed at 25, 50, 75 and 100. Each meter point costs every country 0.01 stability per hour and you 0.02 Exposure per hour (World crisis). At 100 the world enters Global Standstill for 48 h: no recovery anywhere, stability −1/h, every sector −0.5/h.",
+      "A strategic decision, not an instant win: nothing changes at once; the damage builds over days and so does your Exposure (on top of its 25%), and the meter fades only after Brinkmanship ends.",
+      "New minimal world meters (data/world/world_meters.json) with thresholds, decay and per-point consequences; a world status line on Systems shows the meter and active world events. Tier 5 needs 30% global influence and Omnipresence."
+    ],
+    files: [
+      ["data/world/world_meters.json", "new (strategic_crisis)"],       ["scripts/ui/world_status_label.gd", "new"],       ["scenes/main.tscn", "WorldStatus"],       ["scripts/simulation/player.gd", "edited (World crisis Exposure)"],       ["data/abilities/abilities.json", "judgment_day"]
+    ],
+    tests: [
+      "Covered by the Catastrophe test (test_catastrophe_abilities, 41 checks, all pass).",
+      "0 → 40 with Brinkmanship 72 h; Intel reported the 25 threshold and the event; 41 after an hour; that hour cost a country 0.41 stability and the player 0.82 Exposure (recorded as World crisis); 100 after 60 h with Global Standstill (recovery 0) and its report; fading 0.5/h after Brinkmanship ended. The narrative texts contain none of weapon, missile, nuclear, warhead, launch, target or strike."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and hover Activate. These need a lot of global AI influence (10% for Tier 4, 30% / 50% for Tier 5); for a quick look, raise influence with Neural Bloom or wait for spread.",
+      "After using it, watch the amber world status line above the ability chooser and the Intel feed as the hours pass."
+    ],
+    note: ""
+  },
+  {
+    n: 189, date: "8 Dec 2026", title: "Event Omega (Tier 5)",
+    changed: [
+      "Massive endgame collapse for 72 h: every sector in every country loses 1 Health per hour (0.8 after Resilience 20), no recovery anywhere, stability −0.5/h everywhere, and the AI''s Integrity drains 3 per hour.",
+      "Needs 50% global AI influence and Synthetic Consciousness.",
+      "Balance note: Tier 5 Compute cost lowered from 200 to 150 (provisional). The Compute bar is capped by max Compute, which upgrades raise only to about 155-175, so 200 could never be paid."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "event_omega; T5 Compute 150"]
+    ],
+    tests: [
+      "Covered by the Catastrophe test (test_catastrophe_abilities, 41 checks, all pass).",
+      "Power fell 100 → 99.2 in an hour with recovery 0; Integrity fell by the decay (3 or more per hour); everything ended after 72 h. A new world resets the meters.",
+      "Full regression run (all tests)."
+    ],
+    verify: [
+      "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and hover Activate. These need a lot of global AI influence (10% for Tier 4, 30% / 50% for Tier 5); for a quick look, raise influence with Neural Bloom or wait for spread."
+    ],
+    note: ""
   }
 ];
 const SETTINGS = [

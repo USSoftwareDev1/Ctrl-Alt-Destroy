@@ -47,7 +47,12 @@ const DEFAULT_STATUS_THRESHOLDS := [
 
 ## Value property names, in a fixed order (used for saving, comparing and
 ## displaying).
-const FIELDS: Array[StringName] = [&"health", &"resilience"]
+const FIELDS: Array[StringName] = [&"health", &"resilience", &"stress"]
+
+## Status while a status effect disables the sector (overrides the Health-based
+## status; Health itself is unchanged).
+const DISABLED_STATUS := &"disabled"
+const DISABLED_NAME := "Disabled"
 
 const STATUS_EFFECT := preload("res://scripts/simulation/status_effect.gd")
 
@@ -62,6 +67,15 @@ var health: float = 0.0:
 ## Percent of incoming negative effects absorbed (0–100).
 var resilience: float = 0.0:
 	set(v): resilience = MIN_VALUE if is_nan(v) else clampf(v, MIN_VALUE, MAX_VALUE)
+## Accumulated fictional Stress, 0–100: slows recovery (recovery × (1 − Stress/100))
+## and fades each tick by the sector's stress_decay_per_tick. Saved.
+var stress: float = 0.0:
+	set(v): stress = MIN_VALUE if is_nan(v) else clampf(v, MIN_VALUE, MAX_VALUE)
+## Worked out from active status effects by WorldState (not saved):
+## total Resilience change from effects (e.g. Fracture −15) …
+var resilience_bonus: float = 0.0
+## … and whether an effect disables the sector (e.g. Blackout).
+var disabled := false
 ## Timed status effects currently on this sector (StatusEffect objects, in
 ## the order they were placed). Managed by WorldState (apply_status_effect,
 ## remove_status_effect, and the countdown on every sim tick). Saved, copied
@@ -77,7 +91,7 @@ var status_thresholds: Array = DEFAULT_STATUS_THRESHOLDS
 ## Current status id (&"operational", &"strained", &"critical", &"collapsed"
 ## with the default thresholds). Read-only, worked out from health.
 var status: StringName:
-	get: return _status_entry().get("status", &"")
+	get: return DISABLED_STATUS if disabled else _status_entry().get("status", &"")
 
 
 ## This sector's Adaptation to one status effect (0 if never placed).
@@ -98,7 +112,7 @@ func set_adaptation(effect_id: StringName, value: float) -> void:
 
 ## Display name of the current status ("Operational", …).
 func get_status_name() -> String:
-	return _status_entry().get("name", "")
+	return DISABLED_NAME if disabled else _status_entry().get("name", "")
 
 
 func _status_entry() -> Dictionary:
@@ -118,7 +132,13 @@ func _init(id: StringName = &"") -> void:
 func apply_resilience(amount: float) -> float:
 	if amount >= 0.0:
 		return amount
-	return amount * (1.0 - resilience / MAX_VALUE)
+	return amount * (1.0 - get_effective_resilience() / MAX_VALUE)
+
+
+## Resilience after status effects (resilience + resilience_bonus), 0–100.
+## This is what weakens incoming negative effects.
+func get_effective_resilience() -> float:
+	return clampf(resilience + resilience_bonus, MIN_VALUE, MAX_VALUE)
 
 
 ## All values as a Dictionary {"sector_id": …, field: value, …}; survives a
@@ -158,6 +178,8 @@ static func from_dict(d: Dictionary) -> RefCounted:
 func copy() -> RefCounted:
 	var c = from_dict(to_dict())
 	c.status_thresholds = status_thresholds
+	c.resilience_bonus = resilience_bonus
+	c.disabled = disabled
 	return c
 
 

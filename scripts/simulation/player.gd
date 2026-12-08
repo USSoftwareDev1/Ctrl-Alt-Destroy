@@ -45,6 +45,11 @@ const INFLUENCE_INCOME_REASON := "Influence income"
 const INTEGRITY_RECOVERY_REASON := "Integrity recovery"
 ## Reason recorded for Exposure lost each hour from upgrades.
 const EXPOSURE_DECAY_REASON := "Exposure decay"
+## Reason recorded for AI Integrity lost each hour to Integrity decay.
+const INTEGRITY_DECAY_REASON := "Integrity decay"
+## Reason recorded for Exposure gained each hour from world crises (e.g. a
+## high Strategic Crisis meter).
+const CRISIS_EXPOSURE_REASON := "World crisis"
 
 ## Emitted after reset() replaces the state with fresh starting values.
 signal player_reset()
@@ -83,6 +88,13 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	var recovery := maxf(0.0, _upgrade_value(&"integrity_recovery", 0.0))
 	if recovery > 0.0:
 		_state.change_value(&"ai_integrity", recovery, INTEGRITY_RECOVERY_REASON)
+	var integrity_decay := maxf(0.0, _upgrade_value(&"integrity_decay", _config.integrity_decay_per_hour))
+	if integrity_decay > 0.0:
+		_state.change_value(&"ai_integrity", -integrity_decay, INTEGRITY_DECAY_REASON)
+	var world := get_node_or_null(^"/root/WorldState")
+	var crisis_exposure: float = maxf(0.0, world.get_world_value("exposure_per_hour", 0.0)) if world and world.has_method("get_world_value") else 0.0
+	if crisis_exposure > 0.0:
+		_state.change_value(&"exposure", crisis_exposure, CRISIS_EXPOSURE_REASON)
 	var decay := maxf(0.0, _upgrade_value(&"exposure_decay", 0.0))
 	if decay > 0.0:
 		_state.change_value(&"exposure", -decay, EXPOSURE_DECAY_REASON)
@@ -114,7 +126,7 @@ func _spread_influence() -> void:
 	var world := get_node_or_null(^"/root/WorldState")
 	if world == null:
 		return
-	var gains: Dictionary = INFLUENCE_SPREAD.compute(world, world.get_connectivity(), _config, upgrade_factor(&"ai_growth") * upgrade_factor(&"propagation"))
+	var gains: Dictionary = INFLUENCE_SPREAD.compute(world, world.get_connectivity(), _config, upgrade_factor(&"ai_growth") * upgrade_factor(&"propagation"), get_node_or_null(^"/root/Modifiers"))
 	for id in world.get_country_ids():
 		if gains.has(id):
 			world.change_attribute(id, &"ai_influence", gains[id])

@@ -13,6 +13,12 @@ extends RefCounted
 ## country receiving from several sources gains the sum; if that total would
 ## reach full_influence_snap (99.95) or more, it goes to exactly 100.
 ##
+## Per-country modifiers (optional `mods`, the Modifiers global): for links
+## into a country, "spread_threshold" changes the influence a neighbour needs
+## before it spreads there (×0 = any neighbour with influence spreads), and
+## "influence_received" multiplies what the country receives (both from
+## get_value_for, so timed ability effects such as Collective Mind count).
+##
 ## All amounts for an hour are worked out from the values at the start of
 ## that hour, before any are applied, so the result never depends on the
 ## order countries are processed in.
@@ -21,22 +27,26 @@ extends RefCounted
 ## Influence each country gains this hour: {country_id: amount}, only for
 ## countries that gain something and aren't already at 100. `growth` scales
 ## every amount (1 = normal; the "ai_growth" upgrade effect, see Player).
-static func compute(world: Node, graph: RefCounted, config: Resource, growth: float = 1.0) -> Dictionary:
+static func compute(world: Node, graph: RefCounted, config: Resource, growth: float = 1.0, mods: Node = null) -> Dictionary:
 	var gains := {}
 	if graph == null or config.spread_per_hour <= 0.0 or growth <= 0.0:
 		return gains
 	var resistance := clampf(config.security_resistance, 0.0, 1.0)
 	for source_id in world.get_country_ids():
 		var source = world.get_country(source_id)
-		if source.ai_influence < config.spread_threshold or source.ai_influence <= 0.0:
+		if source.ai_influence <= 0.0:
 			continue
 		var push: float = config.spread_per_hour * source.ai_influence / 100.0
 		for link in graph.get_neighbors(source_id):
 			var target = world.get_country(link.id)
 			if target == null or target.ai_influence >= target.MAX_VALUE:
 				continue
+			var threshold: float = config.spread_threshold if mods == null else mods.get_value_for("spread_threshold", link.id, config.spread_threshold)
+			if source.ai_influence < threshold:
+				continue
+			var received: float = 1.0 if mods == null else maxf(0.0, mods.get_value_for("influence_received", link.id, 1.0))
 			var security_factor := clampf(1.0 - resistance * clampf(target.security, 0.0, 100.0) / 100.0, 0.0, 1.0)
-			var amount: float = push * link.weight * security_factor * diminishing_factor(target.ai_influence, config) * growth
+			var amount: float = push * link.weight * security_factor * diminishing_factor(target.ai_influence, config) * growth * received
 			if amount > 0.0:
 				gains[link.id] = gains.get(link.id, 0.0) + amount
 	# Full-influence rule: a total that would take a country to the snap level

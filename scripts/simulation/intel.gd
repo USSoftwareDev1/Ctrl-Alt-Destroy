@@ -18,7 +18,10 @@ extends Node
 ##
 ## Each notification is a Dictionary:
 ##   total_hours, day, hour  simulation time it happened
-##   kind                    "influence_milestone"
+##   kind                    "influence_milestone", "world_meter" (a world
+##                           meter reached a threshold: narrative report),
+##                           "world_event" (a world event began), or any kind
+##                           given to post()
 ##   country_id, milestone   which country and which level
 ##   text                    the readable message
 
@@ -48,6 +51,7 @@ func _ready() -> void:
 		return
 	_world.country_changed.connect(_on_country_changed)
 	_world.world_reset.connect(reset)
+	_world.meter_threshold_crossed.connect(_on_meter_threshold)
 	reset()
 
 
@@ -123,6 +127,20 @@ func _on_country_changed(id: String, attribute: StringName, value: float) -> voi
 				"milestone": m,
 				"text": _config.influence_message % [country_name(id), int(m)],
 			})
+
+
+## Adds a notification from another system (e.g. a world event starting).
+## `extra` keys are copied into it.
+func post(kind: String, text: String, extra: Dictionary = {}) -> void:
+	var n := extra.duplicate()
+	n["kind"] = kind
+	n["text"] = text
+	_add(n)
+
+
+func _on_meter_threshold(meter_id: String, at: float, text: String, _event: String) -> void:
+	if text != "":
+		post("world_meter", text, {"meter_id": meter_id, "at": at})
 
 
 func _add(n: Dictionary) -> void:

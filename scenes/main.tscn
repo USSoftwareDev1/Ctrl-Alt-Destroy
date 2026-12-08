@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=31 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -24,7 +24,12 @@
 [ext_resource type="Script" path="res://scripts/ui/research_category_tabs.gd" id="23_cattabs"]
 [ext_resource type="Script" path="res://scripts/ui/sector_health_grid.gd" id="24_secgrid"]
 [ext_resource type="Script" path="res://scripts/ui/debug_sector_buttons.gd" id="25_dbgsectors"]
-[ext_resource type="Script" path="res://scripts/ui/debug_ability_button.gd" id="26_dbgability"]
+[ext_resource type="Script" path="res://scripts/ui/ability_button.gd" id="27_ability"]
+[ext_resource type="Script" path="res://scripts/ui/ability_confirm_panel.gd" id="28_confirm"]
+[ext_resource type="Script" path="res://scripts/ui/ability_history_panel.gd" id="29_history"]
+[ext_resource type="Script" path="res://scripts/ui/ability_selector.gd" id="30_selector"]
+[ext_resource type="Script" path="res://scripts/ui/ability_target_selector.gd" id="31_target"]
+[ext_resource type="Script" path="res://scripts/ui/world_status_label.gd" id="32_worldstatus"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -438,7 +443,6 @@ theme_override_constants/separation = 10
 script = ExtResource("12_attrs")
 map = NodePath("../../DisplayArea/WorldView/WorldMap")
 
-
 [node name="GlobalStability" type="Label" parent="Header"]
 layout_mode = 1
 anchors_preset = 11
@@ -513,10 +517,89 @@ layout_mode = 2
 script = ExtResource("25_dbgsectors")
 map = NodePath("../../DisplayArea/WorldView/WorldMap")
 
-[node name="DebugEntropyPulseButton" type="Button" parent="DebugResourcePanel" node_paths=PackedStringArray("map", "sectors")]
-layout_mode = 2
-theme_type_variation = &"DebugButton"
-text = "Use Entropy Pulse on selected sector"
-script = ExtResource("26_dbgability")
-map = NodePath("../../DisplayArea/WorldView/WorldMap")
-sectors = NodePath("../../DisplayArea/SystemsView/SectorBars")
+
+[node name="ActivateAbilityButton" type="Button" parent="DisplayArea/SystemsView" node_paths=PackedStringArray("map", "sectors", "confirm_panel", "target_abilities")]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -72.0
+offset_right = 424.0
+offset_bottom = -24.0
+grow_vertical = 0
+text = "Activate Entropy Pulse"
+script = ExtResource("27_ability")
+map = NodePath("../../WorldView/WorldMap")
+sectors = NodePath("../SectorBars")
+confirm_panel = NodePath("../../../AbilityConfirmPanel")
+target_abilities = NodePath("../AbilityTargetSelector")
+
+[node name="AbilityConfirmPanel" type="PanelContainer" parent="." node_paths=PackedStringArray("map")]
+visible = false
+layout_mode = 1
+offset_right = 640.0
+offset_bottom = 400.0
+script = ExtResource("28_confirm")
+map = NodePath("../DisplayArea/WorldView/WorldMap")
+
+[node name="AbilityHistory" type="VBoxContainer" parent="DisplayArea/SystemsView" node_paths=PackedStringArray("map")]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 0.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 472.0
+offset_top = -220.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("29_history")
+map = NodePath("../../WorldView/WorldMap")
+
+[node name="AbilitySelector" type="OptionButton" parent="DisplayArea/SystemsView" node_paths=PackedStringArray("button")]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -116.0
+offset_right = 424.0
+offset_bottom = -82.0
+grow_vertical = 0
+script = ExtResource("30_selector")
+button = NodePath("../ActivateAbilityButton")
+
+[node name="AbilityTargetSelector" type="OptionButton" parent="DisplayArea/SystemsView" node_paths=PackedStringArray("button")]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -154.0
+offset_right = 424.0
+offset_bottom = -120.0
+grow_vertical = 0
+script = ExtResource("31_target")
+button = NodePath("../ActivateAbilityButton")
+
+[node name="WorldStatus" type="Label" parent="DisplayArea/SystemsView"]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -196.0
+offset_right = 424.0
+offset_bottom = -158.0
+grow_vertical = 0
+theme_type_variation = &"WarningText"
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 3
+vertical_alignment = 2
+script = ExtResource("32_worldstatus")

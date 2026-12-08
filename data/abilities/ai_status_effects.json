@@ -1,0 +1,8 @@
+{
+  "about": "Fictional AI status effects (Phase 10): timed effects on the player's AI itself, as opposed to sector status effects (data/world/status_effects.json). id: unique internal name; name: display name; negative: true = a harmful effect (Memory Purge can remove it); duration_ticks: simulated hours it lasts (an ability placing it uses its own duration instead, if above 0); modifiers: timed modifiers while active, upgrade format [{target, operation add|percent|multiply, value}] (e.g. integrity_decay = AI Integrity lost per hour, ability_strength = multiplier on ability strength). Placing an active effect again restarts its timer. All values are provisional balancing values (Phase 21).",
+  "effects": [
+    { "id": "overheating", "name": "Overheating", "negative": true, "duration_ticks": 12,
+      "description": "Overclocked processes wear down the AI's core.",
+      "modifiers": [ { "target": "integrity_decay", "operation": "add", "value": 1 } ] }
+  ]
+}

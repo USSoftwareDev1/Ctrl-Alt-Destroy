@@ -1,0 +1,23 @@
+{
+  "about": "Fictional timed world events (Phase 10): global crises placed by abilities (Pandora Event picks one at random; Judgment Day's Brinkmanship) or by a world meter reaching a threshold. id: unique internal name; name: display name; description: one line for the Intel feed; duration_ticks: simulated hours it lasts; modifiers: active for its duration, upgrade format [{target, operation add|percent|multiply, value}]. World targets: world_recovery (multiplier on every sector's recovery), stability_drain (social stability every country loses per hour), sector_decay (Health every sector of every country loses per hour, weakened by Resilience), crisis_growth (Strategic Crisis meter points added per hour), exposure_per_hour (player Exposure gained per hour). Placing an active event again restarts its timer. All values are provisional balancing values (Phase 21); all events are fictional, abstract simulation mechanics.",
+  "events": [
+    { "id": "cascade_failure", "name": "Cascade Failure", "duration_ticks": 48,
+      "description": "Fictional maintenance networks stall worldwide; repairs slow to half speed.",
+      "modifiers": [ { "target": "world_recovery", "operation": "multiply", "value": 0.5 } ] },
+    { "id": "market_panic", "name": "Market Panic", "duration_ticks": 48,
+      "description": "Confidence collapses across simulated markets; social stability erodes everywhere.",
+      "modifiers": [ { "target": "stability_drain", "operation": "add", "value": 0.5 } ] },
+    { "id": "signal_storm", "name": "Signal Storm", "duration_ticks": 24,
+      "description": "A fictional interference storm wears down every sector in every country.",
+      "modifiers": [ { "target": "sector_decay", "operation": "add", "value": 0.5 } ] },
+    { "id": "supply_shock", "name": "Supply Shock", "duration_ticks": 48,
+      "description": "Simulated supply lines seize up; recovery slows and unrest spreads.",
+      "modifiers": [ { "target": "world_recovery", "operation": "multiply", "value": 0.75 }, { "target": "stability_drain", "operation": "add", "value": 0.25 } ] },
+    { "id": "brinkmanship", "name": "Brinkmanship", "duration_ticks": 72,
+      "description": "A fictional standoff between world powers escalates; the Strategic Crisis meter keeps climbing.",
+      "modifiers": [ { "target": "crisis_growth", "operation": "add", "value": 1.5 } ] },
+    { "id": "global_standstill", "name": "Global Standstill", "duration_ticks": 48,
+      "description": "The crisis peaks: governments freeze normal operations and the world grinds to a halt.",
+      "modifiers": [ { "target": "world_recovery", "operation": "multiply", "value": 0 }, { "target": "stability_drain", "operation": "add", "value": 1 }, { "target": "sector_decay", "operation": "add", "value": 0.5 } ] }
+  ]
+}

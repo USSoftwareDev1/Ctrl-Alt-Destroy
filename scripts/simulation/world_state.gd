@@ -39,12 +39,16 @@ const SECTORS_PATH := "res://data/world/sectors.json"
 ## Where the timed status effect definitions come from.
 const STATUS_EFFECTS_PATH := "res://data/world/status_effects.json"
 const STATUS_EFFECT := preload("res://scripts/simulation/status_effect.gd")
+## Fictional world meters (e.g. the Strategic Crisis meter).
+const WORLD_METERS_PATH := "res://data/world/world_meters.json"
 
 var _states := {}                       # id -> CountryState
 var _ids := PackedStringArray()         # map country ids, in file order
 var _sectors := []                      # [{id, name}] from sectors.json, in file order
 var _status_thresholds := []            # from sectors.json, highest min_health first
 var _effect_defs := {}                  # effect id -> definition, from status_effects.json
+var _meter_defs := []                   # world meter definitions, from world_meters.json
+var _meters := {}                       # meter id -> value (0–100)
 
 
 ## Emitted after a country's attribute is changed through change_attribute().
@@ -59,6 +63,11 @@ signal status_effect_applied(country_id: String, sector_id: StringName, effect_i
 signal status_effect_ended(country_id: String, sector_id: StringName, effect_id: StringName, expired: bool)
 ## Emitted after reset() rebuilds the world.
 signal world_reset()
+## Emitted when a world meter changes.
+signal meter_changed(meter_id: String, value: float)
+## Emitted when a world meter rises to one of its thresholds: the narrative
+## text for the Intel feed and the world event it starts ("" = none).
+signal meter_threshold_crossed(meter_id: String, at: float, text: String, world_event: String)
 ## Emitted when global stability changes (after reset or a change through
 ## change_attribute that alters it).
 signal global_stability_changed(value: float)
@@ -116,6 +125,10 @@ func reset(seed_override: Variant = null) -> void:
 	_sectors = load_sector_list(SECTORS_PATH)
 	_status_thresholds = load_status_thresholds(SECTORS_PATH)
 	_effect_defs = load_status_effects(STATUS_EFFECTS_PATH)
+	_meter_defs = load_world_meters(WORLD_METERS_PATH)
+	_meters.clear()
+	for m in _meter_defs:
+		_meters[m.id] = 0.0
 	for id in _ids:
 		var s = COUNTRY_STATE.new(id)
 		GENERATOR.generate(s, config)
@@ -192,9 +205,12 @@ func change_sector_health(country_id: String, sector_id: StringName, amount: flo
 ## and the finished ones expire. So an effect
 ## lasting N ticks acts on Health and on recovery for exactly N ticks.
 func _on_sim_tick() -> void:
+	update_meters()
+	apply_world_pressure()
 	apply_status_effect_ticks()
 	recover_sectors()
 	decay_adaptation()
+	decay_stress()
 	count_down_status_effects()
 
 
@@ -224,14 +240,15 @@ func decay_adaptation() -> void:
 # a sector (SectorState.active_effects) and are counted in simulation ticks.
 
 ## Places a timed status effect on one sector of one country for its
-## definition's duration_ticks. If the sector already has that effect, its
+## definition's duration_ticks, or for `duration_ticks` when given (above 0;
+## e.g. an ability's own duration). If the sector already has that effect, its
 ## timer restarts instead (never two copies). Returns false (with an error) if
 ## the country, sector or effect is unknown.
 ## Adaptation: if this effect has been placed on this sector before (active
 ## or long expired), the sector's Adaptation to it rises by the sector's
 ## adaptation_per_repeat (data/world/sectors.json), up to 100; the first
 ## placement only records it at 0.
-func apply_status_effect(country_id: String, sector_id: StringName, effect_id: StringName) -> bool:
+func apply_status_effect(country_id: String, sector_id: StringName, effect_id: StringName, duration_ticks: int = -1) -> bool:
 	var c = get_country(country_id)
 	var s = c.get_sector(sector_id) if c else null
 	var def = _effect_defs.get(effect_id)
@@ -244,11 +261,13 @@ func apply_status_effect(country_id: String, sector_id: StringName, effect_id: S
 		s.set_adaptation(effect_id, s.get_adaptation(effect_id) + _sector_value(sector_id, "adaptation_per_repeat"))
 	else:
 		s.set_adaptation(effect_id, 0.0)
+	var ticks: int = duration_ticks if duration_ticks > 0 else def.duration_ticks
 	var existing = _find_effect(s, effect_id)
 	if existing:
-		existing.remaining_ticks = def.duration_ticks
+		existing.remaining_ticks = ticks
 	else:
-		s.active_effects.append(STATUS_EFFECT.new(effect_id, def.duration_ticks))
+		s.active_effects.append(STATUS_EFFECT.new(effect_id, ticks))
+	_refresh_effect_state(country_id, sector_id)
 	status_effect_applied.emit(country_id, sector_id, effect_id)
 	return true
 
@@ -262,6 +281,7 @@ func remove_status_effect(country_id: String, sector_id: StringName, effect_id: 
 	if e == null:
 		return false
 	s.active_effects.erase(e)
+	_refresh_effect_state(country_id, sector_id)
 	status_effect_ended.emit(country_id, sector_id, effect_id, false)
 	return true
 
@@ -321,6 +341,7 @@ func count_down_status_effects() -> void:
 				e.remaining_ticks -= 1
 				if e.remaining_ticks <= 0:
 					s.active_effects.erase(e)
+					_refresh_effect_state(id, sector.id)
 					status_effect_ended.emit(id, sector.id, e.effect_id, true)
 
 
@@ -341,9 +362,11 @@ func _find_effect(s, effect_id: StringName):
 
 ## Reads status effect definitions from a JSON file {"effects": [{"id",
 ## "name", "duration_ticks", "health_per_tick", "recovery_add",
-## "recovery_percent"}, ...]}: returns {id ->
+## "recovery_percent", "resilience_add", "disables", "suspends_recovery"}, ...]}:
+## returns {id ->
 ## definition} in file order. duration_ticks is at least 1 (default 1);
-## health_per_tick, recovery_add and recovery_percent default to 0. Entries without an id, or repeating one, are
+## health_per_tick, recovery_add, recovery_percent and resilience_add default
+## to 0, disables and suspends_recovery to false. Entries without an id, or repeating one, are
 ## skipped with an error.
 static func load_status_effects(path: String) -> Dictionary:
 	var out := {}
@@ -356,7 +379,7 @@ static func load_status_effects(path: String) -> Dictionary:
 		if id == &"" or out.has(id):
 			push_error("WorldState: status effect skipped (missing or repeated id) in %s" % path)
 			continue
-		out[id] = {"id": id, "name": String(e.get("name", String(id).capitalize())), "duration_ticks": maxi(1, int(e.get("duration_ticks", 1))), "health_per_tick": float(e.get("health_per_tick", 0.0)), "recovery_add": float(e.get("recovery_add", 0.0)), "recovery_percent": float(e.get("recovery_percent", 0.0))}
+		out[id] = {"id": id, "name": String(e.get("name", String(id).capitalize())), "duration_ticks": maxi(1, int(e.get("duration_ticks", 1))), "health_per_tick": float(e.get("health_per_tick", 0.0)), "recovery_add": float(e.get("recovery_add", 0.0)), "recovery_percent": float(e.get("recovery_percent", 0.0)), "resilience_add": float(e.get("resilience_add", 0.0)), "disables": bool(e.get("disables", false)), "suspends_recovery": bool(e.get("suspends_recovery", false))}
 	return out
 
 
@@ -383,8 +406,9 @@ func recover_sectors() -> void:
 ## temporary recovery modifiers of its active status effects, combined like
 ## upgrade modifiers:
 ##   rate = (base + Σ recovery_add) × (1 + Σ recovery_percent / 100)
-## and never below 0 (a negative modifier can slow or stop recovery, never
-## turn it into damage). Negative modifiers are incoming negative effects, so
+## times (1 − Stress/100), and never below 0 (a negative modifier can slow or
+## stop recovery, never turn it into damage). 0 while the sector is disabled
+## or an effect suspends its recovery (e.g. Stasis). Negative modifiers are incoming negative effects, so
 ## each is first weakened by the sector's Resilience (−50% at Resilience 20
 ## counts as −40%); positive ones count in full. 0 if unknown.
 func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
@@ -400,9 +424,123 @@ func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
 	var percent := 0.0
 	for e in s.active_effects:
 		var def: Dictionary = _effect_defs.get(e.effect_id, {})
+		# Suspension (e.g. Stasis) is absolute by design: no recovery at all.
+		if def.get("suspends_recovery", false):
+			return 0.0
 		add += s.apply_resilience(def.get("recovery_add", 0.0))
 		percent += s.apply_resilience(def.get("recovery_percent", 0.0))
-	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0))
+	if s.disabled:
+		return 0.0   # a disabled sector doesn't recover
+	# Stress slows recovery: × (1 − Stress/100).
+	# World events (Deadlock, Cascade Failure…) scale every sector's recovery.
+	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0) * (1.0 - s.stress / SECTOR_STATE.MAX_VALUE) * get_world_recovery_factor())
+
+
+## The world-wide recovery multiplier from the "world_recovery" modifier
+## (1 = normal; Deadlock ×0.5; Global Standstill ×0). Never below 0.
+func get_world_recovery_factor() -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value("world_recovery", 1.0)) if mods else 1.0
+
+
+# --- World pressure and meters ---------------------------------------------------
+
+## A world-level value: `base` combined with the active modifiers for
+## `target` (abilities' timed effects and world events, via the Modifiers
+## global), plus each world meter's per-point contribution (meter value ×
+## per_point[target]). E.g. "stability_drain", "sector_decay",
+## "exposure_per_hour".
+func get_world_value(target: String, base: float = 0.0) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var v: float = mods.get_value(target, base) if mods else base
+	for m in _meter_defs:
+		v += _meters.get(m.id, 0.0) * float(m.per_point.get(target, 0.0))
+	return v
+
+
+## One simulated hour of world-wide pressure, run first on every tick:
+## "stability_drain" lowers every country's stability (the attribute global
+## stability is averaged from), so global instability rises; "sector_decay"
+## lowers every sector's Health in every country, weakened by each sector's
+## Resilience like any negative effect. Both come from abilities, world events
+## and meters (see get_world_value); nothing happens while they are 0.
+func apply_world_pressure() -> void:
+	var drain := get_world_value("stability_drain", 0.0)
+	if drain > 0.0:
+		var attr: StringName = load(GLOBAL_STATS.CONFIG_PATH).stability_attribute
+		for id in _ids:
+			change_attribute(id, attr, -drain)
+	var decay := get_world_value("sector_decay", 0.0)
+	if decay > 0.0:
+		for id in _ids:
+			for sector in _sectors:
+				change_sector_health(id, sector.id, -decay)
+
+
+## Moves every world meter for one simulated hour: + its growth_target
+## modifier (e.g. Brinkmanship's crisis_growth) − its decay_per_hour.
+func update_meters() -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	for m in _meter_defs:
+		var growth: float = mods.get_value(m.growth_target, 0.0) if mods and m.growth_target != "" else 0.0
+		var delta: float = growth - m.decay_per_hour
+		if delta != 0.0 and not (delta < 0.0 and _meters[m.id] <= 0.0):
+			change_meter(m.id, delta)
+
+
+## Changes a world meter by `amount` (kept within 0–100) and returns the new
+## value (-1 if unknown). Reaching or passing one of its thresholds on the
+## way up reports it (meter_threshold_crossed), lowest first.
+func change_meter(meter_id: String, amount: float) -> float:
+	if not _meters.has(meter_id):
+		return -1.0
+	var before: float = _meters[meter_id]
+	var after := clampf(before + amount, 0.0, 100.0)
+	if after == before:
+		return after
+	_meters[meter_id] = after
+	meter_changed.emit(meter_id, after)
+	var def := get_meter_definition(meter_id)
+	for th in def.thresholds:
+		if before < th.at and after >= th.at:
+			meter_threshold_crossed.emit(meter_id, th.at, th.text, th.world_event)
+	return after
+
+
+## A world meter's value (0–100; 0 if unknown).
+func get_meter(meter_id: String) -> float:
+	return _meters.get(meter_id, 0.0)
+
+
+## Ids of every world meter, in file order.
+func get_meter_ids() -> Array:
+	return _meter_defs.map(func(m): return m.id)
+
+
+## A world meter's definition (a copy), or {}.
+func get_meter_definition(meter_id: String) -> Dictionary:
+	for m in _meter_defs:
+		if m.id == meter_id:
+			return m.duplicate(true)
+	return {}
+
+
+## Reads the world meter definitions (see data/world/world_meters.json).
+static func load_world_meters(path: String) -> Array:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	if typeof(parsed) != TYPE_DICTIONARY or typeof(parsed.get("meters")) != TYPE_ARRAY:
+		return []
+	var out := []
+	for m in parsed.meters:
+		if typeof(m) != TYPE_DICTIONARY or String(m.get("id", "")) == "":
+			continue
+		var ths := []
+		for th in m.get("thresholds", []):
+			ths.append({"at": float(th.get("at", 100)), "text": String(th.get("text", "")), "world_event": String(th.get("world_event", ""))})
+		ths.sort_custom(func(a, b): return a.at < b.at)
+		out.append({"id": String(m.id), "name": String(m.get("name", m.id)), "decay_per_hour": maxf(0.0, float(m.get("decay_per_hour", 0.0))),
+			"growth_target": String(m.get("growth_target", "")), "per_point": m.get("per_point", {}), "thresholds": ths})
+	return out
 
 
 ## The status thresholds every sector uses: [{"status": StringName, "name":
@@ -436,7 +574,8 @@ static func load_status_thresholds(path: String) -> Array:
 
 
 ## General infrastructure health of one country (0–100): the weighted
-## average of all its sectors' Health, each counting by its sector's
+## average of all its sectors' Health (a disabled sector counts as 0), each
+## counting by its sector's
 ## infrastructure_weight (data/world/sectors.json):
 ##   Σ (weight × Health) / Σ weight
 ## A plain average if every weight is 0; -1 if the country is unknown.
@@ -455,13 +594,61 @@ func get_infrastructure_health(country_id: String) -> float:
 		if s == null:
 			continue
 		var w: float = sector.get("infrastructure_weight", 1.0)
-		total += s.health * w
+		var h: float = 0.0 if s.disabled else s.health   # a disabled sector provides nothing
+		total += h * w
 		weights += w
-		plain += s.health
+		plain += h
 		n += 1
 	if n == 0:
 		return 0.0
 	return total / weights if weights > 0.0 else plain / n
+
+
+## Changes one sector's fictional Stress (0–100). A rise is an incoming
+## negative effect, so it is first weakened by the sector's effective
+## Resilience (unless ignore_resilience, for tools and tests); a fall is
+## applied in full. Announced with sector_changed. Returns the new Stress, or
+## -1 if the country or sector is unknown.
+func change_sector_stress(country_id: String, sector_id: StringName, amount: float, ignore_resilience := false) -> float:
+	var c = get_country(country_id)
+	var s = c.get_sector(sector_id) if c else null
+	if s == null:
+		return -1.0
+	s.stress += amount if ignore_resilience or amount < 0.0 else -s.apply_resilience(-amount)
+	sector_changed.emit(country_id, sector_id, s.health)
+	return s.stress
+
+
+## Stress fades each simulated hour by the sector's stress_decay_per_tick
+## (data/world/sectors.json), down to 0.
+func decay_stress() -> void:
+	for sector in _sectors:
+		var rate: float = sector.get("stress_decay_per_tick", 0.0)
+		if rate <= 0.0:
+			continue
+		for id in _ids:
+			var s = _states[id].get_sector(sector.id)
+			if s and s.stress > 0.0:
+				s.stress -= rate
+
+
+## Re-works out a sector's effect-driven values from its active status
+## effects: resilience_bonus (sum of resilience_add) and disabled (any effect
+## with disables). Called whenever effects are placed, removed or expire.
+func _refresh_effect_state(country_id: String, sector_id: StringName) -> void:
+	var c = get_country(country_id)
+	var s = c.get_sector(sector_id) if c else null
+	if s == null:
+		return
+	var bonus := 0.0
+	var off := false
+	for e in s.active_effects:
+		var def: Dictionary = _effect_defs.get(e.effect_id, {})
+		bonus += def.get("resilience_add", 0.0)
+		off = off or def.get("disables", false)
+	s.resilience_bonus = bonus
+	s.disabled = off
+	_sync_infrastructure(country_id)
 
 
 ## Keeps a country's derived infrastructure_health attribute equal to its
@@ -506,7 +693,7 @@ static func load_sector_list(path: String) -> Array:
 			push_error("WorldState: sector entry skipped (missing or repeated id) in %s" % path)
 			continue
 		seen[id] = true
-		out.append({"id": id, "name": String(e.get("name", String(id).capitalize())), "start_health": float(e.get("start_health", 100.0)), "start_resilience": clampf(float(e.get("start_resilience", 0.0)), 0.0, 100.0), "recovery_per_tick": maxf(0.0, float(e.get("recovery_per_tick", 0.0))), "adaptation_per_repeat": maxf(0.0, float(e.get("adaptation_per_repeat", 0.0))), "adaptation_decay_per_tick": maxf(0.0, float(e.get("adaptation_decay_per_tick", 0.0))), "infrastructure_weight": maxf(0.0, float(e.get("infrastructure_weight", 1.0)))})
+		out.append({"id": id, "name": String(e.get("name", String(id).capitalize())), "start_health": float(e.get("start_health", 100.0)), "start_resilience": clampf(float(e.get("start_resilience", 0.0)), 0.0, 100.0), "recovery_per_tick": maxf(0.0, float(e.get("recovery_per_tick", 0.0))), "adaptation_per_repeat": maxf(0.0, float(e.get("adaptation_per_repeat", 0.0))), "adaptation_decay_per_tick": maxf(0.0, float(e.get("adaptation_decay_per_tick", 0.0))), "infrastructure_weight": maxf(0.0, float(e.get("infrastructure_weight", 1.0))), "stress_decay_per_tick": maxf(0.0, float(e.get("stress_decay_per_tick", 0.0)))})
 	return out
 
 

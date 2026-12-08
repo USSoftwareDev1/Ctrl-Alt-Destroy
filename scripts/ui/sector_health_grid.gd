@@ -8,14 +8,17 @@ extends GridContainer
 ## named "<SectorName>Health" (e.g. "PowerHealth", "WaterHealth").
 ##
 ## Clicking a bar selects its sector (outlined); clicking it again clears the
-## selection. The selected sector is the target of sector abilities, together
+## selection. Ctrl-click (or Shift-click) adds a sector to the selection or
+## removes it, for abilities that target several sectors. The selected sector is the target of sector abilities, together
 ## with the country selected on the world map.
 
-## Emitted when the selected sector changes (&"" = none).
+## Emitted when the selection changes (the current sector; &"" = none).
 signal sector_selected(sector_id: StringName)
 
-## The selected sector (&"" = none).
+## The current sector: the one selected, or the last one added (&"" = none).
 var selected_sector_id: StringName = &""
+## Every selected sector, in the order chosen ([] = none).
+var selected_sector_ids: Array = []
 
 const SECTOR_HEALTH_BAR := preload("res://scripts/ui/sector_health_bar.gd")
 
@@ -41,28 +44,53 @@ func _ready() -> void:
 		bar.mouse_filter = Control.MOUSE_FILTER_PASS
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		bar.tooltip_text = "Click to select %s" % sector.name
+		bar.tooltip_text = "Click to select %s (Ctrl-click to add it to, or remove it from, a multi-sector target)" % sector.name
 		bar.gui_input.connect(_on_bar_input.bind(sector.id))
 		add_child(bar)
 
 
-## Selects a sector (&"" or an unknown id clears the selection).
+## Selects a single sector (&"" or an unknown id clears the selection).
 func select_sector(sector_id: StringName) -> void:
-	if sector_id != &"" and get_bar(sector_id) == null:
-		sector_id = &""
-	if sector_id == selected_sector_id:
+	select_sectors([sector_id] if sector_id != &"" else [])
+
+
+## Selects exactly these sectors (unknown ids and repeats are dropped; the
+## last one is the "current" sector, selected_sector_id).
+func select_sectors(ids: Array) -> void:
+	var clean := []
+	for i in ids:
+		var sid := StringName(String(i))
+		if get_bar(sid) != null and not clean.has(sid):
+			clean.append(sid)
+	if clean == selected_sector_ids:
 		return
-	selected_sector_id = sector_id
+	selected_sector_ids = clean
+	selected_sector_id = clean.back() if not clean.is_empty() else &""
 	for b in get_children():
-		b.selected = b.sector_id == sector_id
-	sector_selected.emit(sector_id)
+		b.selected = clean.has(b.sector_id)
+	sector_selected.emit(selected_sector_id)
+
+
+## Adds a sector to the selection, or removes it if already selected
+## (Ctrl/Shift-click).
+func toggle_sector(sector_id: StringName) -> void:
+	var ids := selected_sector_ids.duplicate()
+	if ids.has(sector_id):
+		ids.erase(sector_id)
+	else:
+		ids.append(sector_id)
+	select_sectors(ids)
 
 
 func _on_bar_input(event: InputEvent, sector_id: StringName) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		select_sector(&"" if selected_sector_id == sector_id else sector_id)
+		if event.ctrl_pressed or event.shift_pressed or event.meta_pressed:
+			toggle_sector(sector_id)
+		elif selected_sector_ids == [sector_id]:
+			select_sector(&"")
+		else:
+			select_sector(sector_id)
 		accept_event()
-
 
 ## The bar of one sector (null if none).
 func get_bar(sector_id: StringName) -> Control:

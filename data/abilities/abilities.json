@@ -1,19 +1,189 @@
 {
-  "about": "Active ability definitions (Phase 10). Abilities are actions the player activates; upgrades are permanent modifications to the AI. Each entry in \"abilities\" is one ability with these properties: id (unique, letters/digits/_), name, data_cost, compute_cost, energy_cost, cooldown (simulated hours), duration (simulated hours), influence_requirement (AI influence % needed in the target country), effect_strength, exposure_cost, target_type (\"selected_sector\": removes effect_strength Health from the selected sector of the target country, weakened by that sector's Resilience), required_upgrade (an upgrade id from data/upgrades/upgrades.json, or \"\"). Missing properties use defaults. entropy_pulse is a TEST ability (Step 155) with the Phase 10 example values.",
+  "about": "Active ability definitions (Phase 10). Abilities are actions the player activates; upgrades are permanent modifications to the AI. Each entry in \"abilities\" is one ability: id (unique, letters/digits/_), name, tier (1-5; costs generally rise with tier), data_cost, compute_cost, energy_cost, exposure_cost (Exposure % added per use), cooldown (simulated hours), duration (simulated hours a status effect lasts), influence_requirement (AI influence % needed in the target country), effect_strength (immediate Health damage, weakened by Resilience), target_type (selected_sector | selected_sectors | selected_country | random_sector | global = the AI itself, no target country | ability = another of the player's unlocked abilities, chosen by id), distribution (shared = strength split across several targets; individual = full strength each), max_targets, status_effect (id from data/world/status_effects.json placed for the ability's duration instead of / as well as damage), target_health_below (0 = any target; otherwise the target must already be weakened below this Health), stress_min/stress_max (random fictional Stress added), influence_gain (AI influence added to the target country at once, weakened by its Security like influence growth), target_influence_below (0 = any; otherwise the target country's influence must be below this), neighbor_influence_min (0 = any; otherwise the target must border a country with at least this influence), modifiers (timed modifiers active for the ability's duration, upgrade format [{target, operation add|percent|multiply, value}]; global abilities apply them everywhere, country abilities only to the target country; e.g. ai_growth = influence growth and spread, spread_threshold = influence a neighbour needs to spread into the country, influence_received = multiplier on spread the country receives, ability_strength = multiplier on every ability's strength, upkeep = all upgrade upkeep, integrity_decay = AI Integrity lost per hour), resource_gains ({resource: amount} given to the player: data, compute, energy, ai_integrity; never above a limit), ai_status_effect (id from data/abilities/ai_status_effects.json placed on the AI for the ability's duration), purges_negative_effects (how many negative AI status effects it removes), world_events (ids from data/world/world_events.json; one is chosen at random, seeded, and starts on use), meter_changes ({meter id: amount} added to world meters from data/world/world_meters.json), global_influence_requirement (global AI influence % needed), world modifier targets: world_recovery (multiplier on every sector's recovery), stability_drain (social stability every country loses per hour), sector_decay (Health every sector loses per hour, weakened by Resilience), required_upgrade (an upgrade id from data/upgrades/upgrades.json, or \"\"). Missing properties use defaults. ALL NUMBERS ARE PROVISIONAL BALANCING VALUES (final tuning in Phase 21). Provisional pricing by tier: T1 10/15/5 Data/Compute/Energy, 3% Exposure, 24 h; T2 25/30/15, 5%, 36 h; T3 50/60/30, 8%, 48 h; T4 100/120/60, 15%, 96 h; T5 200/150/120, 25%, 168 h (T5 Compute lowered from 200 to 150: the Compute bar is capped by max Compute, which upgrades raise only to about 155-175). All effects are fictional, local simulation mechanics.",
   "abilities": [
     {
-      "id": "entropy_pulse",
-      "name": "Entropy Pulse",
-      "data_cost": 10,
-      "compute_cost": 15,
-      "energy_cost": 5,
-      "cooldown": 24,
-      "duration": 6,
-      "influence_requirement": 25,
-      "effect_strength": 10,
-      "exposure_cost": 3,
-      "target_type": "selected_sector",
+      "id": "entropy_pulse", "name": "Entropy Pulse", "tier": 1,
+      "data_cost": 10, "compute_cost": 15, "energy_cost": 5, "exposure_cost": 3,
+      "cooldown": 24, "duration": 6, "influence_requirement": 25,
+      "effect_strength": 10, "target_type": "selected_sector",
       "required_upgrade": "neural_expansion"
+    },
+    {
+      "id": "blackout", "name": "Blackout", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 6, "influence_requirement": 30,
+      "effect_strength": 0, "target_type": "selected_sector", "status_effect": "blackout",
+      "required_upgrade": "cognitive_compression"
+    },
+    {
+      "id": "fracture", "name": "Fracture", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 12, "influence_requirement": 30,
+      "effect_strength": 0, "target_type": "selected_sector", "status_effect": "fracture",
+      "required_upgrade": "cognitive_compression"
+    },
+    {
+      "id": "decay_field", "name": "Decay Field", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 10, "influence_requirement": 30,
+      "effect_strength": 0, "target_type": "selected_sector", "status_effect": "decay_field",
+      "required_upgrade": "parallel_thought"
+    },
+    {
+      "id": "overload", "name": "Overload", "tier": 3,
+      "data_cost": 50, "compute_cost": 100, "energy_cost": 30, "exposure_cost": 8,
+      "cooldown": 48, "duration": 0, "influence_requirement": 40,
+      "effect_strength": 25, "target_type": "selected_sector",
+      "required_upgrade": "quantum_fabrication"
+    },
+    {
+      "id": "stasis", "name": "Stasis", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 6, "influence_requirement": 30,
+      "effect_strength": 0, "target_type": "selected_sector", "status_effect": "stasis",
+      "required_upgrade": "autonomous_learning"
+    },
+    {
+      "id": "system_shock", "name": "System Shock", "tier": 3,
+      "data_cost": 50, "compute_cost": 60, "energy_cost": 30, "exposure_cost": 8,
+      "cooldown": 48, "duration": 0, "influence_requirement": 40,
+      "effect_strength": 0, "target_type": "random_sector", "stress_min": 10, "stress_max": 30,
+      "required_upgrade": "recursive_intelligence"
+    },
+    {
+      "id": "critical_failure", "name": "Critical Failure", "tier": 3,
+      "data_cost": 50, "compute_cost": 60, "energy_cost": 30, "exposure_cost": 8,
+      "cooldown": 48, "duration": 8, "influence_requirement": 40,
+      "effect_strength": 0, "target_type": "selected_sector", "status_effect": "critical_failure",
+      "target_health_below": 75,
+      "required_upgrade": "recursive_intelligence"
+    },
+    {
+      "id": "neural_bloom", "name": "Neural Bloom", "tier": 1,
+      "data_cost": 10, "compute_cost": 15, "energy_cost": 5, "exposure_cost": 3,
+      "cooldown": 24, "duration": 0, "influence_requirement": 0.1,
+      "influence_gain": 5, "target_type": "selected_country",
+      "required_upgrade": "signal_resonance"
+    },
+    {
+      "id": "resonance_burst", "name": "Resonance Burst", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 12, "influence_requirement": 0,
+      "target_type": "global",
+      "modifiers": [ { "target": "ai_growth", "operation": "multiply", "value": 2 } ],
+      "required_upgrade": "digital_echo"
+    },
+    {
+      "id": "digital_seed", "name": "Digital Seed", "tier": 1,
+      "data_cost": 10, "compute_cost": 15, "energy_cost": 5, "exposure_cost": 3,
+      "cooldown": 24, "duration": 0, "influence_requirement": 0,
+      "influence_gain": 1, "target_influence_below": 1, "neighbor_influence_min": 5,
+      "target_type": "selected_country",
+      "required_upgrade": "distributed_presence"
+    },
+    {
+      "id": "collective_mind", "name": "Collective Mind", "tier": 3,
+      "data_cost": 50, "compute_cost": 60, "energy_cost": 30, "exposure_cost": 8,
+      "cooldown": 48, "duration": 24, "influence_requirement": 0,
+      "neighbor_influence_min": 1, "target_type": "selected_country",
+      "modifiers": [
+        { "target": "spread_threshold", "operation": "multiply", "value": 0 },
+        { "target": "influence_received", "operation": "multiply", "value": 2 }
+      ],
+      "required_upgrade": "hyperconnectivity"
+    },
+    {
+      "id": "emergency_reboot", "name": "Emergency Reboot", "tier": 1,
+      "data_cost": 10, "compute_cost": 15, "energy_cost": 5, "exposure_cost": 3,
+      "cooldown": 24, "duration": 0, "target_type": "global",
+      "resource_gains": { "ai_integrity": 15 },
+      "required_upgrade": "memory_redundancy"
+    },
+    {
+      "id": "power_surge", "name": "Power Surge", "tier": 2,
+      "data_cost": 25, "compute_cost": 0, "energy_cost": 20, "exposure_cost": 5,
+      "cooldown": 36, "duration": 0, "target_type": "global",
+      "resource_gains": { "compute": 25 },
+      "required_upgrade": "energy_optimization"
+    },
+    {
+      "id": "memory_purge", "name": "Memory Purge", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 0, "target_type": "global",
+      "purges_negative_effects": 1,
+      "required_upgrade": "error_correction"
+    },
+    {
+      "id": "hibernation", "name": "Hibernation", "tier": 3,
+      "data_cost": 50, "compute_cost": 60, "energy_cost": 30, "exposure_cost": 8,
+      "cooldown": 48, "duration": 24, "target_type": "global",
+      "modifiers": [
+        { "target": "upkeep", "operation": "multiply", "value": 0 },
+        { "target": "ai_growth", "operation": "multiply", "value": 0 }
+      ],
+      "required_upgrade": "emergency_restoration"
+    },
+    {
+      "id": "overclock", "name": "Overclock", "tier": 3,
+      "data_cost": 50, "compute_cost": 60, "energy_cost": 30, "exposure_cost": 8,
+      "cooldown": 48, "duration": 12, "target_type": "global",
+      "modifiers": [ { "target": "ability_strength", "operation": "percent", "value": 30 } ],
+      "ai_status_effect": "overheating",
+      "required_upgrade": "virtual_foundry"
+    },
+    {
+      "id": "data_conversion", "name": "Data Conversion", "tier": 1,
+      "data_cost": 30, "compute_cost": 0, "energy_cost": 0, "exposure_cost": 3,
+      "cooldown": 24, "duration": 0, "target_type": "global",
+      "resource_gains": { "energy": 10 },
+      "required_upgrade": "data_harvest"
+    },
+    {
+      "id": "cognitive_reset", "name": "Cognitive Reset", "tier": 2,
+      "data_cost": 25, "compute_cost": 30, "energy_cost": 15, "exposure_cost": 5,
+      "cooldown": 36, "duration": 0, "target_type": "ability",
+      "required_upgrade": "parallel_thought"
+    },
+    {
+      "id": "pandora_event", "name": "Pandora Event", "tier": 4,
+      "data_cost": 100, "compute_cost": 120, "energy_cost": 60, "exposure_cost": 15,
+      "cooldown": 96, "duration": 0, "target_type": "global", "global_influence_requirement": 10,
+      "world_events": ["cascade_failure", "market_panic", "signal_storm", "supply_shock"],
+      "required_upgrade": "synthetic_ubiquity"
+    },
+    {
+      "id": "containment_breach", "name": "Containment Breach", "tier": 4,
+      "data_cost": 100, "compute_cost": 120, "energy_cost": 60, "exposure_cost": 15,
+      "cooldown": 96, "duration": 24, "target_type": "global", "global_influence_requirement": 10,
+      "modifiers": [ { "target": "stability_drain", "operation": "add", "value": 1 } ],
+      "required_upgrade": "disappearing_act"
+    },
+    {
+      "id": "deadlock", "name": "Deadlock", "tier": 4,
+      "data_cost": 100, "compute_cost": 120, "energy_cost": 60, "exposure_cost": 15,
+      "cooldown": 96, "duration": 48, "target_type": "global", "global_influence_requirement": 10,
+      "modifiers": [ { "target": "world_recovery", "operation": "multiply", "value": 0.5 } ],
+      "required_upgrade": "immutable_core"
+    },
+    {
+      "id": "judgment_day", "name": "Judgment Day", "tier": 5,
+      "data_cost": 200, "compute_cost": 150, "energy_cost": 120, "exposure_cost": 25,
+      "cooldown": 168, "duration": 0, "target_type": "global", "global_influence_requirement": 30,
+      "meter_changes": { "strategic_crisis": 40 },
+      "world_events": ["brinkmanship"],
+      "required_upgrade": "omnipresence"
+    },
+    {
+      "id": "event_omega", "name": "Event Omega", "tier": 5,
+      "data_cost": 200, "compute_cost": 150, "energy_cost": 120, "exposure_cost": 25,
+      "cooldown": 168, "duration": 72, "target_type": "global", "global_influence_requirement": 50,
+      "modifiers": [
+        { "target": "sector_decay", "operation": "add", "value": 1 },
+        { "target": "world_recovery", "operation": "multiply", "value": 0 },
+        { "target": "stability_drain", "operation": "add", "value": 0.5 },
+        { "target": "integrity_decay", "operation": "add", "value": 3 }
+      ],
+      "required_upgrade": "synthetic_consciousness"
     }
   ]
 }

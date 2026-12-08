@@ -1,0 +1,13 @@
+{
+  "about": "Fictional world meters (Phase 10): world-wide numbers from 0 to 100 that abilities and world events push up and that fade on their own. id; name; decay_per_hour: points lost every simulated hour; growth_target: modifier target whose value is added every hour (e.g. crisis_growth from the Brinkmanship event); per_point: consequences while the meter is up, per meter point, added to world/player values each hour (stability_drain = social stability lost per country, sector_decay = Health lost per sector, exposure_per_hour = player Exposure gained); thresholds: when the meter rises to 'at' or past it, 'text' is reported in the Intel feed and 'world_event' (optional, id from world_events.json) starts. The Strategic Crisis meter is an invented abstraction of international tension: it never models real weapons, authorization, targeting or launch systems. All values are provisional balancing values (Phase 21).",
+  "meters": [
+    { "id": "strategic_crisis", "name": "Strategic Crisis", "decay_per_hour": 0.5, "growth_target": "crisis_growth",
+      "per_point": { "stability_drain": 0.01, "exposure_per_hour": 0.02 },
+      "thresholds": [
+        { "at": 25, "text": "Strategic Crisis 25: diplomatic channels go quiet as a fictional standoff deepens." },
+        { "at": 50, "text": "Strategic Crisis 50: emergency summits convene; markets and governments brace for the worst." },
+        { "at": 75, "text": "Strategic Crisis 75: world powers trade ultimatums; every agency is searching for the cause." },
+        { "at": 100, "text": "Strategic Crisis 100: the standoff peaks and the world stops: Global Standstill.", "world_event": "global_standstill" }
+      ] }
+  ]
+}

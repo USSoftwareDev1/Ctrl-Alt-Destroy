@@ -12,7 +12,8 @@ extends Resource
 ##   refund_percent     devolution refund share (base: refund_percent in upgrade_config)
 ##   energy_consumption multiplier on Energy used (today: Energy upkeep)
 ##   research_efficiency divides research durations (+25% = ÷1.25)
-##   exposure_gain      multiplier on every rise in Exposure (today: Exposure upkeep)
+##   exposure_gain      multiplier on every rise in Exposure (today: Exposure upkeep and abilities)
+##   ability_exposure   multiplier on Exposure from using abilities
 ##   passive_exposure_gain  multiplier on passive Exposure rises (today: Exposure upkeep)
 ## An "unlock" modifier unlocks its target (e.g. an ability); Modifiers.is_unlocked().
 ##   passive_data       multiplier on both hourly Data incomes (base 1)
@@ -57,6 +58,15 @@ extends Resource
 	"influence_growth": "Influence growth",
 	"propagation": "Propagation rate",
 	"influence_data": "Passive Data from influence",
+	"ability_strength": "Ability strength",
+	"crisis_growth": "Strategic Crisis growth per hour",
+	"exposure_per_hour": "Exposure per hour",
+	"sector_decay": "Sector Health lost per hour (every country)",
+	"stability_drain": "Stability lost per hour (every country)",
+	"world_recovery": "World recovery",
+	"upkeep": "All AI upkeep",
+	"influence_received": "Influence received",
+	"spread_threshold": "Spread threshold",
 	"influence_decay": "Influence decay",
 	"min_influence": "Minimum retained influence",
 	"alert_growth": "Global alert growth",
@@ -73,10 +83,10 @@ extends Resource
 ## Targets where a higher value is worse for the player (so raising them is a
 ## drawback, lowering them a benefit).
 @export var lower_is_better: PackedStringArray = [
-	"research_time", "ability_upkeep", "integrity_decay", "awareness_growth", "influence_decay", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability",
+	"research_time", "ability_upkeep", "integrity_decay", "awareness_growth", "influence_decay", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability", "spread_threshold",
 	"upkeep_data", "upkeep_compute", "upkeep_energy", "upkeep_ai_integrity", "upkeep_exposure",
 ]
 ## Targets no game system reads yet: shown with "(not active yet)".
-@export var inactive_targets: PackedStringArray = ["ability_upkeep", "integrity_decay", "awareness_growth", "influence_decay", "min_influence", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability", "integrity_restore_ability", "integrity_rebirth", "trace_meter_debuff", "ability_exposure", "trace_suppression", "compute_regen", "energy_regen", "offensive_strength", "ability_cooldown", "ai_instability"]
+@export var inactive_targets: PackedStringArray = ["ability_upkeep", "awareness_growth", "influence_decay", "min_influence", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability", "integrity_restore_ability", "integrity_rebirth", "trace_meter_debuff", "trace_suppression", "compute_regen", "energy_regen", "offensive_strength", "ability_cooldown", "ai_instability"]
 ## The target whose percent strengthens other upgrades' beneficial effects.
 @export var boost_target: String = "positive_effects"

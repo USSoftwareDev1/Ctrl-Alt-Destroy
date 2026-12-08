@@ -112,4 +112,6 @@ func refresh() -> void:
 		var st = _world.get_country(cid).get_sector(sector_id)
 		if st:
 			status_text = "\nStatus: " + st.get_status_name()
+			if st.stress > 0.0:
+				status_text += "\nStress: %s / 100" % String.num(st.stress, 1)
 	bar.tooltip_text = "%s Health: %s / 100%s" % [name_label.text, String.num(h, 1), status_text]

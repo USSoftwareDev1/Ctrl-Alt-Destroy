@@ -35,6 +35,10 @@ extends Resource
 ## default 0.75, growth at 100 Security is a quarter of growth at 0 Security;
 ## 0 ignores Security, 1 stops growth completely at 100 Security.
 @export_range(0.0, 1.0, 0.01) var security_resistance: float = 0.75
+## AI Integrity lost every simulated hour before modifiers (0 = none). The
+## "integrity_decay" modifier changes it (e.g. Overclock's Overheating adds
+## to it; Recursive Intelligence's +10% raises it).
+@export_range(0.0, 100.0, 0.01, "or_greater") var integrity_decay_per_hour: float = 0.0
 ## Diminishing returns (growth model G = R × B × (1 − I/100)): growth and
 ## spread into a country are multiplied by (1 − its current influence ÷ 100),
 ## so gains slow down as a country approaches complete control.

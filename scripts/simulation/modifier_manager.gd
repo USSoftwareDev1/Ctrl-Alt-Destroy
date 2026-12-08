@@ -31,6 +31,13 @@ extends Node
 ## modifiers. They are recalculated whenever an upgrade gains a level (bought
 ## instantly or finished researching; Upgrades.level_gained) or a new game
 ## clears the owned upgrades. Other targets (e.g. future rates) can be read with get_value(target, base) by whatever system owns them.
+##
+## Timed modifiers from abilities: an active ability effect (Abilities,
+## e.g. Resonance Burst) contributes its modifiers for as long as it lasts,
+## combined by the same rule. Global ones count everywhere (get_value);
+## country ones only for that country (get_value_for). Abilities calls
+## refresh() whenever one starts or ends. They are not strengthened by the
+## positive_effects boost (that boosts upgrades).
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 ## Reason recorded when a new game removes every effect.
@@ -48,6 +55,7 @@ var config: Resource
 var boost: float = 1.0
 
 var _by_target := {}   # target -> Array of {operation, value, source}
+var _by_country := {}  # country id -> {target -> Array}: timed country modifiers
 var _upgrades: Node
 var _player: Node
 
@@ -59,6 +67,8 @@ func _ready() -> void:
 	if _upgrades == null:
 		push_error("Modifiers: Upgrades not found; no upgrade effects")
 		return
+	# Abilities is created after this node; it calls refresh() itself when
+	# its timed effects change.
 	_upgrades.level_gained.connect(func(_id, _level, reason): refresh(reason))
 	_upgrades.level_lost.connect(func(_id, _level, reason): refresh(reason))
 	_upgrades.owned_reset.connect(func(): refresh(RESET_REASON))
@@ -92,6 +102,14 @@ func refresh(reason: String = "") -> void:
 				if t != _boost_target():
 					v = strengthen(t, op, v)
 				add_modifier(t, op, v, id, level)
+	_by_country.clear()
+	var abilities := get_node_or_null(^"/root/Abilities")
+	if abilities and abilities.has_method("get_timed_modifiers"):
+		for m in abilities.get_timed_modifiers():
+			if String(m.country) == "":
+				add_modifier(m.target, m.operation, m.value, m.source)
+			else:
+				_add_country_modifier(String(m.country), m.target, m.operation, m.value, m.source)
 	_apply_to_player(reason)
 	modifiers_changed.emit()
 
@@ -147,6 +165,30 @@ func add_modifier(target: String, operation: String, value: float, source: Strin
 	if not _by_target.has(target):
 		_by_target[target] = []
 	_by_target[target].append({"operation": operation, "value": value, "source": source, "count": count})
+
+
+# A timed modifier that applies to one country only.
+func _add_country_modifier(country_id: String, target: String, operation: String, value: float, source: String) -> void:
+	if target.is_empty() or operation not in ["add", "multiply", "percent"] or is_nan(value) or (operation == "multiply" and value < 0.0):
+		push_error("Modifiers: invalid timed modifier %s %s on '%s' (from '%s')" % [operation, value, target, source])
+		return
+	var per: Dictionary = _by_country.get_or_add(country_id, {})
+	if not per.has(target):
+		per[target] = []
+	per[target].append({"operation": operation, "value": value, "source": source, "count": 1})
+
+
+## `base` combined with every active modifier for `target` that applies to
+## one country: the global ones (as get_value) plus that country's own timed
+## modifiers (e.g. from Collective Mind).
+func get_value_for(target: String, country_id: String, base: float) -> float:
+	var mods: Array = _by_target.get(target, []) + _by_country.get(country_id, {}).get(target, [])
+	return combine(base, mods)
+
+
+## A country's own timed modifiers for one target (copies).
+func get_country_modifiers(country_id: String, target: String) -> Array:
+	return _by_country.get(country_id, {}).get(target, []).map(func(m): return m.duplicate())
 
 
 ## Active modifiers for one target (copies), in the order they were added.

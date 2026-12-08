@@ -525,7 +525,7 @@ func get_total_upkeep() -> Dictionary:
 		for r in _defs[id].upkeep:
 			total[r] = total.get(r, 0.0) + float(_defs[id].upkeep[r]) * level
 	for r in total.keys():
-		total[r] *= _effect("upkeep_" + String(r))
+		total[r] *= _effect("upkeep_" + String(r)) * _effect("upkeep")   # "upkeep": all upkeep (Hibernation ×0)
 		if String(r) == "energy":
 			total[r] *= _effect("energy_consumption")
 		# Exposure from upkeep is passive Exposure gain: both concealment effects apply
