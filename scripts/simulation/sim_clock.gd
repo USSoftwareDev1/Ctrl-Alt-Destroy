@@ -80,7 +80,8 @@ func _process(delta: float) -> void:
 	tick(delta)
 
 
-## Loads the config and sets the clock back to its starting day and hour.
+## Loads the config and sets the clock back to its starting day and hour (a new
+## game). The clock starts paused if the config's start_paused is on.
 func reset() -> void:
 	var config: Resource = load(CONFIG_PATH)
 	hours_per_day = maxi(1, config.hours_per_day)
@@ -93,6 +94,9 @@ func reset() -> void:
 	_elapsed = 0.0
 	time_changed.emit(day, hour)
 	speed_changed.emit(speed)
+	# A new game starts paused (start_paused in the config) so the player can
+	# choose a starting country before any time passes.
+	set_paused(config.start_paused)
 
 
 ## Feeds real elapsed time (in seconds) into the clock, advancing one hour for

@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step49.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/checkpoint6.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Real frame from the running app (bottom buttons cropped off): the DEBUG Resources panel open at the top right, with values typed in and the resource bar following them."
+  note: "Real frame from the running app (bottom buttons cropped off): day 181 of a hands-off game started in South Asia. All 59 countries are influenced (global 89.5%), Data is 12,788, and the terminal is reporting milestones."
 };
 const STEPS = [
   {
@@ -1640,6 +1640,379 @@ const STEPS = [
       "Use DEBUG Resources to change any resource: the bar updates at once and the Output panel logs it as \"Debug panel\".",
       "Pause: nothing changes and nothing is logged."
     ]
+  },
+  {
+    n: 51, date: "8 Dec 2026", title: "Phase 6: new game starts paused and asks for a starting country",
+    changed: [
+      "A new game now starts with the simulation paused at Day 1, Hour 00: no hours pass, no ticks fire, no Data is earned, and the pause button shows ▶.",
+      "A message at the top centre of the World map reads \"SELECT A STARTING COUNTRY\" with \"Click a country on the map to establish your first foothold.\" underneath, in a green-bordered box.",
+      "The message lets clicks through, so the map underneath (including Greenland and the Nordic countries, which it partly covers) can still be clicked, zoomed and dragged. It's drawn beneath the search suggestions and only appears on the World screen.",
+      "Not done yet, on purpose: choosing a country doesn't do anything new and the message stays up; the player can still press ▶ without choosing.",
+      "Restarting the clock (a new game) pauses it again. Start Paused is in config/sim_clock_config.tres; the message text is a setting on the StartPrompt node; its style is PromptPanel / PromptTitle / PromptText in the theme."
+    ],
+    files: [
+      ["scripts/ui/start_prompt.gd", "new"], ["scripts/simulation/sim_clock.gd", "edited"], ["scripts/simulation/sim_clock_config.gd", "edited"], ["config/sim_clock_config.tres", "edited"], ["scenes/main.tscn", "edited"], ["themes/extinction_theme.tres", "edited"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none.",
+      "Started the game exactly as a player would: paused at Day 1, Hour 00 from the first frame; after 2.5 real seconds still Hour 00, 0 ticks, Data 100.",
+      "The message shows on the World screen, not on AI Lab; it's centred over the map, clear of search and Reset view, with its text fitting at 1280×720, 1920×1080 and 2400×900.",
+      "Clicking Greenland through the message selected Greenland.",
+      "Resuming and then restarting the clock started paused again.",
+      "Updated 13 earlier tests, not the game: 9 clock and panel tests now start the clock themselves, and 4 map-colour tests hide the message before sampling the pixels it covers. Both permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The header clock stays at Day 1, Hour 00 and the pause button shows ▶; the map shows SELECT A STARTING COUNTRY at the top.",
+      "Press ▶ to start time as before (choosing a starting country comes in a later step)."
+    ]
+  },
+  {
+    n: 52, date: "8 Dec 2026", title: "Starting country gets 5 AI influence and the simulation begins",
+    changed: [
+      "While a new game is waiting, the first country you select (clicking it on the map or choosing it in search) becomes your starting country.",
+      "It immediately gets 5 AI influence, made through WorldState like every other country change, so the info panel and the map's AI influence overlay update at once.",
+      "The simulation then begins: the clock resumes and the SELECT A STARTING COUNTRY message disappears.",
+      "It happens once per game. Selecting other countries afterwards just selects them; clicking the sea doesn't count. A new game brings the message back for a fresh choice.",
+      "The Player global remembers the starting country (starting_country_id). The Output panel logs it, e.g. \"Player: starting country BRA (AI influence 0.0 → 5.0); simulation started\".",
+      "Influence doesn't spread or grow yet: the starting country stays at 5. The amount is Starting Influence in config/player_config.tres."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"], ["scripts/ui/start_prompt.gd", "edited"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "All changed scripts checked for errors: none.",
+      "Clicking Brazil on the map: selected, chosen as the starting country, exactly 5 AI influence announced once; Brazil's other 13 attributes and all 58 other countries unchanged.",
+      "The clock resumed and the message hid; in the real game loop hours then passed and Data was earned; the info panel showed 5.0; the AI influence overlay drew Brazil in the 5-influence colour.",
+      "Selecting Australia afterwards only selected it (0 influence, no second start); a second choice is refused.",
+      "Choosing Japan through search started the game there; clicking the sea didn't start anything; an unknown id was refused.",
+      "Starting Influence 12.5 in the config gave 12.5.",
+      "Starting in South Asia and running 30 hours gave the same world and Data at 1× and 4×.",
+      "Both permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click any country: the message disappears, the clock starts, and the country's AI influence in the info panel reads 5.0.",
+      "Click AI influence at the bottom-left of the map: your starting country shows a faint purple (5 out of 100).",
+      "Click other countries: they're just selected and stay at 0."
+    ]
+  },
+  {
+    n: 53, date: "8 Dec 2026", title: "AI influence grows in the starting country every simulation tick",
+    changed: [
+      "Once a starting country is chosen, every simulated hour adds 0.25 AI influence to it: 5 at the start, 11 after one day, 100 after 16 days, where it stops.",
+      "The growth runs in the Player global's hourly tick, alongside the Data income, and goes through WorldState like every other country change, so the info panel and the AI influence overlay follow it live.",
+      "Pausing stops it, and 1×, 2× and 4× give exactly the same influence for the same number of hours.",
+      "Only the starting country grows: influence doesn't spread to other countries yet, and nothing grows before a starting country is chosen.",
+      "The rate is Starting Influence Per Hour (under Starting Country) in config/player_config.tres; 0 turns growth off."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"]
+    ],
+    tests: [
+      "Changed scripts checked for errors: none.",
+      "Before a starting country is chosen, 10 hours changed nobody's influence.",
+      "Started in Brazil: one hour → 5.25 (announced once), one day → 11; no other country and no other attribute changed.",
+      "Paused: 100 real seconds and a 5-hour request added nothing.",
+      "Real game loop at 4× for 3 s: 12 hours, Brazil at 14.0 in the info panel.",
+      "500 more hours: stops at exactly 100, and further hours announce no changes.",
+      "72 hours at 1×, 2× and 4× with 60 fps and 0.7-second frames: South Asia always at exactly 23.",
+      "Rate 1.5: 4 hours → +6; rate 0: no growth. A new game without a choice grows nothing.",
+      "Updated three earlier tests that assumed a country never changes once the game runs (Checkpoints 3 and 4 now allow the starting country's influence to grow; Step 52's check expects the growth). Both permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click a country to start, and keep it selected: its AI influence in the info panel climbs by 0.25 each hour (try 4×).",
+      "Click AI influence at the bottom-left of the map: the starting country slowly turns from grey to magenta.",
+      "Pause: the number stops."
+    ]
+  },
+  {
+    n: 54, date: "8 Dec 2026", title: "Security and a growth modifier set the influence growth rate",
+    changed: [
+      "The starting country's hourly influence growth is now: base rate × growth modifier × (1 − security resistance × Security ÷ 100).",
+      "With the defaults (base 0.25, modifier 1, resistance 0.75): a country with Security 0 gains 0.25 per hour, Security 50 gains about 0.16, and Security 100 gains 0.0625 (a quarter as fast). Higher Security always means slower growth.",
+      "The country's current Security is read every hour, so if Security changes during the game, the rate follows on the next hour. Growth never changes Security itself.",
+      "Security values are the fictional, procedurally generated ones from Phase 4, so no real country is easier or harder because of real-world information.",
+      "Influence Growth Modifier and Security Resistance are new settings under Starting Country in config/player_config.tres, next to the base rate (Starting Influence Per Hour). Modifier 2 doubles growth, 0 stops it; resistance 0 ignores Security, 1 stops growth at Security 100."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"]
+    ],
+    tests: [
+      "Changed scripts checked for errors: none.",
+      "The rate is exactly 0.25 / 0.15625 / 0.0625 at Security 0 / 50 / 100, and falls with every point of Security.",
+      "Least secure starting country (Horn of Africa, Security 20) reached 10.1 after 24 hours; most secure (Chile, Security 85) reached 7.175, each exactly matching the formula.",
+      "Modifier 2, 0.5 and 0 gave exactly double, half and no growth.",
+      "Changing Brazil's Security to 0 and then 100 during the game gave +0.25 and then +0.0625 the next hours.",
+      "100 hours at 1×, 2× and 4×: identical influence.",
+      "The two Step 52–53 tests that check the flat base rate now switch the Security effect off for their checks. Both permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Start in a low-Security country and watch its AI influence: it climbs faster than one with high Security (compare the Security row in the info panel).",
+      "In config/player_config.tres, set Influence Growth Modifier to 4 and run again: growth is four times faster."
+    ],
+    note: "The screen looks the same as Step 53: only the growth rate changed."
+  },
+  {
+    n: 55, date: "8 Dec 2026", title: "AI influence can't exceed 100",
+    changed: [
+      "This was already enforced: since Step 31, every change to any country attribute (AI influence included) passes through CountryState's clamp, which keeps it within 0–100. An audit found no other way to write influence, and the hourly growth also stops once a country reaches 100.",
+      "Added a permanent test, tests/ai_influence_limit_test.gd, so this stays true as spreading and other influence features are added.",
+      "Small tidy-up: the growth code now checks against CountryState's shared limit instead of a separate 100, so there's one place the limit is defined."
+    ],
+    files: [
+      ["tests/ai_influence_limit_test.gd", "new"], ["scripts/simulation/player.gd", "edited (uses the shared limit)"]
+    ],
+    tests: [
+      "New permanent test passes (7 checks): direct writes, set_value, change_value and loading from a dictionary with 100.0001, 150, 10¹², ∞, NaN and negatives; change_attribute(+10⁹) on all 59 countries; a starting amount of 250; growth of 1,000 per hour for 3,000 hours (checked every hour); normal growth from 99, 99.9, 99.99 and 99.999999 landing on exactly 100; no change announcements once at 100.",
+      "Proved the test can catch the problem: with the upper limit temporarily removed, 6 of 7 checks failed (growth reached 1,005; a starting amount of 250 stuck); with the limit back, all pass.",
+      "All three permanent tests and the influence tests pass."
+    ],
+    verify: [
+      "Run the new test from the project folder:",
+      "Godot_v4.7.2-stable_win64_console.exe --path . --quit-after 20000 --script res://tests/ai_influence_limit_test.gd",
+      "It prints RESULT: all passed (7 checks).",
+      "In the game, set Influence Growth Modifier to 50 in config/player_config.tres, start in any country and watch AI influence: it stops at 100.0."
+    ],
+    note: "The screen looks the same as Step 53."
+  },
+  {
+    n: 56, date: "8 Dec 2026", title: "Abstract connectivity graph between countries with fictional link weights",
+    changed: [
+      "Added ConnectivityGraph (scripts/simulation/connectivity_graph.gd): an abstract network of links between the 59 map countries. Each link has a weight (link strength) between 0.1 and 1.0. It's a gameplay number, not a model of any real network or infrastructure.",
+      "Which countries are linked is based only on map geography: countries whose outlines touch or come within about 1° (shared borders, narrow straits such as Alaska–Russia or Britain–France), plus each country's 2 nearest neighbours so islands are included (Japan–Korea, Australia–New Zealand, Madagascar–Africa). Result: 112 links, every country has at least 2, and the whole world is one connected network.",
+      "The weights are fictional: each link's strength is drawn from the world seed, so it has nothing to do with real-world connections. The same seed always gives the same weights; another seed gives different weights over the same links.",
+      "The links are saved in an editable data file, data/world/connections.json, made by a small tool (tools/build_connections.gd, not part of the game; excluded from exports). The weight range, a seed salt for re-rolling weights, and the file path are in config/connectivity_config.tres.",
+      "WorldState builds the graph whenever the world is created or reset (WorldState.get_connectivity()). Nothing uses it yet: influence doesn't spread along it, and it isn't drawn on the map. The Output panel now says \"WorldState: connectivity graph with 112 links between 59 countries (connected: true …)\"."
+    ],
+    files: [
+      ["scripts/simulation/connectivity_graph.gd", "new"], ["scripts/simulation/connectivity_config.gd", "new"], ["config/connectivity_config.tres", "new"], ["data/world/connections.json", "new"], ["tools/build_connections.gd", "new"], ["scripts/simulation/world_state.gd", "edited"], ["export_presets.cfg", "edited (excludes tools/)"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none. (A first version used a function name Godot reserves; renamed before anything else ran.)",
+      "112 links, one connected network, at least 2 links per country; sensible neighbours linked (US–Canada, Alaska–Russia, Britain–France, Japan–Korea, Australia–NZ, Madagascar–East Africa, Egypt–Levant, China–Russia); unrelated pairs like US–Australia have weight 0.",
+      "All weights within 0.1–1.0 (mean 0.565), the same in both directions; neighbour lists sorted strongest first and handed out as copies.",
+      "Same seed → identical graph; another seed → same 112 links with all 112 weights different; world reset rebuilds the same graph; 100 simulated hours leave it unchanged; countries' starting values are unaffected.",
+      "Config weight range 0.5–0.6 respected; changing the seed salt re-rolls only the weights.",
+      "A links file with a repeated link, a self-link, an unknown country and a junk entry kept only the 2 valid links; a missing file gives an empty graph without crashing.",
+      "All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The Output panel shows \"WorldState: connectivity graph with 112 links between 59 countries (connected: true, …)\". Nothing on screen changes yet.",
+      "Open data/world/connections.json to see every link (which two countries, and whether it came from a border or nearest-neighbour rule)."
+    ],
+    note: "The screen looks the same as Step 53: the graph exists in the simulation but isn't shown or used yet."
+  },
+  {
+    n: 57, date: "8 Dec 2026", title: "Countries with enough influence spread it to connected countries",
+    changed: [
+      "Every simulated hour, each country with at least 20 AI influence generates influence in every country it's linked to in the connectivity graph.",
+      "Amount per hour = 0.25 × link strength × (source influence ÷ 100) × (1 − 0.75 × target Security ÷ 100). So a more influential source, a stronger link and a less secure target all spread faster; a country linked to several sources gains the sum.",
+      "All of an hour's amounts are worked out from the values at the start of that hour, then applied, so the result never depends on the order countries are processed. A country that crosses 20 during an hour starts spreading the next hour.",
+      "Influence still never exceeds 100, and countries already at 100 aren't changed further.",
+      "Playing from a Brazil start (default settings): 5 countries influenced by day 5, 10 by day 20, 16 by day 30, 32 by day 60. Brazil's links include France (through French Guiana), so influence reaches Europe early.",
+      "Spread Threshold and Spread Per Hour are under Spread in config/player_config.tres; Security Resistance (Step 54) also applies to the target country."
+    ],
+    files: [
+      ["scripts/simulation/influence_spread.gd", "new"], ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"], ["tests/ai_influence_limit_test.gd", "edited"]
+    ],
+    tests: [
+      "All new and changed scripts checked for errors: none.",
+      "A country at 19.99 spreads nothing; at 20, each of Brazil's 4 linked countries gained exactly the formula's amount; unlinked countries gained nothing.",
+      "Italy, linked to France (100) and Central Europe (50), gained exactly the sum of both.",
+      "Italy crossing 20 mid-hour didn't spread to the Balkans until the following hour.",
+      "Brazil at 100: its strongest link (France, 0.93) gained 0.141 in an hour, its weakest (Southern Cone, 0.36) 0.057.",
+      "Everyone near 100 for 10 hours: nobody exceeded 100. Spread 0 or a higher threshold (50) stopped spread as expected.",
+      "60-day game from Brazil: influence reached 32 countries, only through links, nobody above 100.",
+      "Start in China, 400 hours at 1×, 2× and 4× with 60 fps and 0.9-second frames: identical world in all 6 runs.",
+      "Updated four earlier tests that assumed only the starting country's influence changes (including the permanent influence-limit test, which now checks that countries already at 100 are never changed again). All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click a country to start, choose AI influence at the bottom-left of the map, and run at 4×.",
+      "Once your starting country passes 20 influence (about 3 days), its neighbours start turning purple, then theirs, along the links."
+    ]
+  },
+  {
+    n: 58, date: "8 Dec 2026", title: "Configurable minimum influence before cross-country spread",
+    changed: [
+      "No code changes: this threshold was already added in Step 57, which needed one to decide what \"sufficient influence\" means. It's Spread Threshold (under Spread) in config/player_config.tres, default 20, adjustable from 0 to 100.",
+      "A country below the threshold generates no influence in other countries, however long it waits; at or above it, it spreads every hour."
+    ],
+    files: [],
+    tests: [
+      "Thresholds 20, 50, 99 and 100: a country just below each spread to nobody; at the threshold it spread to all 4 of Brazil's linked countries.",
+      "Threshold 0: any influence at all spreads.",
+      "The setting is read every hour, so changing it takes effect immediately."
+    ],
+    verify: [
+      "Open config/player_config.tres and find Spread Threshold under Spread.",
+      "Set it to 60 and run: your starting country has to reach 60 before any neighbour turns purple on the AI influence overlay."
+    ],
+    note: "The screen looks the same as Step 57."
+  },
+  {
+    n: 59, date: "8 Dec 2026", title: "Data generation grows with global AI influence",
+    changed: [
+      "Added global AI influence: every country's AI influence averaged, weighted by population weight, the same way global stability is worked out (0–100; 100 means the whole world is fully influenced). WorldState.get_global_ai_influence() returns it.",
+      "Each simulated hour now adds extra Data on top of the base 1: 0.05 × global AI influence. So 10% global influence adds 0.5 Data per hour, 50% adds 2.5, and 100% adds 5 (6 per hour in total).",
+      "The extra Data is worked out from the values at the start of the hour and recorded in the resource history as its own entry, \"Influence income\", separate from the base \"Hourly income\". With no influence anywhere, nothing extra is added or logged.",
+      "In a game started in Brazil (default settings): about 1.05 Data per hour at day 15, 1.25 at day 30, 1.68 at day 45 and 2.05 at day 60, for 2,070 Data after 60 days instead of 1,540.",
+      "The amount is Data Per Influence Point (under Income) in config/player_config.tres; 0 turns it off. Which attributes are averaged is in config/global_stats_config.tres."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"], ["scripts/simulation/global_stats.gd", "edited"], ["scripts/simulation/global_stats_config.gd", "edited"], ["config/global_stats_config.tres", "edited"], ["scripts/simulation/world_state.gd", "edited"]
+    ],
+    tests: [
+      "All changed scripts checked for errors: none.",
+      "Global AI influence matched a hand-worked population-weighted average; a heavily weighted country (Turkey at 50 → 1.51%) counts far more than a light one (Russia at 50 → 0.10%); everyone at 100 gives 100% and +5 Data per hour.",
+      "One hour at 1.51% global influence: +1 Hourly income and +0.0753 Influence income, logged as two entries. With no influence: exactly +1 per hour and only Hourly income entries.",
+      "A 60-day game from Brazil: Data matched 1 + 0.05 × global influence every single hour (1,440 hours).",
+      "Setting 0 turned the bonus off; setting 0.2 gave four times the default.",
+      "Start in China, 300 hours at 1× and 4× with 60 fps and 0.8-second frames: identical Data in every run.",
+      "Updated the Step 52 test, which expected exactly 1 Data per hour after starting. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Start in any country and run at 4×: Data climbs by 1 per hour at first, then faster as influence spreads.",
+      "The Output panel shows a second line each hour once influence exists, e.g. \"Data +0.08 (… ) Influence income\"."
+    ],
+    note: "The screen looks the same as Step 57: Data simply rises faster as influence spreads."
+  },
+  {
+    n: 60, date: "8 Dec 2026", title: "Global AI influence shown in the resource bar",
+    changed: [
+      "The resource bar now ends with \"Global AI influence\" and its percentage, after a thin divider separating it from the five resources.",
+      "It's the same number that drives the Data bonus (Step 59): every country's AI influence averaged by population weight. It's shown with one decimal place, rounded down (so it never shows more than there is), in magenta to match the map's AI influence overlay.",
+      "It starts at 0.0% and updates every frame, so it follows growth and spread live, and returns to 0.0% for a new game. Hovering it explains what it measures.",
+      "Display only: it reads WorldState and never changes anything. The label and tooltip text are settings on the Resources node; the colour is ResourceValueInfluence in the theme."
+    ],
+    files: [
+      ["scripts/ui/resource_bar_display.gd", "edited"], ["themes/extinction_theme.tres", "edited"]
+    ],
+    tests: [
+      "Changed script checked for errors: none.",
+      "Shows \"Global AI influence 0.0%\" at the start, in magenta, after the five resources and a divider, with a tooltip.",
+      "Starting in Turkey (global 0.15%) showed 0.1%; running the real game loop at 4× for 4 seconds, the bar matched the world on every frame checked.",
+      "Everyone at 100 showed 100.0%; formatting 0, 0.06, 12.349, 99.99, 100 → 0.0%, 0.0%, 12.3%, 99.9%, 100.0%; a new game went back to 0.0%.",
+      "At 1280×720, 1920×1080 and 2400×900 it fits inside the bar, clear of the DEBUG Resources button.",
+      "Day 45 of a Brazil game showed 13.6%. The display never changed the world.",
+      "The Step 44 resource bar test now looks at the five resource items only. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The resource bar ends with Global AI influence 0.0%.",
+      "Start in any country and run at 4×: the percentage climbs, slowly at first and faster as influence spreads."
+    ]
+  },
+  {
+    n: 61, date: "8 Dec 2026", title: "A pulse on the map when AI influence first appears in a country",
+    changed: [
+      "The first time a country gets any AI influence in a game (your starting country, or a country reached by spread), the map plays a short pulse on it: a magenta flash over the country, a glowing magenta outline, and a ring expanding outward from it, all fading away over 1.6 seconds.",
+      "It plays once per country per game: more influence in the same country doesn't pulse again, nor does a country that lost all its influence and regained it. A new game starts fresh.",
+      "Several countries can pulse at once (e.g. when spread reaches several neighbours in the same hour). It works with any colour overlay, zoom and pan.",
+      "It's only an animation, timed in real seconds; it never affects the simulation. The map stops animating when no pulse is playing.",
+      "Settings on the WorldMap node under Influence Pulse: on/off, duration, colour, and how far the ring grows. Shots: step61-pulse.png shows the pulse on Brazil at about 0.05, 0.45, 0.85 and 1.25 seconds."
+    ],
+    files: [
+      ["scripts/ui/world_map_view.gd", "edited"]
+    ],
+    tests: [
+      "Changed script checked for errors: none.",
+      "Choosing Brazil started a pulse on Brazil only. Around Brazil, 581 magenta pixels at 0.05 s, 317 at 0.45 s, 18 at 0.85 s, 1 at 1.25 s, and none at 1.9 s; the pulse list was then empty and the map stopped animating.",
+      "Brazil gaining more influence didn't pulse again. Brazil's first spread pulsed exactly the 4 neighbours that had just got influence (Andes, France, Northern South America, Southern Cone), and their later gains didn't pulse.",
+      "A country that dropped to 0 and regained influence didn't pulse. A new game cleared pulses and Brazil pulsed again. With pulses switched off, nothing pulsed.",
+      "Display only: 200 hours from a China start gave the same world with and without the map.",
+      "Four earlier pixel-sampling tests now switch the pulse off (it tinted the pixels they check). All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click a country to start: it flashes magenta with a ring expanding out from it.",
+      "Run at 4×: once influence starts spreading (around day 3), each newly reached country pulses as it's reached."
+    ],
+    note: "The screen looks the same as Step 60 between pulses; see shots/step61-pulse.png for the animation."
+  },
+  {
+    n: 62, date: "8 Dec 2026", title: "Intelligence notifications at 25, 50, 75 and 100% influence",
+    changed: [
+      "The terminal panel below the map now shows intelligence notifications, one line each, newest at the bottom: e.g. \"[Day 5, Hour 06]  INTEL  Brazil has reached 25% AI influence.\" It scrolls to the newest line automatically (scroll up to read older ones).",
+      "A notification is made the first time a country's AI influence reaches 25, 50, 75 or 100% in a game. Each milestone is reported once per country per game; if one change crosses several (e.g. 0 → 80), each is reported, lowest first. Dropping below and climbing back doesn't repeat them.",
+      "Notifications come from a new simulation global, Intel, which keeps the feed (newest 500) stamped with the simulation day and hour, and announces each new one. They're created inside the hourly tick, so they're identical at every speed. A new game starts an empty feed. Each one is also printed to the Output panel.",
+      "A 90-day game from Brazil produced 128 notifications (42 at 25%, 33 at 50%, 29 at 75%, 24 at 100%).",
+      "The milestones, the message wording, how many are kept and printing are in config/intel_config.tres; the timestamp and INTEL tag colours are settings on the terminal's Feed node."
+    ],
+    files: [
+      ["scripts/simulation/intel.gd", "new"], ["scripts/simulation/intel_config.gd", "new"], ["config/intel_config.tres", "new"], ["scripts/ui/terminal_feed.gd", "new"], ["project.godot", "edited (Intel global)"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "All new scripts checked for errors: none.",
+      "Brazil crossed 25 at hour 102: exactly one notification stamped Day 5, Hour 06, and the terminal's last line read \"[Day 5, Hour 06]  INTEL  Brazil has reached 25% AI influence.\" More hours above 25 didn't repeat it.",
+      "Madagascar 0 → 80 in one change reported 25, 50 and 75 in order; then to 100 reported only 100%; dropping and climbing back reported nothing new. Other attributes never notify.",
+      "The terminal shows one line per notification; a new game empties both the feed and the terminal.",
+      "90-day game: notifications in time order, and each country's milestones in rising order.",
+      "Start in China, 600 hours at 1× and 4× with 60 fps and 0.75-second frames: identical notifications.",
+      "The Checkpoint 3 test now expects the new Intel global. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "Godot asks to reload because project settings changed: use Project → Reload Current Project, then press Play (F5).",
+      "Start in any country and run at 4×: after about 4–5 days the terminal at the bottom shows \"INTEL  <country> has reached 25% AI influence.\", then more as influence spreads.",
+      "Project → Project Settings → Globals now also lists Intel."
+    ]
+  },
+  {
+    n: "62a", date: "8 Dec 2026", title: "Growth model with diminishing returns: G = R × B × (1 − I/100)",
+    changed: [
+      "Applied your growth model to both local growth (the starting country) and cross-country spread. G = influence gained per hour; R = the base rate; B = the combined modifier (growth modifier × Security factor, and for spread also link strength and the source's influence); I = the receiving country's current influence.",
+      "So gains slow as a country approaches complete control: a country at 50 gains half as much as one at 0, at 90 a tenth as much.",
+      "Because that alone would only creep towards 100, 99.95% or higher now counts as exactly 100%. This is applied centrally whenever AI influence is raised (growth, spread, or any other change), so the 100% milestone is reachable and is reported once.",
+      "Milestone notifications still trigger once per threshold crossed, per country, per game.",
+      "Settings in config/player_config.tres (Starting Country group): Starting Influence Per Hour (the base rate R), Diminishing Returns (on/off) and Full Influence Snap (99.95), all adjustable for balancing.",
+      "Effect with defaults: a starting country with Security 20 now reaches 100 around day 70 (it was day 17); a China start reaches 23.7% global influence after 1,500 hours."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/influence_spread.gd", "edited"], ["scripts/simulation/world_state.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"], ["tests/ai_influence_limit_test.gd", "edited"]
+    ],
+    tests: [
+      "All changed scripts checked for errors: none.",
+      "Growth matches 0.25 × B × (1 − I/100) exactly at I = 0, 5, 50, 90, 99 and 100; Brazil's first hour matched to the last decimal; over 200 hours every hour's gain was smaller than the one before (0.186 → 0.126).",
+      "Spread into Italy at 50 was exactly half of the same spread into Italy at 0.",
+      "99.94 stays 99.94; 99.94 + 0.01 and a single change to 99.97 both become exactly 100.",
+      "A Horn of Africa start reached exactly 100 after 1,674 hours with milestones 25, 50, 75 and 100 each reported once; 500 more hours repeated none; no milestone anywhere was reported twice.",
+      "Diminishing Returns off restores the earlier rate; a snap level of 99.0 and a base rate of 0.5 took effect as configured.",
+      "China start, 1,500 hours at 1×, 2× and 4× with 60 fps and 0.85-second frames: identical world, Data and notifications in all 6 runs.",
+      "Updated earlier tests that check the pre-model formulas (they now switch diminishing returns off) and the permanent influence-limit test (runs until 100 instead of a fixed 50 hours). All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Start a game and select your starting country: its AI influence climbs quickly at first and noticeably slower as it gets higher, then lands on exactly 100.0.",
+      "To compare, untick Diminishing Returns in config/player_config.tres and run again."
+    ],
+    note: "The screen looks the same as Step 62: only the growth numbers changed."
+  },
+  {
+    n: "C6", date: "8 Dec 2026", title: "Skeleton of a global strategy game: start, earn, and watch influence spread",
+    changed: [
+      "No code changes: this checkpoint plays Phase 6 as a whole, the way a player would.",
+      "Played hands-off from a South Asia start (clicked once, then never touched another country): day 10: 4 countries influenced, 1.1% global, Data 347; day 30: 11, 3.9%, 883; day 60: 27, 14.5%, 1,899; day 90: 39, 35.1%, 3,491; day 120: 56, 57.4%, 5,877; day 180: all 59, 89.6%, 12,788 Data, 188 intel reports.",
+      "Not there yet (no step has asked for these): nothing to spend Data on; Compute, Energy, AI Integrity and Exposure never change; no opposition (Alert level stays 0, and influence doesn't affect stability, so global stability stays 56.8); no win or loss; the AI Lab, Systems and Intel screens are still empty.",
+      "Worth knowing: the resource history keeps the newest 1,000 entries; with two Data entries per hour (base + influence income) that covers about the last 21 days. It's adjustable (History Limit in config/player_config.tres)."
+    ],
+    files: [],
+    tests: [
+      "New game exactly as a player sees it: paused at Day 1, Hour 00, the start prompt up, no influence anywhere.",
+      "A real mouse click on South Asia started the game there: 5 influence, clock running, prompt gone.",
+      "8 real seconds at 4× in the real game loop: 32 hours passed, Data grew, and the resource bar showed it.",
+      "180 days hands-off: influence reached all 59 countries on its own; only the starting country was ever chosen.",
+      "The kept history window adds up exactly to the current Data; the resource bar, global influence and intel feed all matched the simulation; every country stayed within 0–100.",
+      "Replaying the same 180 days at 1× from the same start gave an identical world and Data."
+    ],
+    verify: [
+      "Press Play (F5), click a country, choose the AI influence overlay and run at 4×.",
+      "Without doing anything else, watch Data and Global AI influence climb in the resource bar, countries turn purple (each pulsing when first reached), and INTEL reports appear in the terminal."
+    ]
   }
 ];
 const SETTINGS = [
@@ -1658,7 +2031,7 @@ const SETTINGS = [
   ["Navigation", "World, AI Lab, Systems, Intel; 48 px row", "scenes/main.tscn → NavBar (Theme)"],
   ["Views", "One per button, empty; starts on World", "DisplayArea → Default View; each button → Metadata → view"],
   ["Theme", "Dark panels, green #4ade80, amber #f5a524, red #ef4444", "themes/extinction_theme.tres"],
-  ["Simulation clock", "Starts Day 1, Hour 00; 24-hour days; 1 real second per hour", "config/sim_clock_config.tres"],
+  ["Simulation clock", "Starts paused at Day 1, Hour 00; 24-hour days; 1 real second per hour", "config/sim_clock_config.tres"],
   ["Header clock", "Right end of header, 15 px mono, #c9ced8", "Header → ClockLabel; theme HeaderClock"],
   ["Pause button", "Header, left of clock; ⏸ / ▶ symbols, 34 × 26 px", "Header → PauseButton; theme HeaderButton"],
   ["Speed buttons", "1×, 2×, 4×; starts at 1×", "config/sim_clock_config.tres → Speed Options, Start Speed"],
@@ -1678,11 +2051,19 @@ const SETTINGS = [
   ["Global stability", "Social stability weighted by population weight; starts at 56.80; shown in the header", "config/global_stats_config.tres; Header → GlobalStability"],
   ["Map overlays", "Stability (start), Security, AI influence, Alert level; buttons bottom-left of the map", "config/map_coloring_config.tres → Overlays, Default Overlay"],
   ["PlayerState", "Data 100, Compute 100, Energy 100, AI Integrity 100%, Exposure 0%; one for the whole game", "config/player_config.tres; Global Player"],
+  ["Start prompt", "SELECT A STARTING COUNTRY, top centre of the World map; hides once a country is chosen", "WorldView → StartPrompt; theme PromptPanel/Title/Text"],
+  ["Intel notifications", "Terminal panel; a line when a country first reaches 25/50/75/100% influence", "config/intel_config.tres; TerminalPanel → Feed"],
+  ["Influence pulse", "Magenta flash, outline and expanding ring when a country first gets influence; 1.6 s", "WorldMap → Influence Pulse (Enabled, Duration, Color, Ring Growth)"],
+  ["Growth model", "G = R × B × (1 − I/100) on growth and spread; 99.95% counts as 100%", "config/player_config.tres → Starting Country (Per Hour, Diminishing Returns, Full Influence Snap)"],
+  ["Influence spread", "Countries at 20+ influence spread 0.25/h × link strength × source share × target security factor", "config/player_config.tres → Spread (Spread Threshold, Spread Per Hour)"],
+  ["Connectivity graph", "112 links between the 59 countries; fictional weights 0.1–1.0 from the world seed", "data/world/connections.json; config/connectivity_config.tres"],
+  ["Influence limit", "AI influence always 0–100; permanent test", "scripts/simulation/country_state.gd; tests/ai_influence_limit_test.gd"],
+  ["Starting country", "First country selected gets 5 AI influence; then grows 0.25/h × modifier, slowed by Security (resistance 0.75), up to 100", "config/player_config.tres → Starting Country (Starting Influence, Per Hour, Growth Modifier, Security Resistance)"],
   ["Resource history", "Every resource change with time and reason; newest 1,000 kept; printed to Output", "config/player_config.tres → History (History Limit, Print History)"],
   ["Resource debug panel", "DEBUG Resources button (resource bar, right); fields for all five; arrow step 1", "ResourceBar → DebugResourcesButton; DebugResourcePanel (Arrow Step, Soft Max)"],
   ["Resource limits", "No resource below 0; AI Integrity and Exposure at most 100%; permanent test", "scripts/simulation/player_state.gd; tests/player_resources_test.gd"],
-  ["Data income", "+1 Data per simulated hour", "config/player_config.tres → Income → Data Per Hour"],
-  ["Resource display", "Five resources in the resource bar; Exposure in red; tooltips", "ResourceBar → Resources; theme ResourceName/Value/ValueWarning"],
+  ["Data income", "+1 Data per simulated hour, plus 0.05 × global AI influence", "config/player_config.tres → Income (Data Per Hour, Data Per Influence Point)"],
+  ["Resource display", "Five resources in the resource bar; Exposure in red; then Global AI influence % in magenta; tooltips", "ResourceBar → Resources; theme ResourceName/Value/ValueWarning"],
   ["WorldState", "One CountryState per map country (59), list from regions.json", "Global WorldState; scripts/simulation/world_state.gd"],
   ["Info panel name", "Selected region's name, bold 22 px; empty text \"No country selected\"", "InfoPanel → SelectedName; theme InfoTitle, InfoEmpty"],
   ["Renderer", "Forward+", "Rendering → Renderer"],

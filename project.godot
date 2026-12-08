@@ -19,6 +19,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 SimClock="*res://scripts/simulation/sim_clock.gd"
 WorldState="*res://scripts/simulation/world_state.gd"
 Player="*res://scripts/simulation/player.gd"
+Intel="*res://scripts/simulation/intel.gd"
 
 [display]
 

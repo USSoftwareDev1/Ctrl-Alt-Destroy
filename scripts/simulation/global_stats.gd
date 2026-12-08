@@ -35,3 +35,11 @@ static func global_stability(states: Array, config: Resource = null) -> float:
 	if config == null:
 		config = load(CONFIG_PATH)
 	return weighted_average(states, config.stability_attribute, config.weight_attribute)
+
+
+## Global AI influence: countries' AI influence averaged, weighted by their
+## population weight (0–100; 100 means every country is fully influenced).
+static func global_ai_influence(states: Array, config: Resource = null) -> float:
+	if config == null:
+		config = load(CONFIG_PATH)
+	return weighted_average(states, config.influence_attribute, config.weight_attribute)

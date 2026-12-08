@@ -8,6 +8,11 @@ extends HBoxContainer
 ## have. Resources listed in warning_resources (Exposure) use the red warning
 ## style, and the rest use green. Hovering a resource explains it.
 ##
+## After the resources, separated by a thin divider, it shows the global AI
+## influence: every country's AI influence averaged by population weight
+## (WorldState.get_global_ai_influence()), as a percentage with one decimal,
+## rounded down, in magenta like the map's AI influence overlay.
+##
 ## The bar re-reads the values every frame, so any change, from any system
 ## and even while paused, shows on the next frame. Reading doesn't advance the
 ## simulation, so frame rate never affects gameplay.
@@ -24,11 +29,17 @@ extends HBoxContainer
 	&"ai_integrity": "AI Integrity: the operational health of the stolen intelligence.",
 	&"exposure": "Exposure: the visibility of your fictional activity.",
 }
+## Label shown for the global AI influence.
+@export var influence_label: String = "Global AI influence"
+## Tooltip for the global AI influence.
+@export var influence_description: String = "Global AI influence: every country's AI influence averaged by population weight."
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 
 var _player: Node
+var _world: Node
 var _values := {}   # resource -> value Label
+var _influence_value: Label
 
 
 func _ready() -> void:
@@ -56,6 +67,32 @@ func _ready() -> void:
 		item.add_child(value)
 		add_child(item)
 		_values[r] = value
+	_world = get_node_or_null(^"/root/WorldState")
+	if _world:
+		var divider := VSeparator.new()
+		divider.name = "Divider"
+		divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(divider)
+		var item := HBoxContainer.new()
+		item.name = "global_influence"
+		item.add_theme_constant_override(&"separation", name_value_gap)
+		item.tooltip_text = influence_description
+		item.mouse_filter = Control.MOUSE_FILTER_STOP
+		var label := Label.new()
+		label.text = influence_label
+		label.theme_type_variation = &"ResourceName"
+		label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		_influence_value = Label.new()
+		_influence_value.name = "Value"
+		_influence_value.theme_type_variation = &"ResourceValueInfluence"
+		_influence_value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_influence_value.mouse_filter = Control.MOUSE_FILTER_PASS
+		item.add_child(label)
+		item.add_child(_influence_value)
+		add_child(item)
+	else:
+		push_warning("ResourceBarDisplay: WorldState autoload not found; no global influence shown")
 	_refresh()
 
 
@@ -69,7 +106,17 @@ static func format_value(resource: StringName, value: float) -> String:
 	return shown + "%" if PLAYER_STATE.is_percent(resource) else shown
 
 
+## Text shown for the global AI influence, e.g. "12.3%" (rounded down to one
+## decimal, so it never shows more than there is).
+static func format_influence(value: float) -> String:
+	return "%.1f%%" % (floorf(clampf(value, 0.0, 100.0) * 10.0 + 1e-9) / 10.0)
+
+
 func _refresh() -> void:
+	if _influence_value and _world.get_country_count() > 0:
+		var ti := format_influence(_world.get_global_ai_influence())
+		if _influence_value.text != ti:
+			_influence_value.text = ti
 	var s = _player.get_state()
 	if s == null:   # Player hasn't created its state yet (only during start-up)
 		return

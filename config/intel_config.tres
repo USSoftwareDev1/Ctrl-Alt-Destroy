@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/intel_config.gd" id="1_intel"]
+
+[resource]
+script = ExtResource("1_intel")
+influence_milestones = PackedFloat32Array(25, 50, 75, 100)
+influence_message = "%s has reached %d%% AI influence."
+max_notifications = 500
+print_notifications = true

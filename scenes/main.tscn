@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=21 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://scripts/ui/resource_bar_display.gd" id="16_resbar"]
 [ext_resource type="Script" path="res://scripts/ui/debug_resource_panel.gd" id="17_dbgres"]
 [ext_resource type="Script" path="res://scripts/ui/debug_panel_button.gd" id="18_dbgpbtn"]
+[ext_resource type="Script" path="res://scripts/ui/start_prompt.gd" id="19_startprompt"]
+[ext_resource type="Script" path="res://scripts/ui/terminal_feed.gd" id="20_termfeed"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -207,6 +209,21 @@ grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"TerminalPanel"
 
+[node name="Feed" type="RichTextLabel" parent="TerminalPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+bbcode_enabled = true
+scroll_following = true
+script = ExtResource("20_termfeed")
+
 [node name="NavBar" type="HBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 12
@@ -267,6 +284,20 @@ offset_bottom = -12.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("8_worldmap")
+
+[node name="StartPrompt" type="PanelContainer" parent="DisplayArea/WorldView" node_paths=PackedStringArray("map")]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -260.0
+offset_top = 64.0
+offset_right = 260.0
+offset_bottom = 64.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("19_startprompt")
+map = NodePath("../WorldMap")
 
 [node name="AILabView" type="Control" parent="DisplayArea"]
 layout_mode = 1

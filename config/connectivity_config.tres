@@ -1,0 +1,11 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/connectivity_config.gd" id="1_conn"]
+
+[resource]
+script = ExtResource("1_conn")
+links_path = "res://data/world/connections.json"
+weight_min = 0.1
+weight_max = 1.0
+seed_salt = "connectivity"
+print_summary = true

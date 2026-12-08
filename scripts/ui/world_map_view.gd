@@ -66,6 +66,15 @@ signal overlay_changed(index: int)
 @export_group("Colouring")
 ## Colouring settings (attribute and colour scale).
 @export var coloring: Resource = preload("res://config/map_coloring_config.tres")
+@export_group("Influence pulse")
+## Play a pulse on a country the first time AI influence appears there.
+@export var pulse_enabled: bool = true
+## How long one pulse lasts, in real seconds (it's only an animation).
+@export_range(0.1, 10.0, 0.1) var pulse_duration: float = 1.6
+## Colour of the pulse (magenta, like the AI influence overlay).
+@export var pulse_color: Color = Color(0.85, 0.45, 0.95, 1.0)
+## How far the expanding ring grows beyond the country's size, in pixels.
+@export_range(0.0, 400.0, 1.0) var pulse_ring_growth: float = 60.0
 
 ## Id of the selected region, or "".
 var selected_region_id: String = ""
@@ -92,6 +101,9 @@ var _world: Node                # WorldState autoload (read only)
 var _colors := {}               # region id -> current fill colour
 ## Number of times the base map has been redrawn (for diagnostics/tests).
 var redraw_count := 0
+var _pulse_layer: Control       # first-influence pulses, inside _content
+var _pulses := {}               # region id -> pulse start time (msec)
+var _influenced := {}           # region ids that have had AI influence this game
 
 
 func _ready() -> void:
@@ -109,12 +121,18 @@ func _ready() -> void:
 	_overlay = _make_layer("SelectionOverlay", _content)
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.draw.connect(_draw_overlay)
+	_pulse_layer = _make_layer("PulseLayer", _content)
+	_pulse_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pulse_layer.draw.connect(_draw_pulses)
 	resized.connect(_on_resized)
 	mouse_exited.connect(func(): _set_hovered(""))
 	_world = get_node_or_null(^"/root/WorldState")
 	if _world:
 		_world.country_changed.connect(func(_id, _a, _v): _update_colors())
+		_world.country_changed.connect(_on_country_changed)
 		_world.world_reset.connect(_update_colors)
+		_world.world_reset.connect(_remember_influenced)
+		_remember_influenced()
 	var clock := get_node_or_null(^"/root/SimClock")
 	if clock:
 		clock.sim_tick.connect(func(_d, _h, _t): _update_colors())
@@ -466,6 +484,88 @@ func _draw_overlay() -> void:
 	if selected_region_id != "":
 		_highlight(selected_region_id, get_theme_color(&"selected", &"WorldMap"), get_theme_color(&"selected_border", &"WorldMap"),
 			float(get_theme_constant(&"selected_border_width", &"WorldMap")))
+
+
+## Ids of the countries currently pulsing.
+func get_active_pulses() -> PackedStringArray:
+	return PackedStringArray(_pulses.keys())
+
+
+## Starts a pulse on a map country (restarts it if already pulsing).
+func pulse_region(id: String) -> void:
+	if not pulse_enabled or _data == null or not _data.has_region(id):
+		return
+	_pulses[id] = Time.get_ticks_msec()
+	set_process(true)
+	_pulse_layer.queue_redraw()
+
+
+# Remembers which countries already have influence (on start-up and for a new
+# world), so only influence appearing for the first time pulses.
+func _remember_influenced() -> void:
+	_influenced.clear()
+	_pulses.clear()
+	if _world:
+		for id in _world.get_country_ids():
+			if _world.get_country(id).ai_influence > 0.0:
+				_influenced[id] = true
+	if _pulse_layer:
+		_pulse_layer.queue_redraw()
+
+
+func _on_country_changed(id: String, attribute: StringName, value: float) -> void:
+	if attribute != &"ai_influence" or value <= 0.0 or _influenced.has(id):
+		return
+	_influenced[id] = true
+	pulse_region(id)
+
+
+func _process(_delta: float) -> void:
+	# Animation only: ages the pulses in real time. Nothing here affects the simulation.
+	if _pulses.is_empty():
+		set_process(false)
+		return
+	var now := Time.get_ticks_msec()
+	for id in _pulses.keys():
+		if (now - _pulses[id]) / 1000.0 >= pulse_duration:
+			_pulses.erase(id)
+	_pulse_layer.queue_redraw()
+
+
+func _draw_pulses() -> void:
+	var now := Time.get_ticks_msec()
+	for id in _pulses:
+		var t := clampf((now - _pulses[id]) / 1000.0 / pulse_duration, 0.0, 1.0)
+		var fade := 1.0 - t
+		var flash := pulse_color
+		flash.a = 0.45 * fade * fade
+		for ring in _fills.get(id, []):
+			_fill(_pulse_layer, ring, flash)
+		var line := pulse_color
+		line.a = fade
+		for ring in _outlines.get(id, []):
+			_outline(_pulse_layer, ring, line, lerpf(2.0, 6.0, t))
+		# Expanding ring around the country.
+		var box := _region_box(id)
+		if box.size != Vector2.ZERO:
+			var radius := box.size.length() * 0.5 + pulse_ring_growth * t
+			var ring_col := pulse_color
+			ring_col.a = 0.8 * fade
+			_pulse_layer.draw_arc(box.get_center(), radius, 0.0, TAU, 64, ring_col, 2.0, true)
+
+
+# Bounding box of a region's largest outline, in content coordinates.
+func _region_box(id: String) -> Rect2:
+	var best := PackedVector2Array()
+	for ring in _outlines.get(id, []):
+		if ring.size() > best.size():
+			best = ring
+	if best.is_empty():
+		return Rect2()
+	var box := Rect2(best[0], Vector2.ZERO)
+	for p in best:
+		box = box.expand(p)
+	return box
 
 
 func _highlight(id: String, fill: Color, line: Color, width: float) -> void:

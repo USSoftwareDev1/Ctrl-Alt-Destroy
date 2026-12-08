@@ -10,6 +10,8 @@ extends Node
 ## (1 by default, set in config/player_config.tres). It is driven only by the
 ## simulation tick, never by frames or real time, so pausing stops it and
 ## 1×, 2× and 4× give exactly the same Data for the same number of hours.
+## On top of that, each hour adds data_per_influence_point × global AI
+## influence ("Influence income"), so Data grows faster as influence spreads.
 ##
 ## History: every change to a resource, whatever made it, is added to a
 ## ResourceHistory log with the simulation time (day, hour, total hours) and
@@ -17,16 +19,37 @@ extends Node
 ## keeps the newest history_limit entries (config/player_config.tres) and can
 ## also print each change to the Output panel. reset() starts a new, empty log.
 ##
+## Starting country: a new game waits (paused) for the player to choose one.
+## choose_starting_country() gives that country starting_influence AI
+## influence (5 by default, config/player_config.tres) through WorldState and
+## resumes the simulation. It works once per game; reset() allows a new choice.
+## From then on, every simulated hour adds AI influence to the starting
+## country, up to 100. The amount is the base rate (0.25) times the growth
+## modifier, slowed by the country's Security (see influence_growth_per_hour).
+##
+## Spread: every simulated hour, each country with at least spread_threshold
+## AI influence (20 by default) generates influence in the countries it is
+## linked to in WorldState's connectivity graph (see influence_spread.gd).
+##
 ## Pure simulation code, no interface.
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 const RESOURCE_HISTORY := preload("res://scripts/simulation/resource_history.gd")
+const INFLUENCE_SPREAD := preload("res://scripts/simulation/influence_spread.gd")
 
 ## Reason recorded for the hourly Data income.
 const INCOME_REASON := "Hourly income"
+## Reason recorded for the extra Data earned from global AI influence.
+const INFLUENCE_INCOME_REASON := "Influence income"
 
 ## Emitted after reset() replaces the state with fresh starting values.
 signal player_reset()
+## Emitted once the player has chosen a starting country and the simulation
+## has begun.
+signal starting_country_chosen(country_id: String)
+
+## Id of the country the player started in ("" until one is chosen).
+var starting_country_id: String = ""
 
 var _state: RefCounted
 var _history: RefCounted
@@ -45,9 +68,73 @@ func _ready() -> void:
 	print("Player: created PlayerState %s" % str(_state.to_dict()))
 
 
-## One simulated hour has passed: collect the hourly income.
+## One simulated hour has passed: collect the hourly income and grow AI
+## influence in the starting country.
 func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	_state.change_value(&"data", _config.data_per_hour, INCOME_REASON)
+	var bonus := influence_data_bonus()
+	if bonus > 0.0:
+		_state.change_value(&"data", bonus, INFLUENCE_INCOME_REASON)
+	_grow_starting_influence()
+	_spread_influence()
+
+
+## Countries with enough influence generate influence in the countries they
+## are linked to (see influence_spread.gd). Amounts are worked out from this
+## hour's values first, then applied in world order through WorldState.
+func _spread_influence() -> void:
+	var world := get_node_or_null(^"/root/WorldState")
+	if world == null:
+		return
+	var gains: Dictionary = INFLUENCE_SPREAD.compute(world, world.get_connectivity(), _config)
+	for id in world.get_country_ids():
+		if gains.has(id):
+			world.change_attribute(id, &"ai_influence", gains[id])
+
+
+## Extra Data this hour from the player's global AI influence:
+## data_per_influence_point × global AI influence (population-weighted
+## average of every country's influence, 0–100). Worked out from the values at
+## the start of the hour, before this hour's growth and spread.
+func influence_data_bonus() -> float:
+	var world := get_node_or_null(^"/root/WorldState")
+	if world == null:
+		return 0.0
+	return maxf(0.0, _config.data_per_influence_point * world.get_global_ai_influence())
+
+
+## Adds this hour's AI influence growth to the starting country (through
+## WorldState, so it is announced and capped at 100). Does nothing until a
+## starting country has been chosen, or once it reaches 100.
+func _grow_starting_influence() -> void:
+	if not has_starting_country():
+		return
+	var world := get_node_or_null(^"/root/WorldState")
+	if world == null or not world.has_country(starting_country_id):
+		return
+	var country = world.get_country(starting_country_id)
+	# Already at the limit: nothing to add (CountryState also clamps every
+	# change at MAX_VALUE, so influence can never exceed 100).
+	if country.ai_influence >= country.MAX_VALUE:
+		return
+	var amount: float = INFLUENCE_SPREAD.snap_gain(country.ai_influence, influence_growth_per_hour(country.security, _config, country.ai_influence), _config)
+	if amount > 0.0:
+		world.change_attribute(starting_country_id, &"ai_influence", amount)
+
+
+## AI influence the starting country gains per simulated hour, following the
+## growth model G = R × B × (1 − I/100):
+##   R = base rate (starting_influence_per_hour)
+##   B = growth modifier × (1 − security_resistance × Security / 100)
+##   (1 − I/100) = diminishing returns on the country's current influence I
+##                 (only when diminishing_returns is on)
+## Never negative.
+static func influence_growth_per_hour(security: float, config: Resource, current_influence: float = 0.0) -> float:
+	var s := clampf(security, 0.0, 100.0) / 100.0
+	var security_factor := clampf(1.0 - clampf(config.security_resistance, 0.0, 1.0) * s, 0.0, 1.0)
+	return maxf(0.0, config.starting_influence_per_hour * maxf(0.0, config.influence_growth_modifier) * security_factor * INFLUENCE_SPREAD.diminishing_factor(current_influence, config))
+
+
 
 
 ## The player's single PlayerState. Always the same object until reset().
@@ -63,10 +150,36 @@ func get_history() -> RefCounted:
 ## Replaces the state with a fresh one at its initial values (see
 ## config/player_config.tres) and starts a new, empty history.
 func reset() -> void:
+	starting_country_id = ""
 	_history = RESOURCE_HISTORY.new(_config.history_limit if _config else 0)
 	_state = PLAYER_STATE.new()
 	_state.on_change = _record
 	player_reset.emit()
+
+
+## True once a starting country has been chosen this game.
+func has_starting_country() -> bool:
+	return starting_country_id != ""
+
+
+## Makes `country_id` the starting country: gives it starting_influence AI
+## influence and resumes the simulation clock. Returns false (and changes
+## nothing) if a starting country was already chosen this game or the id
+## isn't a map country.
+func choose_starting_country(country_id: String) -> bool:
+	if has_starting_country():
+		return false
+	var world := get_node_or_null(^"/root/WorldState")
+	if world == null or not world.has_country(country_id):
+		return false
+	starting_country_id = country_id
+	var before: float = world.get_country(country_id).ai_influence
+	var after: float = world.change_attribute(country_id, &"ai_influence", _config.starting_influence)
+	print("Player: starting country %s (AI influence %s → %s); simulation started" % [country_id, str(before), str(after)])
+	if _clock:
+		_clock.set_paused(false)
+	starting_country_chosen.emit(country_id)
+	return true
 
 
 func _record(resource: StringName, old_value: float, new_value: float, reason: String) -> void:

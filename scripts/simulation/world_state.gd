@@ -16,10 +16,16 @@ extends Node
 ## Each state is filled with fictional starting attributes by CountryGenerator,
 ## from the seed and ranges in config/country_generation_config.tres. The same
 ## seed always gives the same starting world.
+##
+## The world also has an abstract connectivity graph between countries
+## (ConnectivityGraph): which countries are linked comes from
+## data/world/connections.json, and each link's strength is a fictional weight
+## drawn from the same world seed (config/connectivity_config.tres).
 
 const COUNTRY_STATE := preload("res://scripts/simulation/country_state.gd")
 const GENERATOR := preload("res://scripts/simulation/country_generator.gd")
 const GLOBAL_STATS := preload("res://scripts/simulation/global_stats.gd")
+const CONNECTIVITY_GRAPH := preload("res://scripts/simulation/connectivity_graph.gd")
 
 ## Where the list of map countries comes from.
 const REGIONS_PATH := "res://data/world/regions.json"
@@ -41,12 +47,15 @@ var world_seed: int = 0
 
 
 var _last_global_stability := -1.0
+var _graph: RefCounted
 
 
 func _ready() -> void:
 	reset()
 	print("WorldState: created %d country states (seed %d, checksum %d)" % [_ids.size(), world_seed, checksum()])
 	print("WorldState: global stability %.2f" % get_global_stability())
+	if CONNECTIVITY_GRAPH.load_config().print_summary:
+		print("WorldState: connectivity graph with %d links between %d countries (connected: %s, checksum %d)" % [_graph.get_link_count(), _ids.size(), str(_graph.is_fully_connected()), _graph.checksum()])
 
 
 ## Global stability: every country's stability averaged, weighted by its
@@ -54,6 +63,13 @@ func _ready() -> void:
 ## Calculated fresh from the current values each time, so it is always up to date.
 func get_global_stability() -> float:
 	return GLOBAL_STATS.global_stability(get_all())
+
+
+## Global AI influence (0–100): every country's AI influence averaged,
+## weighted by its population weight (see GlobalStats). Calculated fresh from
+## the current values each time.
+func get_global_ai_influence() -> float:
+	return GLOBAL_STATS.global_ai_influence(get_all())
 
 
 func _announce_global_stability() -> void:
@@ -77,8 +93,15 @@ func reset(seed_override: Variant = null) -> void:
 		var s = COUNTRY_STATE.new(id)
 		GENERATOR.generate(s, config)
 		_states[id] = s
+	_graph = CONNECTIVITY_GRAPH.build(_ids, world_seed)
 	world_reset.emit()
 	_announce_global_stability()
+
+
+## The abstract connectivity graph between countries (a ConnectivityGraph).
+## Rebuilt by reset(), with weights from the world seed.
+func get_connectivity() -> RefCounted:
+	return _graph
 
 
 ## Changes one attribute of one country by `amount` (clamped to 0–100) and
@@ -91,9 +114,19 @@ func change_attribute(country_id: String, attribute: StringName, amount: float) 
 		push_error("WorldState: can't change %s.%s" % [country_id, attribute])
 		return -1.0
 	var v: float = s.change_value(attribute, amount)
+	# Full-influence rule: AI influence raised to full_influence_snap (99.95 by
+	# default, config/player_config.tres) or more counts as exactly 100.
+	if attribute == &"ai_influence" and amount > 0.0 and v < COUNTRY_STATE.MAX_VALUE and v >= _full_influence_snap():
+		s.set_value(attribute, COUNTRY_STATE.MAX_VALUE)
+		v = COUNTRY_STATE.MAX_VALUE
 	country_changed.emit(country_id, attribute, v)
 	_announce_global_stability()
 	return v
+
+
+static func _full_influence_snap() -> float:
+	var path := "res://config/player_config.tres"
+	return load(path).full_influence_snap if ResourceLoader.exists(path) else 99.95
 
 
 ## A single number summarising every country's attributes. Two worlds with the

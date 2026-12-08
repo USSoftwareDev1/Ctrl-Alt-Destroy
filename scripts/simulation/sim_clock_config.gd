@@ -16,3 +16,5 @@ extends Resource
 @export_range(0.1, 100.0, 0.1) var start_speed: float = 1.0
 ## Print each new simulation hour to Godot's Output panel (useful while nothing on screen shows the clock).
 @export var print_each_hour: bool = true
+## Start each new game paused (the player picks a starting country first).
+@export var start_paused: bool = true

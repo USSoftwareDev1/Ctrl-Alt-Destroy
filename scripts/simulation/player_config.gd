@@ -14,9 +14,46 @@ extends Resource
 ## Visibility of the player's activity at the start (percent, 0–100).
 @export_range(0.0, 100.0, 0.1) var start_exposure: float = 0.0
 
+@export_group("Starting country")
+## AI influence given to the country the player chooses to start in.
+@export_range(0.0, 100.0, 0.1) var starting_influence: float = 5.0
+## Base AI influence added to the starting country every simulated hour once
+## the game has begun (it stops at 100). The actual amount is
+##   base × growth modifier × (1 − security_resistance × security / 100)
+## so a more secure country grows more slowly.
+@export_range(0.0, 100.0, 0.01) var starting_influence_per_hour: float = 0.25
+## Multiplies the influence growth rate (1 = normal, 2 = twice as fast,
+## 0.5 = half as fast, 0 = no growth).
+@export_range(0.0, 10.0, 0.01, "or_greater") var influence_growth_modifier: float = 1.0
+## How strongly a country's Security slows influence growth (0–1). With the
+## default 0.75, growth at 100 Security is a quarter of growth at 0 Security;
+## 0 ignores Security, 1 stops growth completely at 100 Security.
+@export_range(0.0, 1.0, 0.01) var security_resistance: float = 0.75
+## Diminishing returns (growth model G = R × B × (1 − I/100)): growth and
+## spread into a country are multiplied by (1 − its current influence ÷ 100),
+## so gains slow down as a country approaches complete control.
+@export var diminishing_returns: bool = true
+## With diminishing returns, influence only creeps towards 100; once a gain
+## would take a country to this level or above, it is set to exactly 100.
+@export_range(90.0, 100.0, 0.01) var full_influence_snap: float = 99.95
+
+@export_group("Spread")
+## AI influence a country needs before it starts generating influence in the
+## countries it is linked to (connectivity graph).
+@export_range(0.0, 100.0, 0.1) var spread_threshold: float = 20.0
+## Base influence a fully influenced country (100) generates per simulated hour
+## in a linked country over a link of strength 1. The actual amount is
+##   spread_per_hour × link strength × (source influence ÷ 100)
+##   × (1 − security_resistance × target Security ÷ 100)
+@export_range(0.0, 100.0, 0.01) var spread_per_hour: float = 0.25
+
 @export_group("Income")
 ## Data points added every simulated hour.
 @export var data_per_hour: float = 1.0
+## Extra Data per simulated hour for each point of global AI influence
+## (the population-weighted average of every country's influence, 0–100).
+## With 0.05: 10% global influence adds 0.5 Data per hour, 100% adds 5.
+@export_range(0.0, 10.0, 0.001, "or_greater") var data_per_influence_point: float = 0.05
 
 @export_group("History")
 ## Most resource changes kept in the history log; older ones are dropped
