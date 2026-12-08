@@ -10,6 +10,10 @@ extends PanelContainer
 ## the value within its limits (never below 0; AI Integrity and Exposure at
 ## most 100%). Hidden until the "DEBUG Resources" button in the resource bar
 ## opens it.
+##
+## Extra debug items (e.g. a DebugSectorButton) can be added as children of
+## this panel in the scene: they are listed below the resource fields, under
+## the heading `extra_heading`.
 
 ## Step used by the arrows and mouse wheel.
 @export var arrow_step: float = 1.0
@@ -18,6 +22,8 @@ extends PanelContainer
 @export var soft_max: float = 10000.0
 ## Reason recorded in the resource history for changes made here.
 @export var history_reason: String = "Debug panel"
+## Heading shown above extra debug items placed under this panel in the scene.
+@export var extra_heading: String = "Selected country"
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 
@@ -28,7 +34,9 @@ var _fields := {}   # resource -> SpinBox
 func _ready() -> void:
 	theme_type_variation = &"DebugPanel"
 	_player = get_node_or_null(^"/root/Player")
+	var extras := get_children()   # debug items placed under the panel in the scene
 	var box := VBoxContainer.new()
+	box.name = "Box"
 	box.add_theme_constant_override(&"separation", 10)
 	add_child(box)
 	var title := Label.new()
@@ -62,6 +70,14 @@ func _ready() -> void:
 		field.value_changed.connect(_on_field_changed.bind(r))
 		grid.add_child(field)
 		_fields[r] = field
+	if not extras.is_empty():
+		var heading := Label.new()
+		heading.name = "ExtraHeading"
+		heading.text = extra_heading
+		heading.theme_type_variation = &"DebugTitle"
+		box.add_child(heading)
+		for c in extras:
+			c.reparent(box, false)
 	if _player == null:
 		push_warning("DebugResourcePanel: Player autoload not found")
 		for f in _fields.values():

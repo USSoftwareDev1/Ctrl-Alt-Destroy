@@ -1,0 +1,23 @@
+{
+  "about": "Fictional infrastructure sectors. Every country gets one independent SectorState per entry, in this order. id: unique internal name (letters/digits/_); name: display name; start_health: Health (0–100) every country's copy of the sector starts with; start_resilience: Resilience (0–100) it starts with = percent by which every incoming negative effect on its Health is weakened (20: a −10 hit lands as −8; 100 = immune; recovery is not affected); recovery_per_tick: Health regained each simulated hour (sim tick) while below 100, never going past 100 (0 = no recovery); adaptation_per_repeat: how much the sector's Adaptation (0–100) to a status effect rises each time that same effect is placed on it again (the first placement only records it; 0 = never adapts); adaptation_decay_per_tick: while the sector is left alone (no status effects active on it), each of its Adaptation values falls by this much every simulated hour, down to 0 (0 = never fades); infrastructure_weight: how much this sector counts in a country's general infrastructure health, the weighted average of all its sectors' Health (2 = counts twice as much as a sector at 1; 0 = left out). status_thresholds: a sector's Status comes from its Health: the first entry (highest min_health first) whose min_health the Health reaches; name is shown to the player. Sectors are fictional numbers designed for gameplay, not models of real infrastructure.",
+  "status_thresholds": [
+    { "status": "operational", "name": "Operational", "min_health": 75 },
+    { "status": "strained", "name": "Strained", "min_health": 50 },
+    { "status": "critical", "name": "Critical", "min_health": 25 },
+    { "status": "collapsed", "name": "Collapsed", "min_health": 0 }
+  ],
+  "sectors": [
+    { "id": "power", "name": "Power", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "water", "name": "Water", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "communications", "name": "Communications", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "finance", "name": "Finance", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "shipping", "name": "Shipping", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "logistics", "name": "Logistics", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "food", "name": "Food", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "healthcare", "name": "Healthcare", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "industry", "name": "Industry", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "transportation", "name": "Transportation", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "defense", "name": "Defense", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 },
+    { "id": "government", "name": "Government", "start_health": 100, "start_resilience": 20, "recovery_per_tick": 0.5, "adaptation_per_repeat": 10, "adaptation_decay_per_tick": 0.5, "infrastructure_weight": 1 }
+  ]
+}

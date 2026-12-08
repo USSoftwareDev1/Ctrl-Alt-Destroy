@@ -15,7 +15,7 @@ const PURPOSES := {
 	&"population_weight": "Contribution to global statistics",
 	&"digitalization": "Potential for fictional AI influence",
 	&"security": "Resistance to player influence",
-	&"infrastructure_health": "Condition of simulated essential services",
+	&"infrastructure_health": "Condition of simulated essential services: the weighted average of the country's 12 sectors (see Systems)",
 	&"economic_health": "Available economic resilience",
 	&"social_stability": "Ability to withstand fictional crises",
 	&"government_capacity": "Strength of local opposition",

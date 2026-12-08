@@ -99,6 +99,8 @@ var _dragging := false
 var _press_pos := Vector2()
 var _world: Node                # WorldState autoload (read only)
 var _colors := {}               # region id -> current fill colour
+var _sector_overlays := []      # one MapOverlay per sector (built from the sector list)
+const MAP_OVERLAY := preload("res://scripts/ui/map_overlay.gd")
 ## Number of times the base map has been redrawn (for diagnostics/tests).
 var redraw_count := 0
 var _pulse_layer: Control       # first-influence pulses, inside _content
@@ -131,11 +133,13 @@ func _ready() -> void:
 		_world.country_changed.connect(func(_id, _a, _v): _update_colors())
 		_world.country_changed.connect(_on_country_changed)
 		_world.world_reset.connect(_update_colors)
+		_world.sector_changed.connect(func(_id, _s, _h): _update_colors())
 		_world.world_reset.connect(_remember_influenced)
 		_remember_influenced()
 	var clock := get_node_or_null(^"/root/SimClock")
 	if clock:
 		clock.sim_tick.connect(func(_d, _h, _t): _update_colors())
+	_build_sector_overlays()
 	if coloring and not coloring.overlays.is_empty():
 		current_overlay = clampi(coloring.default_overlay, 0, coloring.overlays.size() - 1)
 	_compute_colors()
@@ -148,16 +152,55 @@ func get_region_color(id: String) -> Color:
 	return _colors.get(id, get_theme_color(&"land", &"WorldMap"))
 
 
-## The current overlay resource (display_name, attribute, gradient), or null.
+## The current overlay resource (display_name, attribute or sector,
+## gradient), or null.
 func get_overlay() -> Resource:
-	if coloring == null or coloring.overlays.is_empty():
+	var all := _all_overlays()
+	if all.is_empty():
 		return null
-	return coloring.overlays[clampi(current_overlay, 0, coloring.overlays.size() - 1)]
+	return all[clampi(current_overlay, 0, all.size() - 1)]
 
 
-## Number of overlays available.
+## The overlay at `index` (attribute overlays from the config first, then one
+## per sector), or null.
+func get_overlay_at(index: int) -> Resource:
+	var all := _all_overlays()
+	return all[index] if index >= 0 and index < all.size() else null
+
+
+## Number of overlays available (attribute overlays + sector overlays).
 func get_overlay_count() -> int:
-	return 0 if coloring == null else coloring.overlays.size()
+	return _all_overlays().size()
+
+
+## Index of the overlay for one sector's Health (-1 if none).
+func get_sector_overlay_index(sector_id: StringName) -> int:
+	var all := _all_overlays()
+	for i in all.size():
+		if all[i].sector == sector_id and sector_id != &"":
+			return i
+	return -1
+
+
+func _all_overlays() -> Array:
+	if coloring == null:
+		return []
+	return coloring.overlays + _sector_overlays
+
+
+# One overlay per sector in the sector list, sharing the config's sector
+# gradient (see map_coloring_config.gd).
+func _build_sector_overlays() -> void:
+	_sector_overlays.clear()
+	if coloring == null or not coloring.sector_overlays or _world == null:
+		return
+	for sector in _world.get_sector_list():
+		var o: Resource = MAP_OVERLAY.new()
+		o.display_name = sector.name
+		o.sector = sector.id
+		o.gradient = coloring.sector_gradient
+		o.description = coloring.sector_description % sector.name if coloring.sector_description.contains("%s") else coloring.sector_description
+		_sector_overlays.append(o)
 
 
 ## Switches the map to overlay `index` (out-of-range indexes are ignored).
@@ -189,7 +232,11 @@ func _compute_colors() -> bool:
 		if coloring and coloring.enabled and o and o.gradient and _world:
 			var s = _world.get_country(r.id)
 			if s:
-				c = color_for_value(s.get_value(o.attribute))
+				if o.sector != &"":
+					var sec = s.get_sector(o.sector)
+					c = color_for_value(sec.health) if sec else land
+				else:
+					c = color_for_value(s.get_value(o.attribute))
 		if _colors.get(r.id) != c:
 			_colors[r.id] = c
 			changed = true

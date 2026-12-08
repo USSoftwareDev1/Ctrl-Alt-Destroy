@@ -11,3 +11,12 @@ extends Resource
 @export var overlays: Array[Resource] = []
 ## Overlay shown when the game starts (index into overlays).
 @export var default_overlay: int = 0
+
+@export_group("Sector overlays")
+## One extra overlay per sector in data/world/sectors.json, colouring each
+## country by that sector's Health (chosen from the selector's sector list).
+@export var sector_overlays: bool = true
+## Colour scale for every sector overlay, from Health 0 (left) to 100 (right).
+@export var sector_gradient: Gradient
+## Hover text for a sector overlay; %s is the sector's name.
+@export var sector_description: String = "%s health in every country."

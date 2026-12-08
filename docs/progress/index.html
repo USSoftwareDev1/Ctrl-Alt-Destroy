@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/tree_f_leviathan.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step152_sector_overlay.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Test run (bottom buttons cropped off): Tree F, AI Specializations, with Leviathan chosen (Wraith and Oracle EXCLUDED) and Singularity bought through the dashed \"any one\" link. Captions as in your reference."
+  note: "Test run (bottom buttons cropped off): the World map on the Water sector overlay. Japan (Water 35) shows red-orange, everything else at 100 is green; France is selected."
 };
 const STEPS = [
   {
@@ -2815,6 +2815,570 @@ const STEPS = [
       "Start two games with different builds: give yourself Data (DEBUG Resources), buy all of Influence and Expansion in one game, and all of Abstract Concealment in another. Pick the same starting country and let them run: the first spreads far faster, the second earns less Data with Compute at 80."
     ],
     note: "Phase 8 complete."
+  },
+  {
+    n: 127, date: "8 Dec 2026", title: "Generic SectorState data structure",
+    changed: [
+      "Phase 9 begins: the universal infrastructure simulation. Each country will get 12 fictional sectors (Power, Water, Communications, Finance, Shipping, Logistics, Food, Healthcare, Industry, Transportation, Defense, Government) in place of its single infrastructure health number.",
+      "New SectorState class (scripts/simulation/sector_state.gd): one generic data structure for every sector, identified by sector_id (e.g. power). Pure simulation data, with no interface code.",
+      "It can be saved to a Dictionary or JSON and loaded back, copied and compared. Every value later steps add is listed once in its FIELDS list and is then saved, copied and compared automatically.",
+      "Structure only, by our rule for structure steps: Health, Resilience, Recovery, Adaptation, Stress, Status and Active effects come in the steps that name them. Nothing in the game uses SectorState yet, and countries still have their single infrastructure health number for now."
+    ],
+    files: [
+      ["scripts/simulation/sector_state.gd", "new"]
+    ],
+    tests: [
+      "New test, 11 checks, all pass, with no engine errors. SectorState is plain data (not a node), and one class serves any sector via sector_id. It has no values yet. It round-trips through JSON, copies independently, tells different sectors apart and ignores unknown keys. No game script uses it yet, and countries keep their infrastructure health."
+    ],
+    verify: [
+      "Open scripts/simulation/sector_state.gd: a generic SectorState with sector_id and the save, copy and compare helpers. Nothing visible changes in the game yet."
+    ],
+    note: "The screen looks the same as Checkpoint 8."
+  },
+  {
+    n: 128, date: "8 Dec 2026", title: "Every country gets a Power sector",
+    changed: [
+      "Every one of the 59 countries now has one SectorState named Power, its own independent object, never shared between countries.",
+      "The sector list is data, not code: data/world/sectors.json lists each sector's id and display name, and currently holds only Power. Every country gets one sector per entry, in that order, so the other eleven can be added there later without code changes. Repeated or missing ids are skipped with an error.",
+      "CountryState holds its sectors (add_sector, get_sector, get_sector_ids). A country's sectors are saved, copied and compared with it. WorldState builds them on every reset and gives their names (get_sector_list, get_sector_name).",
+      "Nothing else changes: the 14 country attributes and the world checksum are the same, countries keep their single infrastructure health number for now, and nothing is shown in the interface yet."
+    ],
+    files: [
+      ["data/world/sectors.json", "new"], ["scripts/simulation/country_state.gd", "edited (sectors)"], ["scripts/simulation/world_state.gd", "edited (builds a Power sector per country)"]
+    ],
+    tests: [
+      "New test, 13 checks, all pass. The sector list holds only Power. All 59 countries have exactly one sector, Power, a SectorState, and 59 separate objects (none shared). An unknown sector returns nothing.",
+      "A country's to_dict includes its sectors, and it round-trips and copies with its own Power object. A world reset gives fresh sectors. The world checksum is unchanged (2236409288), and infrastructure health is kept. The loader reads any list and skips repeats and missing ids.",
+      "The Step 127 test was updated: SectorState is now used by the country states. The permanent country isolation test passes, as do the other two permanent tests.",
+      "Noticed along the way, not changed: a country's attributes don't survive a JSON text round trip exactly (one value changes in its last digit). Copies and saves within the game are exact. This only matters if save files are later written as JSON text."
+    ],
+    verify: [
+      "Nothing visible changes yet. Open data/world/sectors.json to see the sector list with Power; every country gets one Power sector from it when the game starts."
+    ],
+    note: "The screen looks the same as Checkpoint 8."
+  },
+  {
+    n: 129, date: "8 Dec 2026", title: "Power starts with Health 100",
+    changed: [
+      "SectorState has its first value, Health (current operational condition). It's kept within 0–100, an invalid number becomes 0, and it's saved, copied and compared with the sector.",
+      "Power's starting Health is 100, set per sector in data/world/sectors.json (\"start_health\": 100), so it's editable without code; a sector without one starts at 100. Every country's Power starts at Health 100 and returns to it when the world resets.",
+      "Nothing uses Health yet, and nothing is shown in the interface. Countries keep their single infrastructure health number for now."
+    ],
+    files: [
+      ["scripts/simulation/sector_state.gd", "edited (health)"], ["scripts/simulation/world_state.gd", "edited (start_health)"], ["data/world/sectors.json", "edited (Power start_health 100)"]
+    ],
+    tests: [
+      "New test, 11 checks, all pass. Every country's Power starts at Health 100, read from the data file. Changing one country's Power leaves the others at 100, and a reset restores it.",
+      "Health stays within 0–100 (150 → 100, −20 → 0, invalid → 0). It's saved, round-trips through JSON and copies, and different Health means not equal. start_health is read from the file (85 in a test file) and defaults to 100. The world checksum is unchanged.",
+      "The two earlier Phase 9 tests were updated for the new value, and all Phase 9 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing visible changes yet. In data/world/sectors.json, Power now has \"start_health\": 100."
+    ],
+    note: "The screen looks the same as Checkpoint 8."
+  },
+  {
+    n: 130, date: "8 Dec 2026", title: "Power health bar on the Systems screen",
+    changed: [
+      "The Systems screen's first content: a Power health bar at its top-left, showing the sector's name, whose Health it is, a bar from 0 to 100 and the value rounded down. Hover the bar for the exact value.",
+      "It shows the country selected on the world map; with no country selected it shows the World average, every country's Power Health weighted by population like the global stats. It updates every frame, so changes show at once, even while paused.",
+      "Generic: the bar script (scripts/ui/sector_health_bar.gd) takes any sector id, so other sectors can reuse it. WorldState gained get_sector_average().",
+      "Placeholder rule: the \"Systems\" placeholder label is removed, as its screen now has real content.",
+      "Fix found while testing: Godot's progress bars round to whole numbers by default, so the bar's step is set to 0.01 to show the exact Health."
+    ],
+    files: [
+      ["scripts/ui/sector_health_bar.gd", "new"], ["scripts/simulation/world_state.gd", "edited (get_sector_average)"], ["scenes/main.tscn", "edited (PowerHealth on the Systems screen; placeholder removed)"]
+    ],
+    tests: [
+      "New test, 13 checks, all pass. The placeholder is gone, and the bar is hidden on World and visible on Systems at its top-left, 24 px in. With no country selected it reads Power, World average, 100 and a full bar.",
+      "Zeroing Power in 10 countries made the world average exactly the population-weighted 83.21 on screen. Selecting South Asia on the map showed its name and Power Health (42.7 → \"42\", tooltip \"Power Health: 42.7 / 100\"), followed a change to 5 at once, and deselecting went back to the world average. It fits inside the screen at 1280×720 and 2400×900.",
+      "Phase 9 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click Systems: \"Power\", \"World average\", a full bar at 100.",
+      "Go back to World, click a country (or pick your starting country), then Systems again: the bar now shows that country's Power Health (100 for now, since nothing lowers it yet)."
+    ],
+    note: "Second screenshot: shots/step130_world.png (no country selected: World average 100)."
+  },
+  {
+    n: 131, date: "8 Dec 2026", title: "Debug: Power health −10",
+    changed: [
+      "The DEBUG Resources menu has a new \"Selected country\" section with a \"Power health −10\" button. Each click lowers the selected country's Power Health by 10, and the Systems bar shows it at once.",
+      "Like the existing Infrastructure −10 debug button, it acts on the country selected on the map. It is greyed out when no country is selected, or when Power is already 0. Health never goes below 0. A world reset puts Power back to 100.",
+      "Simulation stays separate: the button only asks WorldState.change_sector_health(), the new single way to change a sector's Health. It keeps Health within 0–100 and announces each change with a sector_changed signal.",
+      "Generic: the button's sector and amount are editable settings in the Inspector, and any debug button placed under the DEBUG Resources panel in the scene is listed in that section."
+    ],
+    files: [
+      ["scripts/ui/debug_sector_button.gd", "new"], ["scripts/simulation/world_state.gd", "edited (change_sector_health, sector_changed)"], ["scripts/ui/debug_resource_panel.gd", "edited (lists extra debug items)"], ["scenes/main.tscn", "edited (DebugPowerButton in the DEBUG Resources panel)"]
+    ],
+    tests: [
+      "New test, 18 checks, all pass. The button sits below the five resource fields, which still work, and is shown only when the menu is open. It is disabled with no country selected.",
+      "With South Asia selected, one click took its Power from 100 to 90 and left other countries at 100. The Systems bar read 90 at once and the world average fell. Repeated clicks stopped at 0 and disabled the button. Unknown countries and sectors are refused, a reset restores 100, and the panel fits on screen.",
+      "Phase 9 tests, the existing DEBUG Resources test and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload, then press Play (F5) and pick a starting country (or click one on the map).",
+      "Click Systems, then \"DEBUG Resources\" at the right of the resource bar. Click \"Power health −10\": the Power bar drops 100 → 90 → 80…, stops at 0, and the button greys out.",
+      "Deselect the country (or select none): the button greys out and the bar shows the World average, now a little lower."
+    ],
+    note: ""
+  },
+  {
+    n: 132, date: "8 Dec 2026", title: "Power recovers each tick",
+    changed: [
+      "Power now recovers on its own. Every simulated hour (each sim tick), each country's Power below 100 regains 0.5 Health, stopping exactly at 100. A −10 hit is back to full in 20 hours: 20 seconds at 1×, 5 seconds at 4×.",
+      "Simulation-only, following the timing rules: recovery runs in WorldState on SimClock's tick. Paused = no recovery, and N hours give the same result at 1×, 2× or 4×. Each country recovers on its own, and countries already at 100 are left alone.",
+      "Editable: the rate is \"recovery_per_tick\" for each sector in data/world/sectors.json (Power: 0.5). 0 or a missing value means no recovery.",
+      "Each recovery step goes through change_sector_health, the same path as the debug button, so the Systems bar and debug button react to it."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (recovery_per_tick: 0.5)"], ["scripts/simulation/world_state.gd", "edited (recover_sectors on each sim tick; reads recovery_per_tick)"]
+    ],
+    tests: [
+      "New test, 16 checks, all pass. Paused = no recovery. Ticks took Power 90 → 90.5 → 92 → 99.5 → exactly 100 in 20 ticks, and never past it; 99.8 stops at 100.",
+      "Two countries recovered on their own (0 → 5, 70 → 75), and only recovering sectors announce a change. 8 hours gave the same 64.0 at 1× and 4×. The rate is read from the file (missing or negative = 0), a rate of 0 stops recovery, and the Systems bar climbed 70 → 76 over 12 ticks.",
+      "Phase 9 tests, the determinism test and the three permanent tests pass. The Step 128 test's expected sector list now includes the new value."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5), pick a starting country and stay paused. Click Systems, open DEBUG Resources and click \"Power health −10\" three times: the bar reads 70 and stays there while paused.",
+      "Unpause (1×): the bar climbs about 1 point every 2 seconds, back to 100 after 60 simulated hours. At 4× it climbs four times as fast.",
+      "Change \"recovery_per_tick\" in data/world/sectors.json (e.g. 5) and play again to see faster recovery."
+    ],
+    note: ""
+  },
+  {
+    n: 133, date: "8 Dec 2026", title: "Sector Resilience",
+    changed: [
+      "Sectors now have Resilience, a value from 0 to 100: the percent by which every incoming negative effect on Health is weakened. Power starts with 20 in every country, so a −10 hit lands as −8. 50 halves hits, and 100 makes the sector immune.",
+      "Only negative effects are weakened; recovery and other positive changes land in full. Each country's sector has its own Resilience, which is saved, copied and compared with the sector. A world reset restores the starting value.",
+      "Simulation-only: the rule is SectorState.apply_resilience(). WorldState.change_sector_health applies it to every negative change, so any future source of sector damage is weakened automatically. Tools and tests can pass ignore_resilience to apply an exact amount.",
+      "Editable: \"start_resilience\" for each sector in data/world/sectors.json (Power: 20; missing = 0; kept within 0–100).",
+      "Visible result: the DEBUG \"Power health −10\" button now takes 8 (100 → 92 → 84 …), and its tooltip says the hit is weakened by Resilience."
+    ],
+    files: [
+      ["scripts/simulation/sector_state.gd", "edited (resilience, apply_resilience)"], ["scripts/simulation/world_state.gd", "edited (negative changes weakened; reads start_resilience)"], ["data/world/sectors.json", "edited (start_resilience: 20)"], ["scripts/ui/debug_sector_button.gd", "edited (tooltip)"]
+    ],
+    tests: [
+      "New test, 18 checks, all pass. Resilience 20 turns −10 into −8 and −25 into −20; resilience 0 / 50 / 100 gives −10 / −5 / 0. Positive changes, recovery and ignore_resilience are unaffected. Each country's own Resilience counts. The value is clamped and survives save, copy and compare, and reset restores 20. It is read from the file, and the debug button shows 92 on the Systems bar.",
+      "The earlier Phase 9 tests were updated for the new value: SectorState fields and saved data now include resilience, the debug button expects −8 per click, and the recovery test sets up exact damage with ignore_resilience. All pass, as do the determinism test and the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5), pick a starting country and stay paused.",
+      "Click Systems, open DEBUG Resources and click \"Power health −10\": the bar reads 92, then 84, 76 … (8 per click instead of 10). Hover the button to see \"(weakened by its Resilience)\".",
+      "Set \"start_resilience\" in data/world/sectors.json to 50 (or 0) and play again: each click now takes 5 (or 10)."
+    ],
+    note: "No new screenshot: the screen looks as in Step 132; only the size of each hit changed."
+  },
+  {
+    n: 134, date: "8 Dec 2026", title: "Sector status thresholds",
+    changed: [
+      "Sectors now have a Status from their Health, with thresholds at 75, 50 and 25: 75 or more is Operational, 50–74.99 Strained, 25–49.99 Critical, and below 25 Collapsed.",
+      "Status is worked out from Health whenever it is read, never stored separately, so it can never disagree with Health. It changes automatically as Health falls or recovers, separately in every country.",
+      "Editable: \"status_thresholds\" in data/world/sectors.json lists each status's id, display name and minimum Health. The list can be reordered, renamed or extended; it is sorted highest first. If it is missing, the 75 / 50 / 25 defaults apply.",
+      "Visible: hovering the Power bar on the Systems screen now also shows the selected country's status, e.g. \"Status: Critical\". The World average has no status line, since status belongs to one country."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (status_thresholds)"], ["scripts/simulation/sector_state.gd", "edited (status, get_status_name, default thresholds)"], ["scripts/simulation/world_state.gd", "edited (load_status_thresholds, get_status_thresholds)"], ["scripts/ui/sector_health_bar.gd", "edited (status in tooltip)"]
+    ],
+    tests: [
+      "New test, 16 checks, all pass. The thresholds come from the file, and status is right at every boundary (75 / 74.99 / 50 / 49.99 / 25 / 24.99 / 0). Every country starts Operational. Repeated −8 hits walk one country through all four statuses while others stay Operational.",
+      "Status isn't saved but copies keep it. A bare sector uses the defaults. Custom thresholds are read and sorted, with repeats and blanks skipped (with an error), and a missing list falls back to the defaults. The bar tooltip shows \"Status: Critical\" at 42.7, and the world average shows no status.",
+      "Phase 9 tests and the three permanent tests pass. The Step 130 bar test's expected tooltip now includes the status line."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5), pick a starting country and stay paused. Click Systems and hover the Power bar: \"Status: Operational\".",
+      "Open DEBUG Resources and click \"Power health −10\" (−8 each): hover again at 68 → Strained, 44 → Critical, 20 → Collapsed.",
+      "Unpause: as Power recovers, the status climbs back to Operational once Health reaches 75."
+    ],
+    note: "No new screenshot: the change shows in the bar's tooltip."
+  },
+  {
+    n: 135, date: "8 Dec 2026", title: "Generic timed status-effect system",
+    changed: [
+      "A generic engine for timed buffs and debuffs on sectors. An effect is placed on one sector of one country, runs for a set number of simulation ticks (simulated hours), acts on every tick, and then expires. All effects use the same engine, with no per-effect code.",
+      "Definitions are data: data/world/status_effects.json gives each effect an id, name, duration_ticks and health_per_tick. Harmful changes are weakened by the sector's Resilience; helpful ones are not. The file starts with no effects; later steps add them.",
+      "Rules: placing an effect the sector already has restarts its timer (never two copies). Several effects can be active at once and act in the order placed. Effects can be removed early. Each tick runs effects first, then recovery. Paused = timers don't run down, and results are the same at 1×, 2× and 4×.",
+      "Each sector now has Active effects, the last value in the Phase 9 sector spec. They are saved, copied and compared with the sector; a sector with none saves exactly as before. A world reset clears all effects.",
+      "WorldState gained apply_status_effect, remove_status_effect, get_active_effects, effect definitions, and the signals status_effect_applied and status_effect_ended (expired or removed)."
+    ],
+    files: [
+      ["scripts/simulation/status_effect.gd", "new"], ["data/world/status_effects.json", "new (empty list)"], ["scripts/simulation/sector_state.gd", "edited (active_effects)"], ["scripts/simulation/world_state.gd", "edited (effect engine; ticks effects before recovery)"]
+    ],
+    tests: [
+      "New test, 28 checks, all pass, using test-only effects from a temporary file. A 3-tick −5 effect at Resilience 20 took Power 100 → 96.5 → 93 → 89.5 (with recovery) and then expired, with both signals fired. It doesn't run while paused, and other countries are untouched.",
+      "Re-placing restarts the timer, two effects stack in order, early removal works, and unknown effects, countries and sectors are refused. A 0-change effect only counts down. Effects survive save, JSON, copy and compare. 8 hours at 1× equals 8 hours at 4×, and reset clears everything.",
+      "Phase 9 tests, the determinism test and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes on screen yet: there are no effects in the game until a later step defines one. In the open editor, click Reload and press Play (F5): the game runs as before, with Power behaving as in Step 134.",
+      "Open data/world/status_effects.json to see the format; the first real effect will go in its \"effects\" list."
+    ],
+    note: "No new screenshot: engine only, nothing visible yet."
+  },
+  {
+    n: 136, date: "8 Dec 2026", title: "Temporary recovery modifiers",
+    changed: [
+      "Status effects can now temporarily speed up or slow down a sector's recovery for exactly their duration, then the normal rate returns. Two new definition values in data/world/status_effects.json: recovery_add (Health per tick added; negative slows) and recovery_percent (+100 = twice as fast, −50 = half, −100 = stopped).",
+      "They combine like upgrade modifiers: rate = (recovery_per_tick + all adds) × (1 + all percents / 100), never below 0. A negative modifier can slow or stop recovery but never turns it into damage.",
+      "Negative recovery modifiers are incoming negative effects, so Resilience weakens them: −50% counts as −40% at Resilience 20. Positive ones count in full.",
+      "Tick order is refined so an N-tick effect affects exactly N recoveries: effects change Health, then recovery runs with all modifiers still active, then effects count down and expire. Step 135's numbers are unchanged.",
+      "WorldState.get_recovery_rate(country, sector) gives any sector's current rate. Still no effects in the game file; a later step adds the first."
+    ],
+    files: [
+      ["scripts/simulation/world_state.gd", "edited (get_recovery_rate; recovery uses it; tick split into apply / recover / count down)"], ["data/world/status_effects.json", "edited (format notes for the two modifiers)"]
+    ],
+    tests: [
+      "New test, 19 checks, all pass, with test-only effects. +100% gives 1.0 and +1.5 gives 2.0; both together give (0.5+1.5)×2 = 4.0. −50% gives 0.3 and −100% gives 0.1 at Resilience 20, or 0 at Resilience 0. −1 on a 0.5 base clamps at 0, not damage. Only the affected country changes.",
+      "In play, +100% for 3 ticks gave 90 → 91 → 92 → 93, then 93.5 and 94 as the normal rate returned; a −100% effect gave +0.1 for 3 ticks, then +0.5. Paused = nothing moves, sectors at 100 stay at 100, and 1× equals 4×.",
+      "Phase 9 tests (including Step 135's effects test with the refined tick order), the determinism test and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes on screen yet: no effects exist in the game until a later step adds one. In the open editor, click Reload and press Play (F5): Power recovers at 0.5 per tick as before.",
+      "Open data/world/status_effects.json to see the new recovery_add / recovery_percent notes in its \"about\" text."
+    ],
+    note: "No new screenshot: engine only, nothing visible yet."
+  },
+  {
+    n: 137, date: "8 Dec 2026", title: "Sector Adaptation",
+    changed: [
+      "Sectors now build up Adaptation, 0–100, to status effects that hit them repeatedly. It is kept separately for each effect, since it measures getting used to the same effect.",
+      "The first time an effect is placed on a sector it is only recorded (0). Every repeat of that same effect raises the sector's Adaptation to it by adaptation_per_repeat (Power: 10), up to 100. Repeats count whether the effect is still active or expired long ago. Different effects, and different countries, have separate values.",
+      "Editable: adaptation_per_repeat for each sector in data/world/sectors.json (0 = never adapts).",
+      "In this step Adaptation only rises: it doesn't yet weaken effects or fade over time. Saved, copied and compared with the sector; a sector that never had an effect saves exactly as before; a world reset clears it.",
+      "This is separate from the country attribute also called Adaptation (shown in the country panel), which is unchanged."
+    ],
+    files: [
+      ["scripts/simulation/sector_state.gd", "edited (adaptation, get_adaptation, set_adaptation, has_seen_effect)"], ["scripts/simulation/world_state.gd", "edited (apply_status_effect raises Adaptation on repeats; reads adaptation_per_repeat)"], ["data/world/sectors.json", "edited (adaptation_per_repeat: 10)"]
+    ],
+    tests: [
+      "New test, 20 checks, all pass, with test-only effects. First placement records 0; a repeat while active gives 10; after expiry it stays 10 and another repeat gives 20. A different effect starts at 0, other countries are separate, and repeats cap at 100. Refused placements change nothing.",
+      "Values are clamped, and survive save, JSON, copy and compare. The rate is read from the file (missing or negative = 0), and 0 means never adapting. Reset clears everything, and country attributes are untouched. At Adaptation 100 an effect still hits in full, since Adaptation does nothing else yet.",
+      "Phase 9 tests (Step 128's sector list now includes the new value), the determinism test and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes on screen yet: no effects exist in the game until a later step adds one. In the open editor, click Reload and press Play (F5): the game runs as before.",
+      "Open data/world/sectors.json: Power now has \"adaptation_per_repeat\": 10."
+    ],
+    note: "No new screenshot: engine only, nothing visible yet."
+  },
+  {
+    n: 138, date: "8 Dec 2026", title: "Adaptation fades when left alone",
+    changed: [
+      "Adaptation now slowly fades when a sector is left alone, meaning no status effects are active on it. Every simulated hour each of its Adaptation values falls by adaptation_decay_per_tick (Power: 0.5), down to 0, so one repeat's worth (10) fades in 20 quiet hours.",
+      "While any effect is active on the sector nothing fades. On the tick the last effect expires it doesn't fade yet; it starts the following tick. Each country's sectors fade on their own. Paused = no fading, and the result is the same at any speed.",
+      "At 0 the sector still remembers it met the effect, so placing it again still counts as a repeat (0 → 10).",
+      "Each tick now runs: effects change Health → recovery → Adaptation fades on sectors left alone → effects count down and expire.",
+      "Editable: adaptation_decay_per_tick for each sector in data/world/sectors.json (0 = never fades)."
+    ],
+    files: [
+      ["scripts/simulation/world_state.gd", "edited (decay_adaptation each tick; reads adaptation_decay_per_tick)"], ["data/world/sectors.json", "edited (adaptation_decay_per_tick: 0.5)"], ["scripts/simulation/sector_state.gd", "edited (comment)"]
+    ],
+    tests: [
+      "New test, 17 checks, all pass, with test-only effects. Nothing fades while paused or while any effect is active, nor on the expiry tick. Left alone, values fade 0.5 per tick (20 → 19.5, 10 → 9.5); 20 quiet ticks take off 10, and fading stops at exactly 0 (0.3 → 0).",
+      "The record stays, so a re-placement still counts as a repeat, and a newly active effect stops the fading. Countries are separate, a rate of 0 means never fading, values are read from the file (missing or negative = 0), and 1× equals 4×.",
+      "Phase 9 tests, the determinism test and the three permanent tests pass. Step 137's test now switches fading off, as it checks only the rise, and Step 128's sector list includes the new value."
+    ],
+    verify: [
+      "Nothing changes on screen yet: no effects exist in the game until a later step adds one. In the open editor, click Reload and press Play (F5): the game runs as before.",
+      "Open data/world/sectors.json: Power now has \"adaptation_decay_per_tick\": 0.5."
+    ],
+    note: "No new screenshot: engine only, nothing visible yet."
+  },
+  {
+    n: 139, date: "8 Dec 2026", title: "Water sector",
+    changed: [
+      "Every country now has a second, fully independent sector, Water. It was added purely as a new entry in data/world/sectors.json, with no new code. Water has its own Health, Resilience, Status, status effects, recovery modifiers and Adaptation, all working exactly as for Power.",
+      "Water starts with the same values as Power: Health 100, Resilience 20, recovery 0.5 per tick, Adaptation +10 per repeat and −0.5 per quiet tick. Each can be changed separately in the data file.",
+      "Systems screen: a Water bar below the Power bar, using the same bar script, showing the selected country or the World average, with the status in its tooltip.",
+      "Debug menu (as you asked): DEBUG Resources → Selected country now also has \"Water health −10\", using the same button script as Power's."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Water entry)"], ["scenes/main.tscn", "edited (WaterHealth bar, DebugWaterButton)"]
+    ],
+    tests: [
+      "New test, 25 checks, all pass. Every country has Power and Water as separate objects, with Water's values from the file. A hit on one leaves the other alone, and each has its own status. Water recovers, takes status effects, recovery modifiers and Adaptation (which fades) independently, and works in world averages, saves and reset.",
+      "On screen: the Water bar sits below Power in the same style, and the Water debug item sits below Power's. Two clicks took South Asia's Water 100 → 84, with the bar showing 84 and \"Status: Operational\", while Power stayed 100. The Power item still changes only Power, and everything fits on screen.",
+      "Phase 9 tests and the three permanent tests pass. Step 128's test, which checked that Power was the only sector, now checks that Power is present and first."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5), pick a starting country and stay paused. Click Systems: Power and Water bars, both 100.",
+      "Open DEBUG Resources and click \"Water health −10\": only the Water bar drops (92, 84 …); \"Power health −10\" still drops only Power. Unpause and both recover on their own."
+    ],
+    note: "Test run: South Asia with Power hit once (92) and Water twice (84)."
+  },
+  {
+    n: 140, date: "8 Dec 2026", title: "Communications sector",
+    changed: [
+      "Every country now has a Communications sector: the existing SectorState structure, added purely as a new entry in data/world/sectors.json, with no new code. It has its own Health, Resilience, Status, status effects, recovery modifiers and Adaptation.",
+      "Starts with the same values as Power and Water (Health 100, Resilience 20, recovery 0.5 per tick, Adaptation +10 per repeat, −0.5 per quiet tick); each can be changed separately in the data file.",
+      "To fit all the sectors you sent (140–149), the Systems bars and the debug items now build themselves from the sector list. Any sector in data/world/sectors.json automatically gets a bar and a \"<Sector> health −10\" debug item. The Systems screen shows the bars in a 3-column grid; the DEBUG Resources menu lists the items under \"Selected country\".",
+      "Placeholder rule: the hand-placed Power and Water bars and debug buttons from Steps 130, 131 and 139 are replaced by these lists. They look and work the same, using the same bar and button scripts."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Communications; 141–149 below)"], ["scripts/ui/sector_health_grid.gd", "new (one bar per sector)"], ["scripts/ui/debug_sector_buttons.gd", "new (one debug item per sector)"], ["scenes/main.tscn", "edited (SectorBars and SectorDebugButtons replace the hand-placed Power/Water bars and buttons)"]
+    ],
+    tests: [
+      "One test covers Steps 140–149 (test_all_sectors, 24 checks, all pass): 12 sectors in the order of your Phase 9 list, in all 59 countries, each a separate SectorState starting at Health 100, Resilience 20, Operational.",
+      "A −10 hit on any one of the 12 lands as −8 on that one only. Each has its own status; all recover, take effects, recovery modifiers and Adaptation (which fades), are saved with the country, and leave country attributes untouched.",
+      "On screen: 12 bars in order in 3 columns × 4 rows, starting top-left; 12 debug items in order. Clicking each item 0–3 times changed only its own sector, and each bar showed its own value. Everything fits at 1280×720, 1920×1080 and 2400×900.",
+      "All Phase 9 tests pass, after updating paths to the bars and the older two-sector checks (Water now sits beside Power in the grid). The DEBUG Resources test and the three permanent tests also pass."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5), pick a starting country and stay paused. Click Systems: 12 bars, Power to Government, all 100.",
+      "Open DEBUG Resources: an item per sector. \"Communications health −10\" drops only the Communications bar (92, 84 …)."
+    ],
+    note: ""
+  },  {
+    n: 141, date: "8 Dec 2026", title: "Finance sector",
+    changed: [
+      "Every country now has a Finance sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Finance health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Finance entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Finance exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Finance bar. DEBUG Resources → \"Finance health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 142, date: "8 Dec 2026", title: "Shipping sector",
+    changed: [
+      "Every country now has a Shipping sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Shipping health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Shipping entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Shipping exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Shipping bar. DEBUG Resources → \"Shipping health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 143, date: "8 Dec 2026", title: "Logistics sector",
+    changed: [
+      "Every country now has a Logistics sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Logistics health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Logistics entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Logistics exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Logistics bar. DEBUG Resources → \"Logistics health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 144, date: "8 Dec 2026", title: "Food sector",
+    changed: [
+      "Every country now has a Food sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Food health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Food entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Food exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Food bar. DEBUG Resources → \"Food health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 145, date: "8 Dec 2026", title: "Healthcare sector",
+    changed: [
+      "Every country now has a Healthcare sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Healthcare health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Healthcare entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Healthcare exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Healthcare bar. DEBUG Resources → \"Healthcare health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 146, date: "8 Dec 2026", title: "Industry sector",
+    changed: [
+      "Every country now has a Industry sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Industry health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Industry entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Industry exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Industry bar. DEBUG Resources → \"Industry health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 147, date: "8 Dec 2026", title: "Transportation sector",
+    changed: [
+      "Every country now has a Transportation sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Transportation health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Transportation entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Transportation exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Transportation bar. DEBUG Resources → \"Transportation health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 148, date: "8 Dec 2026", title: "Defense sector",
+    changed: [
+      "Every country now has a Defense sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Defense health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Defense entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Defense exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Defense bar. DEBUG Resources → \"Defense health −10\" drops only that bar."
+    ],
+    note: ""
+  },
+  {
+    n: 149, date: "8 Dec 2026", title: "Government sector",
+    changed: [
+      "Every country now has a Government sector: a new entry in data/world/sectors.json using the existing SectorState structure, with the same starting values as Power. It gets its Systems bar and its \"Government health −10\" debug item automatically (see Step 140)."
+    ],
+    files: [
+      ["data/world/sectors.json", "edited (Government entry)"]
+    ],
+    tests: [
+      "Covered by the Step 140–149 test: Government exists in every country, is independent of the other 11, has all the sector mechanics, and its bar and debug item work."
+    ],
+    verify: [
+      "Play, click Systems: a Government bar. DEBUG Resources → \"Government health −10\" drops only that bar."
+    ],
+    note: "Test run: all 12 sectors for South Asia, each debug item clicked 0–3 times (−8 per click after Resilience), with the DEBUG Resources menu open."
+  },
+  {
+    n: 150, date: "8 Dec 2026", title: "General infrastructure health",
+    changed: [
+      "Each country now has a general infrastructure health calculated from its sectors: the weighted average of all twelve sectors' Health, Σ(weight × Health) / Σ weight. It is worked out fresh each time it is read, so it always follows hits, recovery and effects at once.",
+      "Weights are data: infrastructure_weight for each sector in data/world/sectors.json. All twelve start at 1, so every sector counts equally until you tune them (2 = counts twice as much; 0 = left out; all 0 = plain average).",
+      "Available to other systems as WorldState.get_infrastructure_health(country).",
+      "Not changed yet: the old generated country attribute \"Infrastructure health\" (the placeholder that sectors are meant to replace) still exists and is still what the country panel, map overlays, influence-spread resistance and the \"DEBUG Infrastructure health −10\" button use. Switching those over is a separate decision."
+    ],
+    files: [
+      ["scripts/simulation/world_state.gd", "edited (get_infrastructure_health; reads infrastructure_weight)"], ["data/world/sectors.json", "edited (infrastructure_weight: 1 for every sector)"]
+    ],
+    tests: [
+      "New test, 14 checks, all pass. All 12 at 100 give 100 everywhere; twelve different values with equal weights give their plain average (50). Power ×3 and Defense ×0 give the correct weighted 61.54, and all weights 0 fall back to the plain average.",
+      "A −8 hit on one sector moves it by 8/12, and recovery moves it back. It stays within 0–100 (0 when everything has collapsed), other countries are unaffected, and an unknown country gives −1. Weights are read from the file (missing = 1, negative = 0), and the old country attribute and world checksum are untouched.",
+      "Phase 9 tests (sector-list checks now include the weight), the determinism test and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing new on screen yet: the value isn't displayed anywhere. In the open editor, click Reload and press Play (F5): the game runs as before.",
+      "Open data/world/sectors.json: every sector now has \"infrastructure_weight\": 1."
+    ],
+    note: "No new screenshot: calculation only."
+  },
+  {
+    n: "150b", date: "8 Dec 2026", title: "Sectors replace the old infrastructure number",
+    changed: [
+      "Follow-up to Step 150, as you chose (\"Yes, replace it\"). The country attribute \"Infrastructure health\" is now the official sector-based value: always the weighted average of the country's 12 sectors, kept up to date by WorldState whenever a sector changes through a hit, recovery or effect. Every change is announced like any attribute change.",
+      "Placeholder rule: the old randomly generated value (35–90) is removed. It has no generation range, is no longer drawn by the country generator and is no longer part of the starting-value fairness balancing. The \"DEBUG Infrastructure health −10\" button and its script are removed too; the per-sector debug items replace it.",
+      "What stays: the attribute itself, so the country panel still lists \"Infrastructure health\" (now 100 at the start, falling as sectors are hit), and saves still include it. Its tooltip now says it comes from the 12 sectors. It can no longer be changed directly: change_attribute refuses it; change a sector instead.",
+      "Side effect: without the old value in the fairness balancing, the other generated starting attributes shift slightly (every country still has the same balanced resistance total), so the world checksum changes from 2236409288 to 3312344330."
+    ],
+    files: [
+      ["scripts/simulation/country_state.gd", "edited (DERIVED_ATTRIBUTES)"], ["scripts/simulation/country_generator.gd", "edited (skips derived attributes)"], ["scripts/simulation/country_generation_config.gd", "edited (default fairness list)"], ["config/country_generation_config.tres", "edited (range and fairness entry removed)"], ["scripts/simulation/world_state.gd", "edited (keeps the attribute equal to the sector average; refuses direct changes)"], ["scripts/ui/country_attributes_panel.gd", "edited (tooltip)"], ["scenes/main.tscn", "edited (old debug button removed)"], ["scripts/ui/debug_attribute_button.gd", "deleted"], ["tests/country_isolation_test.gd", "edited (derived attribute; uses the Power debug item)"]
+    ],
+    tests: [
+      "New test, 19 checks, all pass. The attribute is derived and no longer generated, and fairness still holds for every country. It starts at the sector average (100) and follows a hit, recovery and an effect at once, with country_changed fired. Direct changes are refused while other attributes still change. It is saved, the seed is deterministic, the old button and script are gone, and the country panel shows 92.5 for a country with Food −30 and Defense −60, with the new tooltip.",
+      "Permanent isolation test updated: change_attribute skips the derived attribute and checks it is refused, and the Power debug item on each country changed only that country's infrastructure health.",
+      "Because this reaches back into Phase 4 generation, the full regression was run, not just Phase 9. It needed: test_generation and Checkpoint 4 skipping the derived attribute (Checkpoint 4 now uses the Power debug item); the header test expecting global stability 60.7 instead of 56.8 (other starting values shifted slightly); the new world checksum in 12 tests; and Checkpoint 3 accepting WorldState as a tick listener. That last check had been failing unnoticed since Step 132 (sector recovery), outside the Phase 9 set. After these updates every test passes, including the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5) and pick a starting country: the country panel's \"Infrastructure health\" now reads 100.0. The old \"DEBUG Infrastructure health −10\" button is gone from the bottom of the panel.",
+      "Open DEBUG Resources and click a few sector items: the country panel's Infrastructure health drops with them (each −8 hit lowers it by 0.67), and climbs back as the sectors recover."
+    ],
+    note: "No new screenshot: the country panel looks the same, with a different value."
+  },
+  {
+    n: 151, date: "8 Dec 2026", title: "Systems screen: all twelve sector bars",
+    changed: [
+      "Already in place from Steps 130 and 140 (logged here as its own step, as you asked): the Systems screen shows a health bar for each of the twelve sectors, Power to Government, in a 3-column grid.",
+      "Each bar shows the sector's name, the country selected on the world map, a 0–100 bar and the Health rounded down. Hover for the exact value and the sector's status (Operational, Strained, Critical or Collapsed). With no country selected, the bars show the population-weighted World average.",
+      "Bars update every frame, so hits, recovery and effects show at once, even while paused. They are built from data/world/sectors.json, so every sector added there gets its bar automatically.",
+      "No code changes in this step."
+    ],
+    files: [
+      ["(none: built in Steps 130, 134 and 140)", "scripts/ui/sector_health_grid.gd, scripts/ui/sector_health_bar.gd"]
+    ],
+    tests: [
+      "Rechecked on the current build (after the infrastructure replacement): the all-sectors test (24 checks) and the Power bar test (13 checks) pass. Together they cover 12 bars in order in 3 columns × 4 rows, the selected country's values on each bar, the World average with nothing selected, status in the tooltip, updates at once, and fitting at 1280×720, 1920×1080 and 2400×900."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, click Systems: twelve bars for that country, all 100.",
+      "Click another country on the World map and return to Systems: the bars now name that country. Use DEBUG Resources to knock sectors down and watch their bars drop."
+    ],
+    note: "Screenshot: see Step 149 (all twelve bars for South Asia)."
+  },
+  {
+    n: 152, date: "8 Dec 2026", title: "Sector map overlays",
+    changed: [
+      "The World map's overlay row has a new \"Sector health\" drop-down after the Stability / Security / AI influence / Alert level buttons. Choosing a sector (Power … Government) colours every country by that sector's Health, showing its global condition at a glance.",
+      "Colour scale follows the status thresholds: dark red when collapsed (0), red when critical (25), amber when strained (50), green when operational (75–100), blending in between. Hover a sector in the list for the explanation.",
+      "Live: hits, recovery and effects recolour countries at once. Choosing an attribute button switches back, and the drop-down returns to \"Sector health\".",
+      "Generic and data-driven: the existing overlay system was extended rather than duplicated. An overlay can now follow a sector instead of an attribute; the map builds one sector overlay per sector in data/world/sectors.json; and the shared colour scale and hover text are editable in config/map_coloring_config.tres (sector_gradient, sector_description; sector_overlays turns the list off)."
+    ],
+    files: [
+      ["scripts/ui/map_overlay.gd", "edited (sector)"], ["scripts/ui/map_coloring_config.gd", "edited (sector overlay settings)"], ["config/map_coloring_config.tres", "edited (sector colour scale and text)"], ["scripts/ui/world_map_view.gd", "edited (sector overlays; recolours on sector changes)"], ["scripts/ui/map_overlay_selector.gd", "edited (Sector health drop-down)"]
+    ],
+    tests: [
+      "New test, 19 checks, all pass. The map has 16 overlays (4 attribute + 12 sector, in order). The 4 buttons are unchanged, and the drop-down lists all 12 sectors. Choosing Power colours every country by its own Power Health: four countries set to 10 / 30 / 55 / 80 got the matching colours while the rest stayed at the 100 colour. The scale runs dark red → red → amber → green.",
+      "Water shows Japan's Water value, not the USA's Power hit. The map recolours as Water recovers (30 → 35) and on a debug hit to France (92). Clicking Security returns to the old overlay with the drop-down reset. Hover text is present, and the row fits at 1280×720 and 1920×1080.",
+      "The old overlay test was updated (it counted the new drop-down as a button, and its out-of-range index 9 is now a real overlay). Map colouring, Checkpoint 4, pulse, selection and all Phase 9 tests pass, as do the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload and press Play (F5). On the World screen, the bottom-left row now ends with a \"Sector health\" drop-down: choose Power and the whole map turns green (everything at 100).",
+      "Select a country, open DEBUG Resources and click \"Power health −10\" several times: that country shifts green → amber → red as its Power falls. Unpause and watch it turn green again as Power recovers. Click Stability to return to the normal view."
+    ],
+    note: ""
+  },
+  {
+    n: "C9", date: "8 Dec 2026", title: "Twelve independent sectors in every country: effects, recovery, status",
+    changed: [
+      "Checkpoint for Phase 9, no new features: the full regression was run and a checkpoint test written for your overview. Twelve independently functioning sectors in every country, each able to receive effects, recover and change status.",
+      "Phase 9 at a glance: 12 sectors (Power … Government) per country. Each has Health, Resilience (weakens harm), recovery per tick, Status (75 / 50 / 25 thresholds), timed status effects with temporary recovery modifiers, and Adaptation to repeated effects that fades when the sector is left alone. All of it comes from data files, with no per-sector code.",
+      "Shown on the Systems screen (12 bars), the World map (Sector health overlays) and the country panel (Infrastructure health, now the sector average); debug items hit any sector of the selected country.",
+      "Nothing needed fixing: every test passed on the first full run."
+    ],
+    files: [
+      ["(no game files changed)", "checkpoint test only"]
+    ],
+    tests: [
+      "Checkpoint 9 test, 15 checks, all pass. 12 × 59 = 708 separate sector states. All 708 were hit one at a time, and each hit changed only its own sector. A test effect on 59 (country, sector) pairs covering all 12 sectors took each Operational → Strained → Critical in 3 ticks (−20 a tick after Resilience, recovery cut to 0.1) while every other sector in the world stayed at 100.",
+      "The effects expired on time, and the sectors recovered back to Operational. Infrastructure health matched each country's sector average. A sector collapsed to 0 without touching its neighbours and recovered to Critical (30) in 60 hours. Reset restored all 708.",
+      "Full regression, every test from Steps 1–152, plus the three permanent tests: all pass."
+    ],
+    verify: [
+      "Press Play (F5) and pick a starting country. Systems shows its 12 bars; DEBUG Resources → hit a few different sectors several times: each bar falls on its own and its hover status changes (Strained below 75, Critical below 50, Collapsed below 25).",
+      "Unpause: every damaged sector recovers on its own. On the World screen, Sector health → choose a damaged sector to see it on the map."
+    ],
+    note: ""
   }
 ];
 const SETTINGS = [

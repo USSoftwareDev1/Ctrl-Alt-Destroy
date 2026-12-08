@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=25 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -12,7 +12,6 @@
 [ext_resource type="Script" path="res://scripts/ui/reset_view_button.gd" id="10_resetview"]
 [ext_resource type="Script" path="res://scripts/ui/map_search.gd" id="11_mapsearch"]
 [ext_resource type="Script" path="res://scripts/ui/country_attributes_panel.gd" id="12_attrs"]
-[ext_resource type="Script" path="res://scripts/ui/debug_attribute_button.gd" id="13_dbgbtn"]
 [ext_resource type="Script" path="res://scripts/ui/global_stability_display.gd" id="14_globstab"]
 [ext_resource type="Script" path="res://scripts/ui/map_overlay_selector.gd" id="15_ovsel"]
 [ext_resource type="Script" path="res://scripts/ui/resource_bar_display.gd" id="16_resbar"]
@@ -23,6 +22,8 @@
 [ext_resource type="Script" path="res://scripts/ui/research_tree.gd" id="21_restree"]
 [ext_resource type="Script" path="res://scripts/ui/upgrade_details_panel.gd" id="22_upgdet"]
 [ext_resource type="Script" path="res://scripts/ui/research_category_tabs.gd" id="23_cattabs"]
+[ext_resource type="Script" path="res://scripts/ui/sector_health_grid.gd" id="24_secgrid"]
+[ext_resource type="Script" path="res://scripts/ui/debug_sector_buttons.gd" id="25_dbgsectors"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -346,18 +347,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Placeholder" type="Label" parent="DisplayArea/SystemsView"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"PlaceholderLabel"
-text = "Systems"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="IntelView" type="Control" parent="DisplayArea"]
 layout_mode = 1
 anchors_preset = 15
@@ -448,22 +437,6 @@ theme_override_constants/separation = 10
 script = ExtResource("12_attrs")
 map = NodePath("../../DisplayArea/WorldView/WorldMap")
 
-[node name="DebugInfraButton" type="Button" parent="InfoPanel" node_paths=PackedStringArray("map")]
-layout_mode = 1
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = -48.0
-offset_right = -16.0
-offset_bottom = -16.0
-grow_horizontal = 2
-grow_vertical = 0
-theme_type_variation = &"DebugButton"
-text = "DEBUG  Infrastructure health -10"
-script = ExtResource("13_dbgbtn")
-map = NodePath("../../DisplayArea/WorldView/WorldMap")
 
 [node name="GlobalStability" type="Label" parent="Header"]
 layout_mode = 1
@@ -519,3 +492,22 @@ grow_vertical = 2
 script = ExtResource("22_upgdet")
 tree = NodePath("../../DisplayArea/AILabView/ResearchTree")
 lab_view = NodePath("../../DisplayArea/AILabView")
+
+[node name="SectorBars" type="GridContainer" parent="DisplayArea/SystemsView" node_paths=PackedStringArray("map")]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 104.0
+grow_horizontal = 2
+mouse_filter = 2
+columns = 3
+script = ExtResource("24_secgrid")
+map = NodePath("../../WorldView/WorldMap")
+
+[node name="SectorDebugButtons" type="VBoxContainer" parent="DebugResourcePanel" node_paths=PackedStringArray("map")]
+layout_mode = 2
+script = ExtResource("25_dbgsectors")
+map = NodePath("../../DisplayArea/WorldView/WorldMap")

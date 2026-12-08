@@ -12,7 +12,11 @@ extends RefCounted
 ##   population_weight          contribution to global statistics
 ##   digitalization             potential for fictional AI influence
 ##   security                   resistance to player influence
-##   infrastructure_health      condition of simulated essential services
+##   infrastructure_health      condition of simulated essential services:
+##                              DERIVED, always the weighted average of the
+##                              country's 12 sectors' Health (kept up to date
+##                              by WorldState; not generated, can't be changed
+##                              directly)
 ##   economic_health            available economic resilience
 ##   social_stability           ability to withstand fictional crises
 ##   government_capacity        strength of local opposition
@@ -25,6 +29,10 @@ extends RefCounted
 ##   offline_resilience         ability to remain functional without digital systems
 
 const MIN_VALUE := 0.0
+## Attributes whose value is worked out from other simulation state instead
+## of being generated or changed directly (see WorldState). Still saved,
+## compared and displayed like the others.
+const DERIVED_ATTRIBUTES: Array[StringName] = [&"infrastructure_health"]
 const MAX_VALUE := 100.0
 
 ## The fourteen attribute property names, in a fixed order (used for saving,
@@ -97,8 +105,29 @@ var offline_resilience: float = 0.0:
 	set(v): offline_resilience = _clamp(v)
 
 
+## This country's fictional infrastructure sectors: sector id -> SectorState.
+## Each country owns its own SectorState objects (never shared). Filled by
+## WorldState from data/world/sectors.json.
+var sectors := {}
+
+
 func _init(id: String = "") -> void:
 	country_id = id
+
+
+## Adds (or replaces) a sector, keyed by its sector_id.
+func add_sector(sector: RefCounted) -> void:
+	sectors[sector.sector_id] = sector
+
+
+## The sector with this id, or null.
+func get_sector(sector_id: StringName) -> RefCounted:
+	return sectors.get(sector_id)
+
+
+## Ids of this country's sectors, in the order they were added.
+func get_sector_ids() -> Array:
+	return sectors.keys()
 
 
 ## True if `attribute` is one of the fourteen attribute names.
@@ -128,11 +157,14 @@ func change_value(attribute: StringName, amount: float) -> float:
 	return get_value(attribute)
 
 
-## All values as a Dictionary {"country_id": ..., attribute: value, ...}.
+## All values as a Dictionary {"country_id": ..., attribute: value, ...,
+## "sectors": [sector dicts]} ("sectors" only when the country has any).
 func to_dict() -> Dictionary:
 	var d := {"country_id": country_id}
 	for a in ATTRIBUTES:
 		d[String(a)] = get(a)
+	if not sectors.is_empty():
+		d["sectors"] = sectors.values().map(func(s): return s.to_dict())
 	return d
 
 
@@ -143,6 +175,10 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	for a in ATTRIBUTES:
 		if d.has(String(a)):
 			s.set(a, float(d[String(a)]))
+	if typeof(d.get("sectors")) == TYPE_ARRAY:
+		var sector_script = load("res://scripts/simulation/sector_state.gd")
+		for sd in d.sectors:
+			s.add_sector(sector_script.from_dict(sd))
 	return s
 
 
@@ -157,6 +193,11 @@ func equals(other: RefCounted) -> bool:
 		return false
 	for a in ATTRIBUTES:
 		if get(a) != other.get(a):
+			return false
+	if sectors.keys() != other.sectors.keys():
+		return false
+	for k in sectors:
+		if not sectors[k].equals(other.sectors[k]):
 			return false
 	return true
 

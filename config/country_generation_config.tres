@@ -12,7 +12,6 @@ ranges = {
 "digitalization": Vector2(20, 90),
 "economic_health": Vector2(25, 85),
 "government_capacity": Vector2(25, 85),
-"infrastructure_health": Vector2(35, 90),
 "international_cooperation": Vector2(20, 85),
 "offline_resilience": Vector2(15, 85),
 "population_weight": Vector2(5, 100),
@@ -24,5 +23,5 @@ ranges = {
 default_range = Vector2(20, 80)
 round_to = 0.1
 balance_resistance = true
-resistance_attributes = PackedStringArray("security", "infrastructure_health", "economic_health", "social_stability", "government_capacity", "research_capacity", "international_cooperation", "recovery_capacity", "adaptation", "offline_resilience")
+resistance_attributes = PackedStringArray("security", "economic_health", "social_stability", "government_capacity", "research_capacity", "international_cooperation", "recovery_capacity", "adaptation", "offline_resilience")
 vulnerability_attributes = PackedStringArray("digitalization")

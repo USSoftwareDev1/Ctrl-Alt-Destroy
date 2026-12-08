@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=11 format=3]
+[gd_resource type="Resource" load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map_coloring_config.gd" id="1_mc"]
 [ext_resource type="Script" path="res://scripts/ui/map_overlay.gd" id="2_ov"]
@@ -47,8 +47,15 @@ attribute = &"alert_level"
 gradient = SubResource("Gradient_alert")
 description = "Alert level: dark grey at 0, orange at 50, bright yellow at 100."
 
+[sub_resource type="Gradient" id="Gradient_sector"]
+offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)
+colors = PackedColorArray(0.3, 0.04, 0.04, 1, 0.62, 0.16, 0.08, 1, 0.66, 0.46, 0.1, 1, 0.42, 0.56, 0.16, 1, 0.13, 0.55, 0.26, 1)
+
 [resource]
 script = ExtResource("1_mc")
 enabled = true
 overlays = Array[Resource]([SubResource("Overlay_stability"), SubResource("Overlay_security"), SubResource("Overlay_ai"), SubResource("Overlay_alert")])
 default_overlay = 0
+sector_overlays = true
+sector_gradient = SubResource("Gradient_sector")
+sector_description = "%s health in every country: dark red when collapsed (0), red when critical (25), amber when strained (50), green when operational (75–100)."

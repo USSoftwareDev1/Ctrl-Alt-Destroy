@@ -24,18 +24,23 @@ static func country_seed(world_seed: int, country_id: String) -> int:
 	return ("%d:%s" % [world_seed, country_id]).hash()
 
 
-## Fills every attribute of `state` with a fictional starting value drawn
+## Fills every attribute of `state` (except derived ones, see
+## CountryState.DERIVED_ATTRIBUTES) with a fictional starting value drawn
 ## from `config` ranges (then balanced, if enabled). Uses state.country_id.
 static func generate(state: RefCounted, config: Resource) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = country_seed(config.world_seed, state.country_id)
 	var values := {}
 	for a in COUNTRY_STATE.ATTRIBUTES:
+		if COUNTRY_STATE.DERIVED_ATTRIBUTES.has(a):
+			continue   # worked out from other state (e.g. sectors), not generated
 		var r := range_for(config, a)
 		values[a] = rng.randf_range(r.x, r.y)
 	if config.balance_resistance:
 		_balance(values, config)
 	for a in COUNTRY_STATE.ATTRIBUTES:
+		if not values.has(a):
+			continue
 		var r := range_for(config, a)
 		var v: float = values[a]
 		if config.round_to > 0.0:
@@ -66,6 +71,8 @@ static func resistance_score(state: RefCounted, config: Resource) -> float:
 static func balanced_attributes(config: Resource) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for a in COUNTRY_STATE.ATTRIBUTES:
+		if COUNTRY_STATE.DERIVED_ATTRIBUTES.has(a):
+			continue
 		if config.resistance_attributes.has(String(a)) or config.vulnerability_attributes.has(String(a)):
 			out.append(a)
 	return out

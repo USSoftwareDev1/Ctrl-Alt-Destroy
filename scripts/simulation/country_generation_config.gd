@@ -26,7 +26,7 @@ extends Resource
 @export var balance_resistance: bool = true
 ## Attributes where a higher value makes a country harder to influence.
 @export var resistance_attributes: PackedStringArray = PackedStringArray([
-	"security", "infrastructure_health", "economic_health", "social_stability",
+	"security", "economic_health", "social_stability",
 	"government_capacity", "research_capacity", "international_cooperation",
 	"recovery_capacity", "adaptation", "offline_resilience"])
 ## Attributes where a higher value makes a country easier to influence; they
