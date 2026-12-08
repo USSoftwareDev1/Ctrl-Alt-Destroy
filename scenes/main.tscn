@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=26 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://scripts/ui/research_category_tabs.gd" id="23_cattabs"]
 [ext_resource type="Script" path="res://scripts/ui/sector_health_grid.gd" id="24_secgrid"]
 [ext_resource type="Script" path="res://scripts/ui/debug_sector_buttons.gd" id="25_dbgsectors"]
+[ext_resource type="Script" path="res://scripts/ui/debug_ability_button.gd" id="26_dbgability"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -511,3 +512,11 @@ map = NodePath("../../WorldView/WorldMap")
 layout_mode = 2
 script = ExtResource("25_dbgsectors")
 map = NodePath("../../DisplayArea/WorldView/WorldMap")
+
+[node name="DebugEntropyPulseButton" type="Button" parent="DebugResourcePanel" node_paths=PackedStringArray("map", "sectors")]
+layout_mode = 2
+theme_type_variation = &"DebugButton"
+text = "Use Entropy Pulse on selected sector"
+script = ExtResource("26_dbgability")
+map = NodePath("../../DisplayArea/WorldView/WorldMap")
+sectors = NodePath("../../DisplayArea/SystemsView/SectorBars")

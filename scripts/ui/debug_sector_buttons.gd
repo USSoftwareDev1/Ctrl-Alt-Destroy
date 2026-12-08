@@ -11,8 +11,8 @@ const DEBUG_SECTOR_BUTTON := preload("res://scripts/ui/debug_sector_button.gd")
 
 ## The world map whose selected country the buttons act on (WorldMap node).
 @export var map: Control
-## Health change each button makes (negative reduces; weakened by the
-## sector's Resilience like any incoming negative effect).
+## Health change each button makes (negative reduces). Exact: as debug
+## controls they bypass Resilience and other gameplay modifiers.
 @export var amount: float = -10.0
 ## Space between buttons.
 @export var gap: int = 6

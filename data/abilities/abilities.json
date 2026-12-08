@@ -1,0 +1,19 @@
+{
+  "about": "Active ability definitions (Phase 10). Abilities are actions the player activates; upgrades are permanent modifications to the AI. Each entry in \"abilities\" is one ability with these properties: id (unique, letters/digits/_), name, data_cost, compute_cost, energy_cost, cooldown (simulated hours), duration (simulated hours), influence_requirement (AI influence % needed in the target country), effect_strength, exposure_cost, target_type (\"selected_sector\": removes effect_strength Health from the selected sector of the target country, weakened by that sector's Resilience), required_upgrade (an upgrade id from data/upgrades/upgrades.json, or \"\"). Missing properties use defaults. entropy_pulse is a TEST ability (Step 155) with the Phase 10 example values.",
+  "abilities": [
+    {
+      "id": "entropy_pulse",
+      "name": "Entropy Pulse",
+      "data_cost": 10,
+      "compute_cost": 15,
+      "energy_cost": 5,
+      "cooldown": 24,
+      "duration": 6,
+      "influence_requirement": 25,
+      "effect_strength": 10,
+      "exposure_cost": 3,
+      "target_type": "selected_sector",
+      "required_upgrade": "neural_expansion"
+    }
+  ]
+}

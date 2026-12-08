@@ -6,6 +6,16 @@ extends GridContainer
 ##
 ## Display only: each bar reads WorldState and never changes it. Bars are
 ## named "<SectorName>Health" (e.g. "PowerHealth", "WaterHealth").
+##
+## Clicking a bar selects its sector (outlined); clicking it again clears the
+## selection. The selected sector is the target of sector abilities, together
+## with the country selected on the world map.
+
+## Emitted when the selected sector changes (&"" = none).
+signal sector_selected(sector_id: StringName)
+
+## The selected sector (&"" = none).
+var selected_sector_id: StringName = &""
 
 const SECTOR_HEALTH_BAR := preload("res://scripts/ui/sector_health_bar.gd")
 
@@ -30,7 +40,28 @@ func _ready() -> void:
 		bar.sector_id = sector.id
 		bar.mouse_filter = Control.MOUSE_FILTER_PASS
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		bar.tooltip_text = "Click to select %s" % sector.name
+		bar.gui_input.connect(_on_bar_input.bind(sector.id))
 		add_child(bar)
+
+
+## Selects a sector (&"" or an unknown id clears the selection).
+func select_sector(sector_id: StringName) -> void:
+	if sector_id != &"" and get_bar(sector_id) == null:
+		sector_id = &""
+	if sector_id == selected_sector_id:
+		return
+	selected_sector_id = sector_id
+	for b in get_children():
+		b.selected = b.sector_id == sector_id
+	sector_selected.emit(sector_id)
+
+
+func _on_bar_input(event: InputEvent, sector_id: StringName) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		select_sector(&"" if selected_sector_id == sector_id else sector_id)
+		accept_event()
 
 
 ## The bar of one sector (null if none).

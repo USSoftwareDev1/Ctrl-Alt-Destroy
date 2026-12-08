@@ -22,6 +22,7 @@ Player="*res://scripts/simulation/player.gd"
 Intel="*res://scripts/simulation/intel.gd"
 Upgrades="*res://scripts/simulation/upgrade_manager.gd"
 Modifiers="*res://scripts/simulation/modifier_manager.gd"
+Abilities="*res://scripts/simulation/ability_manager.gd"
 
 [display]
 

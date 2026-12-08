@@ -12,6 +12,16 @@ extends VBoxContainer
 @export var sector_id: StringName = &"power"
 ## Shown above the bar when no country is selected.
 @export var world_text: String = "World average"
+## Outline drawn around the bar while its sector is the selected one.
+@export var selection_color: Color = Color(0.8, 0.45, 1.0)
+@export var selection_width: float = 2.0
+
+## True while this bar's sector is selected (set by SectorHealthGrid).
+var selected := false:
+	set(v):
+		if selected != v:
+			selected = v
+			queue_redraw()
 
 var name_label: Label
 var target_label: Label
@@ -50,10 +60,18 @@ func _ready() -> void:
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(bar)
 	row.add_child(value_label)
+	# Clicks anywhere on the bar reach this container (for selecting the sector).
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	bar.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(name_label)
 	add_child(target_label)
 	add_child(row)
 	refresh()
+
+
+func _draw() -> void:
+	if selected:
+		draw_rect(Rect2(Vector2(-8, -6), size + Vector2(16, 12)), selection_color, false, selection_width)
 
 
 func _process(_delta: float) -> void:

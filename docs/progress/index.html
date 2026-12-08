@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step152_sector_overlay.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step155_entropy_pulse.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Test run (bottom buttons cropped off): the World map on the Water sector overlay. Japan (Water 35) shows red-orange, everything else at 100 is green; France is selected."
+  note: "Test run (bottom buttons cropped off): Systems screen for South Asia after two Entropy Pulses, one on Food and one on Water (both 92). Water is the selected sector (purple outline); the new debug item is at the bottom of DEBUG Resources."
 };
 const STEPS = [
   {
@@ -3379,6 +3379,91 @@ const STEPS = [
       "Unpause: every damaged sector recovers on its own. On the World screen, Sector health → choose a damaged sector to see it on the map."
     ],
     note: ""
+  },
+  {
+    n: 153, date: "8 Dec 2026", title: "AbilityDefinition data structure",
+    changed: [
+      "Phase 10 begins: active abilities, separate from upgrades. Upgrades permanently modify the AI; abilities are actions the player activates.",
+      "New AbilityDefinition, one reusable structure describing any ability as data, with the eleven properties from your table: Name, Data cost, Compute cost, Energy cost, Cooldown, Duration, Influence requirement, Effect strength, Exposure cost, Target type and Required upgrade. It also has an id, as every upgrade does, so other systems can refer to it (e.g. entropy_pulse).",
+      "Cooldown and duration are whole simulated hours (sim ticks). The influence requirement is a percent, 0–100. Target type comes from a list of known types, for now just \"Selected simulated sector\". Required upgrade is an upgrade id: your example, Neural Expansion, is neural_expansion.",
+      "Like UpgradeDefinition: it reads from and saves to JSON, copies and compares, keeps values within limits (no negative costs or hours, influence 0–100) and reports problems through validate(). Data only: no ability exists in the game yet, and nothing uses it yet."
+    ],
+    files: [
+      ["scripts/simulation/ability_definition.gd", "new"]
+    ],
+    tests: [
+      "New test, 18 checks, all pass. Every property and display name matches your table. Your example, Entropy Pulse (10 / 15 / 5, 24 h cooldown, 6 h duration, 25%, strength 10, exposure 3, selected sector, Neural Expansion), builds with every value, is valid, and neural_expansion is a real upgrade id.",
+      "It survives JSON and copying, defaults are sensible, values are kept within limits, and problems are reported (bad id, missing name, unknown target type, invalid upgrade id, exposure over 100%).",
+      "The UpgradeDefinition test and the three permanent tests also pass."
+    ],
+    verify: [
+      "Nothing changes in the game yet: this is the data structure the ability manager will use. In the open editor, click Reload, then open scripts/simulation/ability_definition.gd to see the properties listed at the top."
+    ],
+    note: "No new screenshot: data structure only."
+  },
+  {
+    n: 154, date: "8 Dec 2026", title: "Ability manager: costs, cooldowns, prerequisites",
+    changed: [
+      "New universal ability manager, the global \"Abilities\" (registered after Upgrades and Modifiers). It loads every ability's definition from data/abilities/abilities.json (new, empty until abilities are added) and decides whether the player may use one right now. One manager for all abilities, with no per-ability code.",
+      "It checks, in order: prerequisites (the required upgrade is owned, not just being researched; and the player's AI influence in the target country reaches the requirement, once a target is given), cooldown (none left) and resource costs (enough Data, Compute and Energy). Each problem comes back with a readable reason, e.g. \"Requires Neural Expansion\", \"Cooling down: 24 simulated hours left\", \"Not enough Data: needs 10, has 9\".",
+      "Cooldowns are kept per ability in simulated hours and count down one hour each sim tick: paused = they freeze, and they behave the same at any speed. A new game clears them.",
+      "Checking only: nothing is spent, no cooldown starts and no effect happens yet. Those are for the activation steps. Load problems are reported too (missing or repeated ids, a required upgrade that doesn't exist)."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "new"], ["data/abilities/abilities.json", "new (empty list)"], ["project.godot", "edited (Abilities global)"]
+    ],
+    tests: [
+      "New test, 28 checks, all pass, using your Entropy Pulse example as test data. A starting player is blocked only by the missing Neural Expansion, and owning it clears that. 10% influence in a target is too little, while exactly 25% is enough. Data 9 is short of 10, Compute and Energy shortfalls are both reported, and exactly the cost is enough. Checking never spends.",
+      "A 24-hour cooldown freezes while paused, reads 1 hour left after 23 hours and is ready after 24, announcing each change; each ability has its own. All four problems are listed together in order, 1× equals 4×, and a new game clears cooldowns.",
+      "Updated: Checkpoint 3 (the list of globals and tick listeners now includes Abilities) and the Step 153 test (the abilities file now exists, empty). The definition, modifier, upgrade and determinism tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload and press Play (F5): the Output panel shows \"Abilities: loaded 0 ability definition(s) from res://data/abilities/abilities.json\". Nothing else changes yet: there are no abilities to use until a later step adds one."
+    ],
+    note: "No new screenshot: simulation only."
+  },
+  {
+    n: 155, date: "8 Dec 2026", title: "Test ability: Entropy Pulse",
+    changed: [
+      "The first ability, Entropy Pulse, a test ability in data/abilities/abilities.json with the Phase 10 example values (10 Data / 15 Compute / 5 Energy, 24 h cooldown, 6 h duration, 25% influence, strength 10, Exposure 3, selected sector, requires Neural Expansion).",
+      "Using it hits one sector of one country for 10 Health. It goes through the normal sector damage path, so the sector's Resilience weakens it like any incoming negative effect: today's sectors have Resilience 20, so it lands as −8, while a sector with Resilience 0 loses the full 10. Only that sector changes. Infrastructure health and the Sector health map follow, and each use is announced with what actually landed.",
+      "Normal use checks the Step 154 requirements first (Neural Expansion owned, 25% influence in the target, no cooldown, enough resources) and refuses otherwise. This step doesn't yet spend the costs, start the cooldown, add Exposure or use the duration.",
+      "\"Selected sector\": click a sector bar on the Systems screen to select it (purple outline); click it again to clear. Together with the country selected on the map, that is the ability's target.",
+      "To try it: DEBUG Resources → \"Use Entropy Pulse on selected sector\". As a debug tool it skips the requirements, which a new game can't meet yet. It is disabled, saying why, until a country and a sector are selected."
+    ],
+    files: [
+      ["data/abilities/abilities.json", "edited (Entropy Pulse)"], ["scripts/simulation/ability_manager.gd", "edited (use, ability_used)"], ["scripts/ui/sector_health_grid.gd", "edited (click to select a sector)"], ["scripts/ui/sector_health_bar.gd", "edited (selection outline)"], ["scripts/ui/debug_ability_button.gd", "new"], ["scenes/main.tscn", "edited (debug item)"]
+    ],
+    tests: [
+      "New test, 25 checks, all pass. Entropy Pulse loads from the game data with the table's values. Normal use is refused without Neural Expansion or below 25% influence, and works once they're met: South Asia's Food 100 → 92, and only that sector in the whole world changed. Infrastructure health follows. A Resilience-0 sector loses the full 10, Health never goes below 0, and unknown abilities, countries and sectors are refused. Costs, cooldown and Exposure are untouched in this step.",
+      "Through the screen: the debug item is disabled with a reason until both are selected. Clicking the Food bar selected it (outlined) and the item took Food to 92 on screen; clicking Water moved the selection and the next pulse hit Water; clicking it again cleared the selection.",
+      "Steps 153–154 tests updated (the game now has one ability). The sector bars, debug-menu and three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload, press Play (F5) and pick a starting country. Click Systems, then click the Food bar: a purple outline marks it.",
+      "Open DEBUG Resources and click \"Use Entropy Pulse on selected sector\" (at the bottom): Food drops to 92, then 84 … Click a different bar to retarget; click the selected bar again to clear."
+    ],
+    note: ""
+  },
+  {
+    n: "155b", date: "8 Dec 2026", title: "Base vs adjusted damage; debug controls are exact",
+    changed: [
+      "Your decision: Resilience stays in Entropy Pulse's calculation. Its 10 is base damage before modifiers, so it lands as 8 on a sector with Resilience 20.",
+      "The ability tooltip now shows both numbers on separate lines, e.g. \"Base damage: 10\" and \"After Resilience 20%: 8\", for the selected sector. The ability manager provides them (get_base_damage, get_adjusted_damage) using the same calculation as the real hit.",
+      "Permanent rule (yours): gameplay abilities respect every applicable modifier unless explicitly designed otherwise, while developer debug controls bypass gameplay modifiers. So the per-sector debug items (\"Power health −10\" …) now change Health by exactly 10, bypassing Resilience, to set precise test states. The Entropy Pulse debug item still skips the ability's requirements, but its effect is the real gameplay effect, Resilience included.",
+      "No other systems changed; the ability manager and modifier calculations are as before."
+    ],
+    files: [
+      ["scripts/simulation/ability_manager.gd", "edited (get_base_damage, get_adjusted_damage)"], ["scripts/ui/debug_ability_button.gd", "edited (base and adjusted damage in the tooltip)"], ["scripts/ui/debug_sector_button.gd", "edited (exact, bypasses Resilience)"], ["scripts/ui/debug_sector_buttons.gd", "edited (comment)"]
+    ],
+    tests: [
+      "Full regression run. Tests that expected the debug items' old −8 now expect exactly −10: Power debug, Water, all sectors, Resilience, Checkpoint 4 and the sector overlay. The Entropy Pulse test gained checks for the two tooltip lines (10 and 8) and the manager's numbers.",
+      "Two clicks were lost to a real mouse movement during the run (Mexico in the selection tests; one Entropy Pulse click). They passed on rerun. Every test passes, including the three permanent tests."
+    ],
+    verify: [
+      "Play (F5), pick a country, Systems → click the Food bar. DEBUG Resources: \"Food health −10\" now takes it to exactly 90. Hover \"Use Entropy Pulse on selected sector\": it shows Base damage 10 and After Resilience 20%: 8; clicking it takes Food from 90 to 82."
+    ],
+    note: "Committed as a checkpoint before Step 156."
   }
 ];
 const SETTINGS = [

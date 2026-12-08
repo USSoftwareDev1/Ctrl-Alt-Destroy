@@ -3,9 +3,9 @@ extends Button
 ## world map by a fixed amount (default: Power Health −10).
 ##
 ## UI only: the change itself is made by WorldState.change_sector_health()
-## (so a negative amount is weakened by the sector's Resilience, like any
-## incoming negative effect),
-## which keeps Health within 0–100. Disabled while no country is selected or
+## with ignore_resilience = true: as a developer debug control it sets exact
+## numbers and bypasses gameplay modifiers such as Resilience (−10 removes
+## exactly 10). Health stays within 0–100. Disabled while no country is selected or
 ## when Health can't move any further in that direction.
 
 ## The world map whose selection this button acts on (WorldMap node).
@@ -29,7 +29,7 @@ func _ready() -> void:
 	if sector_name == "":
 		sector_name = String(sector_id).capitalize()
 	text = "%s health %s%s" % [sector_name, "+" if amount >= 0.0 else "−", _num(absf(amount))]
-	tooltip_text = "Debug: an effect of %s on the selected country's %s Health%s" % [_num(amount), sector_name, " (weakened by its Resilience)" if amount < 0.0 else ""]
+	tooltip_text = "Debug: change the selected country's %s Health by exactly %s (bypasses Resilience)" % [sector_name, _num(amount)]
 	pressed.connect(_apply)
 	map.region_selected.connect(func(_id): _refresh())
 	_world.sector_changed.connect(func(_c, _s, _h): _refresh())
@@ -40,7 +40,7 @@ func _ready() -> void:
 func _apply() -> void:
 	var id: String = map.selected_region_id
 	if id != "" and _world.has_country(id):
-		_world.change_sector_health(id, sector_id, amount)
+		_world.change_sector_health(id, sector_id, amount, true)   # debug: exact, bypasses modifiers
 
 
 func _refresh() -> void:
