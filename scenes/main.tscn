@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=19 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -15,6 +15,9 @@
 [ext_resource type="Script" path="res://scripts/ui/debug_attribute_button.gd" id="13_dbgbtn"]
 [ext_resource type="Script" path="res://scripts/ui/global_stability_display.gd" id="14_globstab"]
 [ext_resource type="Script" path="res://scripts/ui/map_overlay_selector.gd" id="15_ovsel"]
+[ext_resource type="Script" path="res://scripts/ui/resource_bar_display.gd" id="16_resbar"]
+[ext_resource type="Script" path="res://scripts/ui/debug_resource_panel.gd" id="17_dbgres"]
+[ext_resource type="Script" path="res://scripts/ui/debug_panel_button.gd" id="18_dbgpbtn"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -130,6 +133,35 @@ offset_bottom = 76.0
 grow_horizontal = 2
 mouse_filter = 2
 theme_type_variation = &"ResourceBarPanel"
+
+[node name="Resources" type="HBoxContainer" parent="ResourceBar"]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_right = 1000.0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 40
+script = ExtResource("16_resbar")
+
+[node name="DebugResourcesButton" type="Button" parent="ResourceBar" node_paths=PackedStringArray("panel")]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -196.0
+offset_top = 6.0
+offset_right = -24.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 2
+tooltip_text = "Debug: open a panel to set the five resources by hand"
+theme_type_variation = &"DebugButton"
+text = "DEBUG  Resources"
+script = ExtResource("18_dbgpbtn")
+panel = NodePath("../../DebugResourcePanel")
 
 [node name="DisplayArea" type="Panel" parent="." node_paths=PackedStringArray("nav_bar")]
 layout_mode = 1
@@ -414,3 +446,16 @@ grow_vertical = 0
 theme_type_variation = &"HeaderButtonRow"
 script = ExtResource("15_ovsel")
 map = NodePath("../WorldMap")
+
+[node name="DebugResourcePanel" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -384.0
+offset_top = 84.0
+offset_right = -24.0
+offset_bottom = 84.0
+grow_horizontal = 0
+script = ExtResource("17_dbgres")

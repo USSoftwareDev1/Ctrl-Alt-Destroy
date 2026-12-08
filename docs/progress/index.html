@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step40.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step49.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Real frame from the running app (bottom buttons cropped off): the Security overlay chosen with the new buttons at the bottom-left of the map; brighter blue means higher security."
+  note: "Real frame from the running app (bottom buttons cropped off): the DEBUG Resources panel open at the top right, with values typed in and the resource bar following them."
 };
 const STEPS = [
   {
@@ -1353,6 +1353,293 @@ const STEPS = [
       "Press Play (F5), click a country, press the debug button: only that country's Infrastructure health drops, by 10 each press.",
       "To see global stability move, lower a Stability range in config/country_generation_config.tres and run again: the header number and the map colours change."
     ]
+  },
+  {
+    n: 41, date: "7 Dec 2026", title: "Phase 5: persistent PlayerState for the stolen AI",
+    changed: [
+      "Added PlayerState (scripts/simulation/player_state.gd): the simulation record of the player's stolen AI, holding the five primary resources from your Phase 5 table: Data, Compute, Energy, AI Integrity and Exposure.",
+      "Limits: nothing can go below 0. Data, Compute and Energy have no upper limit; AI Integrity and Exposure are percentages and stop at 100. Out-of-range or invalid values are clamped.",
+      "Resources can be read and written directly or by name, nudged with change_value(), copied, compared, and turned into a dictionary or JSON and back without losing precision, ready for saving when a later step asks for it.",
+      "Persistent: a new global, Player, creates one PlayerState when the game starts and keeps it until the game quits. Switching screens or rebuilding the interface never replaces it.",
+      "Starting values match your table (Data 100, Compute 100, Energy 100, AI Integrity 100%, Exposure 0%) and are editable in config/player_config.tres.",
+      "Nothing uses the resources yet: no display, no income or costs, and ticks don't touch them. The Output panel now also says \"Player: created PlayerState …\" at start."
+    ],
+    files: [
+      ["scripts/simulation/player_state.gd", "new"], ["scripts/simulation/player.gd", "new"], ["scripts/simulation/player_config.gd", "new"], ["config/player_config.tres", "new"], ["project.godot", "edited (Player global)"]
+    ],
+    tests: [
+      "All three new scripts checked for errors: none.",
+      "Five resources in order with their names; limits hold (−5 → 0, 250000.5 stays, 140% → 100%, NaN → 0).",
+      "Copies are independent; a JSON round trip is exact; unknown keys are ignored.",
+      "Player global starts with the table's values. After changing Data, switching through all four screens and rebuilding the whole interface, it is still the same object with the same value.",
+      "200 simulated hours change nothing; reset gives fresh starting values; the world's checksum is unaffected.",
+      "Full regression passes. Updated two tests, not the game: the Checkpoint 3 test now expects the new Player global, and the Step 24 selection test retries a click that a real mouse movement over its window can swallow (it had failed about 1 run in 4, each time on a different country)."
+    ],
+    verify: [
+      "Godot asks to reload because project settings changed: use Project → Reload Current Project.",
+      "Project → Project Settings → Globals shows Player alongside SimClock and WorldState.",
+      "Press Play (F5): the Output panel shows \"Player: created PlayerState\" with Data 100, Compute 100, Energy 100, AI Integrity 100, Exposure 0. Nothing on screen changes yet.",
+      "Open config/player_config.tres to edit the starting values."
+    ],
+    note: "The screen looks the same as Step 40: this step adds the data structure the rest of Phase 5 builds on."
+  },
+  {
+    n: 42, date: "7 Dec 2026", title: "Data, Compute, Energy, AI Integrity and Exposure variables in PlayerState",
+    changed: [
+      "No code changes: these five variables were already added in Step 41, which went further than that step asked. They are data, compute, energy, ai_integrity and exposure in scripts/simulation/player_state.gd.",
+      "From now on, a step that asks only for a structure gets an empty structure; fields wait for the step that names them."
+    ],
+    files: [],
+    tests: [
+      "Step 41's tests already cover all five: names and order, limits (no negatives; AI Integrity and Exposure stop at 100%), copying and JSON round trip, and the Player global's starting values."
+    ],
+    verify: [
+      "Open scripts/simulation/player_state.gd: the five variables are near the top, each with its limit.",
+      "Press Play (F5): the Output panel lists all five in the \"Player: created PlayerState\" line."
+    ],
+    note: "The screen looks the same as Step 40."
+  },
+  {
+    n: 43, date: "7 Dec 2026", title: "Initial values: Data 100, Compute 100, Energy 100, AI Integrity 100, Exposure 0",
+    changed: [
+      "The Player global already started at these values (Step 41 read them from config/player_config.tres), but a PlayerState created on its own still started at all zeros.",
+      "Now every new PlayerState starts at Data 100, Compute 100, Energy 100, AI Integrity 100% and Exposure 0%, wherever it's created.",
+      "The values live in one place, config/player_config.tres, and are editable there. The same numbers are built into player_config.gd as a fallback if that file is ever missing.",
+      "Player.reset() now simply makes a new PlayerState. Loading a saved dictionary that lacks a resource gives it its initial value instead of 0."
+    ],
+    files: [
+      ["scripts/simulation/player_state.gd", "edited"], ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited (comment only)"]
+    ],
+    tests: [
+      "A new PlayerState, the Player global and the config file all give 100, 100, 100, 100, 0; so does the built-in fallback.",
+      "Editing the config to Data 250 / Exposure 12 changed what new states and Player.reset() start with; restoring it restored them.",
+      "Spending the current state doesn't change what a new state starts with.",
+      "Step 41's test updated for the new starting point (a bare PlayerState was 0s, now the initial values); full regression passes."
+    ],
+    verify: [
+      "Open config/player_config.tres in the Inspector: Start Data 100, Start Compute 100, Start Energy 100, Start AI Integrity 100, Start Exposure 0.",
+      "Press Play (F5): the Output panel's \"Player: created PlayerState\" line shows those values. Change one in the config, run again, and the line follows."
+    ],
+    note: "The screen looks the same as Step 40."
+  },
+  {
+    n: 44, date: "7 Dec 2026", title: "Resource bar shows Data, Compute, Energy, AI Integrity and Exposure",
+    changed: [
+      "The empty resource bar under the header now shows the five resources left to right: Data 100, Compute 100, Energy 100, AI Integrity 100%, Exposure 0%.",
+      "Each is a small grey name followed by its value in monospace. Values are green; Exposure is red, as in your table, since it's the one to keep low. The two percentage resources get a %.",
+      "Values are rounded down, so the bar never shows more than you have (37.9 Data shows as 37).",
+      "Hovering a resource shows what it's for (the descriptions from your table).",
+      "The bar reads the Player global every frame, so any change shows on the next frame, even while paused. It only reads: it never changes a resource, and the frame rate can't affect gameplay.",
+      "Which resources use red, the gap and the tooltips are settings on the Resources node; the text styles are ResourceName, ResourceValue and ResourceValueWarning in the theme."
+    ],
+    files: [
+      ["scripts/ui/resource_bar_display.gd", "new"], ["scenes/main.tscn", "edited"], ["themes/extinction_theme.tres", "edited"]
+    ],
+    tests: [
+      "New script checked for errors: none.",
+      "Five resources in order with their starting values; four green, Exposure red.",
+      "Inside the resource bar, vertically centred, 24 px from the left, with clear gaps; all five fit at 1280×720, 1920×1080 and 2400×900.",
+      "Changed all five while paused (37.9, 40, 1,234,567, 72.5%, 9.99%): the bar showed 37, 40, 1234567, 72%, 9% on the next frame; reset showed the starting values again.",
+      "50 simulated hours and 30 frames of display left the resources unchanged.",
+      "The Step 10 screen-switch check added the scene before the globals finished starting and hit an error: the bar now waits quietly until Player is ready. Full regression passes."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Under the header: Data 100, Compute 100, Energy 100, AI Integrity 100%, Exposure 0% (red).",
+      "Hover each one to read its description. Nothing changes them yet, so the numbers stay put."
+    ]
+  },
+  {
+    n: 45, date: "7 Dec 2026", title: "One Data point every simulated hour",
+    changed: [
+      "The Player global now listens to the hourly simulation tick and adds 1 Data each simulated hour: 101 after Hour 01, 124 after a full day.",
+      "It runs only on the simulation tick, never on frames or real time: pausing stops it, and 1×, 2× and 4× give exactly the same Data for the same number of hours (4× just gets there sooner).",
+      "Only Data changes. Compute, Energy, AI Integrity, Exposure and every country are untouched.",
+      "The amount is editable as Data Per Hour (under Income) in config/player_config.tres.",
+      "The resource bar already re-reads values every frame, so Data visibly counts up with the clock."
+    ],
+    files: [
+      ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"]
+    ],
+    tests: [
+      "Changed scripts checked for errors: none.",
+      "1 hour → 101; 24 hours → 124; 124 hours → 224, with the other four resources and the world's checksum unchanged.",
+      "Paused: 500 real seconds and a request for 10 more hours added nothing.",
+      "At 1×, nothing after 0.99 s; +1 the moment the hour completes.",
+      "Determinism: 240 hours at 1×, 2× and 4×, fed at 60 fps, 144 fps, 3 fps and 0.75-second frames (12 runs, 80 to 34,561 frames each): Data always exactly 100 + hours passed; 240 hours = 340 Data at every speed.",
+      "Data Per Hour 2.5: four hours gave +10.",
+      "Real game loop at 4× for about 2.6 s: 10 hours passed and the bar showed Data 110.",
+      "Updated three earlier tests that assumed the clock changed nothing (Checkpoint 3 now allows Player's income as a tick listener; Steps 41 and 44 expect the hourly Data). Full regression passes."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Watch Data in the resource bar: it goes up by 1 each time the header clock moves an hour.",
+      "Pause: Data stops. Try 4×: it climbs four times as fast, still exactly one per hour on the clock.",
+      "To change the rate, edit Data Per Hour in config/player_config.tres."
+    ]
+  },
+  {
+    n: 46, date: "7 Dec 2026", title: "Function to try spending Data, reporting success",
+    changed: [
+      "Added try_spend_data(amount) to PlayerState. If there's enough Data it subtracts the amount and returns true; if not, it changes nothing and returns false.",
+      "You can never spend more than you have, so Data never goes negative. Spending exactly everything succeeds; spending 0 succeeds and changes nothing.",
+      "A negative or invalid amount is refused, so the function can't be used to gain Data.",
+      "Use it as Player.get_state().try_spend_data(amount). Nothing in the game calls it yet: there's no button or upgrade that spends Data."
+    ],
+    files: [
+      ["scripts/simulation/player_state.gd", "edited"]
+    ],
+    tests: [
+      "Script checked for errors: none.",
+      "100 → spend 30 → 70; spend 70.5 refused; spend 70 → 0; spend 1 at 0 refused; spend 0 succeeds.",
+      "−20, NaN and infinity refused with Data unchanged; 12.25 of 50 leaves 37.75; the other four resources never change.",
+      "Spending 3 again and again from 10: exactly three succeed, 1 left, never negative.",
+      "On the live Player: 150 refused at 100 Data, then succeeds after 50 hours of income; income carries on afterwards.",
+      "In a running game at 1×, 2× and 4×, the same spends happened at the same simulated hour with the same final Data.",
+      "The resource bar showed 58 after spending 42. Full regression passes."
+    ],
+    verify: [
+      "Nothing visible changes in the game yet: no control spends Data.",
+      "Open scripts/simulation/player_state.gd and find try_spend_data near the end, with its rules in the comment above it."
+    ],
+    note: "The screen looks the same as Step 45."
+  },
+  {
+    n: 47, date: "7 Dec 2026", title: "Separate consume and restore functions for Compute and Energy",
+    changed: [
+      "Added four functions to PlayerState: try_consume_compute, restore_compute, try_consume_energy and restore_energy.",
+      "Consume works like spending Data: it subtracts the amount and returns true only if there's enough; otherwise it changes nothing and returns false, so Compute and Energy never go negative.",
+      "Restore adds the amount back and returns true. Compute and Energy have no upper limit, so restoring can take them above their starting 100.",
+      "Negative or invalid amounts are refused by all four, so consume can't add and restore can't take away.",
+      "try_spend_data now shares the same internal check; its behaviour is unchanged.",
+      "Nothing in the game consumes or restores yet, and nothing restores on its own over time."
+    ],
+    files: [
+      ["scripts/simulation/player_state.gd", "edited"]
+    ],
+    tests: [
+      "Script checked for errors: none.",
+      "For both Compute and Energy: consume 40 of 100 → 60; 60.5 refused; all 60 → 0; 1 more refused; 0 succeeds; −5, NaN and infinity refused.",
+      "Restore 25 → 25, 7.5 → 32.5, +500 → 532.5 (no cap); −10, NaN and infinity refused; 0 succeeds.",
+      "Each function changes only its own resource; consuming then restoring the same amount returns exactly to where it was.",
+      "try_spend_data still gives the same results.",
+      "On the live Player, after consuming 30 Compute and 45 Energy, 24 hours changed only Data; the resource bar showed Compute 75 after restoring 5, and Energy 55.",
+      "Full regression passes."
+    ],
+    verify: [
+      "Nothing visible changes in the game yet: no control uses these functions.",
+      "Open scripts/simulation/player_state.gd: the four functions follow try_spend_data, each with its rules in the comment above it."
+    ],
+    note: "The screen looks the same as Step 45."
+  },
+  {
+    n: 48, date: "7 Dec 2026", title: "No resource can become negative",
+    changed: [
+      "This rule was already enforced: since Step 41, every change to a resource passes through PlayerState's clamp, which turns anything below zero (or invalid) into 0. An audit found no other way to write a resource.",
+      "Added a permanent test, tests/player_resources_test.gd, that tries every way a resource can change with hostile values and runs 20,000 random operations, so this stays true as later steps add features.",
+      "The starting values in config/player_config.tres can no longer be set below 0 in the Inspector (they were already clamped when the game started, but silently).",
+      "Documented the guarantee in the PlayerState code."
+    ],
+    files: [
+      ["tests/player_resources_test.gd", "new"], ["scripts/simulation/player_config.gd", "edited"], ["scripts/simulation/player_state.gd", "edited (comments only)"]
+    ],
+    tests: [
+      "New permanent test passes (6 checks): direct writes, set_value, change_value and loading from a dictionary with −1, −0.0001, −0, −100, −10¹², NaN and −∞; overspending and invalid amounts refused by every spend/consume/restore function; spending everything leaves 0; a config with negative starting values; hourly income at −7 Data per hour for 100 hours stops at 0; 20,000 seeded random operations.",
+      "Proved the test can catch the problem: with the zero limit temporarily removed, it failed 4 of 6 checks (Data reached −600); with the limit back, all pass.",
+      "Looked at negative zero: Godot keeps its sign internally but treats it as equal to 0 and prints and saves it as 0.0, so it never appears negative. The original clamp is kept unchanged.",
+      "Both permanent tests and the full regression pass."
+    ],
+    verify: [
+      "Run the new test from the project folder:",
+      "Godot_v4.7.2-stable_win64_console.exe --path . --quit-after 20000 --script res://tests/player_resources_test.gd",
+      "It prints RESULT: all passed (6 checks).",
+      "In config/player_config.tres, try typing −5 into Start Data: the Inspector stops at 0."
+    ],
+    note: "The screen looks the same as Step 45."
+  },
+  {
+    n: 49, date: "7 Dec 2026", title: "Debug panel for setting all five resources by hand",
+    changed: [
+      "Added a \"DEBUG Resources\" button at the right end of the resource bar (amber, like the other debug button). Clicking it opens a small panel below it; clicking again closes it.",
+      "The panel has a number field for each resource: Data, Compute, Energy, AI Integrity and Exposure. Type a value and press Enter (or click away), or use the arrows or mouse wheel to step by 1.",
+      "While you're not editing a field it shows the live value, so you can watch Data count up; a field you're typing in isn't overwritten.",
+      "Changes go through PlayerState, so the limits still hold: nothing below 0, AI Integrity and Exposure at most 100%. Data, Compute and Energy fields go to 10,000 with the arrows but accept any larger number typed in.",
+      "The resource bar follows every change immediately. The panel only changes the player's resources, never the world.",
+      "The arrow step and the arrow range are settings on the DebugResourcePanel node; the panel style is DebugPanel / DebugTitle in the theme."
+    ],
+    files: [
+      ["scripts/ui/debug_resource_panel.gd", "new"], ["scripts/ui/debug_panel_button.gd", "new"], ["scenes/main.tscn", "edited"], ["themes/extinction_theme.tres", "edited"]
+    ],
+    tests: [
+      "Both new scripts checked for errors: none.",
+      "Hidden at start; the button opens and closes it and stays lit while it's open; the five fields start at 100, 100, 100, 100 %, 0 %.",
+      "Typing 2500, 37, 0, 64 and 85 with Enter set the PlayerState to exactly those, and the resource bar showed them.",
+      "Limits: Exposure 150 → 100%, Data −40 → 0, Compute 99,999 accepted. One arrow step added exactly 1 Energy.",
+      "Data's field counted from 10 to 15 over 5 simulated hours; a field being typed in wasn't overwritten by the live value.",
+      "60 untouched frames changed nothing; the world's checksum was unaffected.",
+      "At 1280×720, 1920×1080 and 2400×900 the panel is fully on screen and the button stays clear of the resource readout.",
+      "Both permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click DEBUG Resources at the right end of the resource bar. Type 500 into Data and press Enter: the resource bar shows Data 500.",
+      "Try Exposure 150: it stops at 100%. Try Data −10: it stops at 0.",
+      "Click DEBUG Resources again to close the panel."
+    ]
+  },
+  {
+    n: 50, date: "7 Dec 2026", title: "Resource history log: when and why each resource changes",
+    changed: [
+      "Added a resource history (scripts/simulation/resource_history.gd) kept by the Player global. Every change to any of the five resources adds an entry: the simulated time (day, hour and total hours), which resource, the value before and after, the change, and the reason.",
+      "It catches every change, however it's made: PlayerState now reports each real change itself, so nothing can slip past the log. Changes that leave a value the same (including attempts beyond a limit) aren't logged, and neither are refused spends.",
+      "Reasons: \"Hourly income\" for the hourly Data; \"Debug panel\" for the debug panel; spend, consume and restore take a reason (defaults \"Data spent\", \"Compute consumed\", \"Compute restored\", and the same for Energy); set_value and change_value take one too; anything else is logged as \"Unspecified\".",
+      "The log keeps the newest 1,000 entries (older ones are dropped) and starts empty for a new game. Entries can be listed all at once, per resource, or the latest few, and turned into a readable line.",
+      "Each change is also printed to Godot's Output panel, e.g. \"Player: Day 1, Hour 01  Data +1 (100 → 101)  Hourly income\". There's no on-screen history view yet.",
+      "History Limit and Print History are under History in config/player_config.tres; the debug panel's reason is a setting on its node."
+    ],
+    files: [
+      ["scripts/simulation/resource_history.gd", "new"], ["scripts/simulation/player_state.gd", "edited"], ["scripts/simulation/player.gd", "edited"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"], ["scripts/ui/debug_resource_panel.gd", "edited"]
+    ],
+    tests: [
+      "All changed scripts checked for errors: none.",
+      "Three hours gave three Data entries stamped Day 1 Hour 01, 02 and 03, each +1 with reason Hourly income; an entry on Day 2 Hour 01 was stamped so (25 total hours).",
+      "A spend was logged with its reason; a refused spend wasn't. Consume and restore used their default reasons; a direct change was logged as Unspecified.",
+      "No entry when a value doesn't change; Exposure pushed from 12.5 to 100 and then to 250 logged only the first.",
+      "Typing 500 into Compute on the debug panel logged 75 → 500, reason Debug panel.",
+      "Limit 5 over 8 hours kept the newest 5 (Hours 04–08) and counted 3 dropped; handed-out entries are copies; reset starts empty; the world is unaffected.",
+      "48 hours at 1×, 2× and 4×, at 60 fps and 2 fps, with a purchase along the way: identical history every time.",
+      "Both permanent tests and the full regression pass; a 300-frame run printed one history line per hour."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Watch Godot's Output panel: each simulated hour adds a line like \"Player: Day 1, Hour 01  Data +1 (100 → 101)  Hourly income\".",
+      "Open DEBUG Resources and set Energy to 50: the Output panel shows \"Energy −50 (100 → 50)  Debug panel\" with the current day and hour.",
+      "To stop the printing, untick Print History in config/player_config.tres; the log is still kept."
+    ],
+    note: "The screen looks the same as Step 49: the history is recorded and printed to the Output panel, not shown on screen."
+  },
+  {
+    n: "C5", date: "7 Dec 2026", title: "Resources accumulate, can be spent, and the interface reflects every transaction",
+    changed: [
+      "No code changes: this checkpoint verifies Phase 5 as a whole.",
+      "Data accumulates by 1 per simulated hour; Data can be spent, Compute and Energy consumed and restored; every change shows in the resource bar and is recorded in the resource history with its time and reason.",
+      "Worth knowing: only Data accumulates over time so far (Step 45). Compute and Energy stay where they are until something consumes or restores them.",
+      "In the game itself, the only control that changes resources is the DEBUG Resources panel; nothing in normal play spends Data yet.",
+      "The history is printed to Godot's Output panel, not shown on screen. The resource bar shows whole numbers rounded down, so a fractional change (e.g. 0.5) shows once it crosses a whole number."
+    ],
+    files: [],
+    tests: [
+      "Ran the real game loop at 4× for 6 seconds (990 frames, 23 simulated hours) doing a transaction of every kind: a 50 Data purchase, a refused 10,000 Data purchase, consuming 35 Compute and 60 Energy, restoring 20 Energy, −15 AI Integrity and +22 Exposure.",
+      "Every transaction gave the right result; Data ended at 100 + 23 − 50 = 73.",
+      "Compared the resource bar with the actual values on every frame: it matched on all of them, updating the frame after each change.",
+      "The history reconciles exactly: starting values plus every logged change equal the current values for all five; all six transactions appear in order with their reasons, one income entry per hour, and no trace of the refused purchase.",
+      "A debug panel edit (Data 999) showed in the state, the bar and the history together; 120 paused frames changed and logged nothing."
+    ],
+    verify: [
+      "Press Play (F5) and watch Data climb by 1 each hour in the resource bar, with a matching line per hour in the Output panel.",
+      "Use DEBUG Resources to change any resource: the bar updates at once and the Output panel logs it as \"Debug panel\".",
+      "Pause: nothing changes and nothing is logged."
+    ]
   }
 ];
 const SETTINGS = [
@@ -1390,6 +1677,12 @@ const SETTINGS = [
   ["Debug button", "Infrastructure health −10 on the selected country", "InfoPanel → DebugInfraButton (Attribute, Amount)"],
   ["Global stability", "Social stability weighted by population weight; starts at 56.80; shown in the header", "config/global_stats_config.tres; Header → GlobalStability"],
   ["Map overlays", "Stability (start), Security, AI influence, Alert level; buttons bottom-left of the map", "config/map_coloring_config.tres → Overlays, Default Overlay"],
+  ["PlayerState", "Data 100, Compute 100, Energy 100, AI Integrity 100%, Exposure 0%; one for the whole game", "config/player_config.tres; Global Player"],
+  ["Resource history", "Every resource change with time and reason; newest 1,000 kept; printed to Output", "config/player_config.tres → History (History Limit, Print History)"],
+  ["Resource debug panel", "DEBUG Resources button (resource bar, right); fields for all five; arrow step 1", "ResourceBar → DebugResourcesButton; DebugResourcePanel (Arrow Step, Soft Max)"],
+  ["Resource limits", "No resource below 0; AI Integrity and Exposure at most 100%; permanent test", "scripts/simulation/player_state.gd; tests/player_resources_test.gd"],
+  ["Data income", "+1 Data per simulated hour", "config/player_config.tres → Income → Data Per Hour"],
+  ["Resource display", "Five resources in the resource bar; Exposure in red; tooltips", "ResourceBar → Resources; theme ResourceName/Value/ValueWarning"],
   ["WorldState", "One CountryState per map country (59), list from regions.json", "Global WorldState; scripts/simulation/world_state.gd"],
   ["Info panel name", "Selected region's name, bold 22 px; empty text \"No country selected\"", "InfoPanel → SelectedName; theme InfoTitle, InfoEmpty"],
   ["Renderer", "Forward+", "Rendering → Renderer"],

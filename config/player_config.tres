@@ -1,0 +1,14 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/player_config.gd" id="1_pc"]
+
+[resource]
+script = ExtResource("1_pc")
+start_data = 100.0
+start_compute = 100.0
+start_energy = 100.0
+start_ai_integrity = 100.0
+start_exposure = 0.0
+data_per_hour = 1.0
+history_limit = 1000
+print_history = true
