@@ -5,8 +5,9 @@ extends HBoxContainer
 ## Display only: reads the Player global's PlayerState and never changes it.
 ## Each resource is a name followed by its value; percentage resources get a
 ## "%". Values are shown rounded down, so the bar never shows more than you
-## have. Resources listed in warning_resources (Exposure) use the red warning
-## style, and the rest use green. Hovering a resource explains it.
+## have. A resource with a maximum (listed in resource_limits) shows it after a
+## slash, e.g. Compute "100 / 110". Resources listed in warning_resources
+## (Exposure) use the red warning style, and the rest use green. Hovering a resource explains it.
 ##
 ## After the resources, separated by a thin divider, it shows the global AI
 ## influence: every country's AI influence averaged by population weight
@@ -19,12 +20,14 @@ extends HBoxContainer
 
 ## Resources drawn in the red warning style (ones you want to keep low).
 @export var warning_resources: Array[StringName] = [&"exposure"]
+## Resources shown with their maximum: resource -> the PlayerState limit.
+@export var resource_limits := {&"compute": &"max_compute"}
 ## Space between a resource's name and its value, in pixels.
 @export var name_value_gap: int = 8
 ## Tooltip for each resource.
 @export var descriptions := {
 	&"data": "Data: spendable research and upgrade currency.",
-	&"compute": "Compute: available capacity for active AI abilities.",
+	&"compute": "Compute: available capacity for active AI abilities (current / maximum).",
 	&"energy": "Energy: resource needed to sustain the AI.",
 	&"ai_integrity": "AI Integrity: the operational health of the stolen intelligence.",
 	&"exposure": "Exposure: the visibility of your fictional activity.",
@@ -122,5 +125,7 @@ func _refresh() -> void:
 		return
 	for r in _values:
 		var t := format_value(r, s.get_value(r))
+		if resource_limits.has(r):
+			t += " / " + format_value(resource_limits[r], s.get_value(resource_limits[r]))
 		if _values[r].text != t:
 			_values[r].text = t

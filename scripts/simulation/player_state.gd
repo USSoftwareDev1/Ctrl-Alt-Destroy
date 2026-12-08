@@ -18,9 +18,12 @@ extends RefCounted
 ## AI Integrity 100%, Exposure 0%). If that file is missing, the same values
 ## built into player_config.gd are used.
 ##
-## Limits: no resource can ever be negative (every change is clamped at 0). Data, Compute and Energy have no upper
-## limit; AI Integrity and Exposure are percentages and stop at 100. Values
-## outside the limits are clamped when set; an invalid number becomes 0.
+## Limits: no resource can ever be negative (every change is clamped at 0).
+## Compute can't go above max_compute (100 at the start, start_max_compute in
+## config/player_config.tres; upgrades can raise it). Data and Energy have no
+## upper limit; AI Integrity and Exposure are percentages and stop at 100.
+## Values outside the limits are clamped when set; an invalid number becomes 0.
+## Lowering max_compute below the current Compute lowers Compute with it.
 
 const MIN_VALUE := 0.0
 ## Upper limit of the percentage resources.
@@ -39,13 +42,17 @@ const RESOURCES: Array[StringName] = [
 ## Resources measured as a percentage (0–100).
 const PERCENT_RESOURCES: Array[StringName] = [&"ai_integrity", &"exposure"]
 
-## Display name of each resource.
+## Resource limits (not resources themselves, but stats upgrades can change).
+const LIMITS: Array[StringName] = [&"max_compute"]
+
+## Display name of each resource and limit.
 const LABELS := {
 	&"data": "Data",
 	&"compute": "Compute",
 	&"energy": "Energy",
 	&"ai_integrity": "AI Integrity",
 	&"exposure": "Exposure",
+	&"max_compute": "Max Compute",
 }
 
 ## Reason recorded for a change made without one (e.g. setting a property
@@ -59,6 +66,14 @@ var on_change: Callable
 
 var _reason := ""
 
+## Highest value Compute can have (0 or more).
+var max_compute: float = INF:
+	set(v):
+		var old := max_compute
+		max_compute = _clamp(v, false)
+		_report(&"max_compute", old, max_compute)
+		if compute > max_compute:
+			compute = max_compute
 var data: float = 0.0:
 	set(v):
 		var old := data
@@ -67,7 +82,7 @@ var data: float = 0.0:
 var compute: float = 0.0:
 	set(v):
 		var old := compute
-		compute = _clamp(v, false)
+		compute = minf(_clamp(v, false), max_compute)
 		_report(&"compute", old, compute)
 var energy: float = 0.0:
 	set(v):
@@ -105,6 +120,7 @@ static func load_config() -> Resource:
 
 ## Sets every resource to the starting values in a PlayerConfig resource.
 func apply_config(config: Resource) -> void:
+	max_compute = config.start_max_compute
 	data = config.start_data
 	compute = config.start_compute
 	energy = config.start_energy
@@ -122,6 +138,12 @@ static func is_percent(resource: StringName) -> bool:
 	return PERCENT_RESOURCES.has(resource)
 
 
+## True if `stat` is a resource or a resource limit (e.g. max_compute):
+## anything get_value / set_value / change_value accept.
+static func is_stat(stat: StringName) -> bool:
+	return RESOURCES.has(stat) or LIMITS.has(stat)
+
+
 ## A state holding the starting values from a PlayerConfig resource.
 static func from_config(config: Resource) -> RefCounted:
 	var s = load("res://scripts/simulation/player_state.gd").new()
@@ -129,18 +151,19 @@ static func from_config(config: Resource) -> RefCounted:
 	return s
 
 
-## Reads a resource by name. Unknown names report an error and return 0.
+## Reads a resource (or limit, e.g. max_compute) by name. Unknown names
+## report an error and return 0.
 func get_value(resource: StringName) -> float:
-	if not is_resource(resource):
+	if not is_stat(resource):
 		push_error("PlayerState: unknown resource '%s'" % resource)
 		return 0.0
 	return get(resource)
 
 
-## Sets a resource by name (clamped to its limits). Unknown names report an error.
-## `reason` says why, for the resource history.
+## Sets a resource (or limit) by name, clamped to its limits. Unknown names
+## report an error. `reason` says why, for the resource history.
 func set_value(resource: StringName, value: float, reason: String = "") -> void:
-	if not is_resource(resource):
+	if not is_stat(resource):
 		push_error("PlayerState: unknown resource '%s'" % resource)
 		return
 	_set_with_reason(resource, value, reason)
@@ -171,8 +194,8 @@ func try_consume_compute(amount: float, reason: String = "Compute consumed") -> 
 	return _try_take(&"compute", amount, reason)
 
 
-## Restores `amount` Compute (adds it back). Returns true if it was added.
-## Compute has no upper limit. Negative or invalid amounts are refused
+## Restores `amount` Compute (adds it back), up to max_compute. Returns true
+## unless the amount is refused. Negative or invalid amounts are refused
 ## (returns false, changes nothing), so this can't be used to take Compute away.
 func restore_compute(amount: float, reason: String = "Compute restored") -> bool:
 	return _give(&"compute", amount, reason)
@@ -225,19 +248,21 @@ func _report(resource: StringName, old_value: float, new_value: float) -> void:
 	on_change.call(resource, old_value, new_value, _reason if _reason != "" else DEFAULT_REASON)
 
 
-## All values as a Dictionary {resource: value, ...}; survives a JSON round trip.
+## All values as a Dictionary {resource: value, ..., limit: value}; survives a
+## JSON round trip. The five resources come first, then the limits.
 func to_dict() -> Dictionary:
 	var d := {}
-	for r in RESOURCES:
+	for r in RESOURCES + LIMITS:
 		d[String(r)] = get(r)
 	return d
 
 
-## Builds a state from a Dictionary made by to_dict(). Missing resources keep
+## Builds a state from a Dictionary made by to_dict(). Missing values keep
 ## their initial values; unknown keys are ignored; values are clamped.
+## Limits are applied first, so Compute is checked against the saved maximum.
 static func from_dict(d: Dictionary) -> RefCounted:
 	var s = load("res://scripts/simulation/player_state.gd").new()
-	for r in RESOURCES:
+	for r in LIMITS + RESOURCES:
 		if d.has(String(r)):
 			s.set(r, float(d[String(r)]))
 	return s
@@ -248,11 +273,11 @@ func copy() -> RefCounted:
 	return from_dict(to_dict())
 
 
-## True if every resource is exactly equal to `other`'s.
+## True if every resource and limit is exactly equal to `other`'s.
 func equals(other: RefCounted) -> bool:
 	if other == null:
 		return false
-	for r in RESOURCES:
+	for r in RESOURCES + LIMITS:
 		if get(r) != other.get(r):
 			return false
 	return true

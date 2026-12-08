@@ -7,6 +7,9 @@ extends Resource
 @export_range(0.0, 1000.0, 0.1, "or_greater") var start_data: float = 100.0
 ## Capacity for active AI abilities at the start (0 or more).
 @export_range(0.0, 1000.0, 0.1, "or_greater") var start_compute: float = 100.0
+## Maximum Compute at the start: Compute can never go above this limit.
+## Upgrades can raise it (Enhanced Processing adds 10%).
+@export_range(0.0, 1000.0, 0.1, "or_greater") var start_max_compute: float = 100.0
 ## Energy available to sustain the AI at the start (0 or more).
 @export_range(0.0, 1000.0, 0.1, "or_greater") var start_energy: float = 100.0
 ## Operational health of the AI at the start (percent, 0–100).

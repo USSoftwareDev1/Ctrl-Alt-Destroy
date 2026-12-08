@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/checkpoint6.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/checkpoint7.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Real frame from the running app (bottom buttons cropped off): day 181 of a hands-off game started in South Asia. All 59 countries are influenced (global 89.5%), Data is 12,788, and the terminal is reporting milestones."
+  note: "Checkpoint 7 run (bottom buttons cropped off): Botnet Relay and Quantum Cache exist only as two entries added to upgrades.json. They got their own Network tab, nodes, line, details, research, upkeep and effects with no code changes."
 };
 const STEPS = [
   {
@@ -2013,6 +2013,565 @@ const STEPS = [
       "Press Play (F5), click a country, choose the AI influence overlay and run at 4×.",
       "Without doing anything else, watch Data and Global AI influence climb in the resource bar, countries turn purple (each pulsing when first reached), and INTEL reports appear in the terminal."
     ]
+  },
+  {
+    n: 63, date: "8 Dec 2026", title: "Phase 7: reusable UpgradeDefinition data structure",
+    changed: [
+      "Added UpgradeDefinition (scripts/simulation/upgrade_definition.gd): one reusable structure for every upgrade, holding the 14 properties from your Phase 7 table: ID, Name, Description, Category, Cost, Tier, Prerequisites, Exclusions, Modifiers, Upkeep, Research time, Icon, Maximum level and Refund value.",
+      "Upgrades are meant to be written as data: a definition is built from a dictionary (e.g. one entry of a JSON file) and turns back into one, so upgrades never need their own code.",
+      "Shapes: Prerequisites and Exclusions are lists of upgrade ids; Modifiers is a list of {target, operation, value} entries (kept as written; the engine will interpret them in a later step); Upkeep is resource → amount per simulated hour (e.g. compute 2); Research time is in simulated hours; Icon is an image path.",
+      "Values are kept sensible: no negative cost, time, upkeep or refund; tier and maximum level at least 1; ids trimmed, blanks and repeats dropped; numbers written as text are accepted. validate() lists anything else that looks wrong (missing name or category, an upgrade requiring or excluding itself, a prerequisite that's also excluded, a modifier without a target or number, an unknown upkeep resource, a refund above the cost).",
+      "Data structure only: nothing loads upgrade files, buys, researches or applies upgrades yet, and nothing in the game uses it."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_definition.gd", "new"]
+    ],
+    tests: [
+      "Script checked for errors: none.",
+      "The 14 properties match your table, in order, with sensible defaults (tier 1, max level 1, everything else empty or 0).",
+      "A full test entry read every property correctly from a dictionary, ignored an unknown key, passed validation, survived a JSON round trip exactly, and its copies were independent (including nested modifiers).",
+      "Limits: −5 cost, −1 time, −3 refund → 0; tier 0 and max level −2 → 1; negative or zero upkeep dropped; \"1.5\" read as 1.5; duplicate and blank ids removed; NaN cost → 0.",
+      "A deliberately broken entry produced 10 clear validation messages; a missing id and an id with a space were reported.",
+      "Confirmed nothing else in the game uses it yet. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the editor, open scripts/simulation/upgrade_definition.gd: the comment at the top lists all 14 properties with their purposes.",
+      "Nothing in the game changes yet."
+    ],
+    note: "The screen looks the same as Checkpoint 6: this step adds the data structure the upgrade engine builds on."
+  },
+  {
+    n: 64, date: "8 Dec 2026", title: "Upgrade manager that loads upgrade definitions from a data file",
+    changed: [
+      "Added the upgrade manager (scripts/simulation/upgrade_manager.gd), a new global called Upgrades. At start-up it reads data/upgrades/upgrades.json and turns every entry into an UpgradeDefinition. There is no code for individual upgrades: adding one means adding an entry to the file.",
+      "The data file exists and describes its format at the top, but its list is empty for now (no step has asked for actual upgrades). The tests used their own files.",
+      "It checks the whole set while loading and reports problems in plain words (Output panel and get_load_problems()): entries that aren't objects, have no id or reuse an id are skipped; each upgrade's own checks; prerequisites or exclusions naming upgrades that don't exist; and prerequisite loops (A needs B needs C needs A), which could never be bought. Other upgrades still load, so one typo never hides the rest.",
+      "Lookups: by id, all upgrades in file order, by category, by tier, and the list of categories. Definitions are handed out as copies, so nothing outside the manager can change them by accident.",
+      "Only loading and lookup: nothing is bought, researched or applied yet. The file path is in config/upgrade_config.tres."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "new"], ["scripts/simulation/upgrade_config.gd", "new"], ["config/upgrade_config.tres", "new"], ["data/upgrades/upgrades.json", "new"], ["project.godot", "edited (Upgrades global)"]
+    ],
+    tests: [
+      "New scripts checked for errors: none. At start-up the Output panel says \"Upgrades: loaded 0 upgrade definition(s) from res://data/upgrades/upgrades.json\".",
+      "A 4-upgrade test file (a root, two mutually exclusive branches and a capstone) loaded with no problems, in file order; every property matched the file; copies were independent; lookups by id, category and tier were correct.",
+      "A deliberately broken file kept the 6 usable upgrades and reported 7 problems: a non-object entry, a missing id, a repeated id, a missing prerequisite, a missing exclusion, a missing name, and a 3-upgrade prerequisite loop described as \"loop_a → loop_b → loop_c → loop_a\".",
+      "A missing file, invalid JSON (with the line number) and a file without an upgrades list each gave 0 upgrades and a clear message.",
+      "500 upgrades, each needing the one before, loaded in about 7 ms with no problems.",
+      "The Checkpoint 3 test now expects the Upgrades global and the Step 63 test allows the manager to use UpgradeDefinition. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "Godot asks to reload because project settings changed: use Project → Reload Current Project, then press Play (F5).",
+      "The Output panel shows \"Upgrades: loaded 0 upgrade definition(s) …\"; Project Settings → Globals lists Upgrades.",
+      "To try it, add an entry to data/upgrades/upgrades.json (e.g. {\"id\": \"test\", \"name\": \"Test\", \"category\": \"Test\", \"cost\": 10}) and run again: it reports 1 upgrade. Leave out the name and it reports the problem."
+    ],
+    note: "The screen looks the same as Checkpoint 6."
+  },
+  {
+    n: 65, date: "8 Dec 2026", title: "Test upgrade: Enhanced Processing, costs 10 Data",
+    changed: [
+      "Added the first upgrade to data/upgrades/upgrades.json: Enhanced Processing (id enhanced_processing), costing 10 Data. No code changes: it's just a data entry, read by the upgrade manager.",
+      "You specified the name and the cost; I filled in the rest with defaults and wrote every property out, so the entry doubles as a template for future upgrades: category Processing, tier 1, no prerequisites or exclusions, no effects (modifiers), no upkeep, instant research, no icon, maximum level 1, refund value 0. The description says it's a test upgrade with no effect yet.",
+      "It can't be bought yet, and it does nothing: no step has added purchasing or effects."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited"]
+    ],
+    tests: [
+      "The project's data file now loads exactly one upgrade with no problems; start-up says \"Upgrades: loaded 1 upgrade definition(s)\".",
+      "Enhanced Processing: name and 10 Data cost correct; all other properties as listed; passes its own validation; found under category Processing and tier 1.",
+      "The player still has 100 Data: nothing is bought or applied.",
+      "The Step 64 test now expects one upgrade in the project file. Upgrade tests, the Checkpoint 3 test and all three permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5): the Output panel says \"Upgrades: loaded 1 upgrade definition(s) from res://data/upgrades/upgrades.json\".",
+      "Open data/upgrades/upgrades.json to see the Enhanced Processing entry; change its cost and run again to see it read."
+    ],
+    note: "The screen looks the same as Checkpoint 6."
+  },
+  {
+    n: 66, date: "8 Dec 2026", title: "Purchase button for Enhanced Processing on the AI Lab screen",
+    changed: [
+      "The AI Lab screen now has a button in its top-left corner reading \"Enhanced Processing   10 Data\". Hovering it shows the upgrade's name and description.",
+      "The button is generic: it's given an upgrade id and reads the name, cost and description from the upgrades data file, so changing the entry in data/upgrades/upgrades.json changes the button, and the same button script can be reused for any upgrade. An unknown id shows a disabled \"Unknown upgrade\" button.",
+      "Not done yet, on purpose: clicking it announces a purchase request, but nothing acts on it, so no Data is spent and nothing is owned. Making the purchase happen is for a later step."
+    ],
+    files: [
+      ["scripts/ui/upgrade_purchase_button.gd", "new"], ["scenes/main.tscn", "edited"]
+    ],
+    tests: [
+      "New script checked for errors: none.",
+      "Hidden on the World screen; after clicking the AI Lab tab it shows \"Enhanced Processing   10 Data\", enabled, 24 px in from the top-left, with the description as its tooltip.",
+      "A real click announced a purchase request for enhanced_processing, and nothing was bought: Data stayed at 100 and the history had no new entries.",
+      "Changing the cost in the data to 25 changed the button to \"25 Data\"; an unknown id disabled it with a clear label.",
+      "Fits inside the AI Lab screen at 1280×720, 1920×1080 and 2400×900. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "Click AI Lab at the bottom: the Enhanced Processing button is at the top-left; hover it for the description.",
+      "Clicking it does nothing yet."
+    ]
+  },
+  {
+    n: 67, date: "8 Dec 2026", title: "Buying Enhanced Processing: −10 Data, +10% maximum Compute",
+    changed: [
+      "Clicking Enhanced Processing on the AI Lab screen now buys it: Data drops by 10 and maximum Compute rises by 10%, from 100 to 110. The button then reads \"Enhanced Processing   OWNED\" and is disabled (its maximum level is 1).",
+      "New: maximum Compute. Compute can no longer go above it (before, Compute had no upper limit). It starts at 100 (Start Max Compute in config/player_config.tres). The resource bar shows Compute as current / maximum, e.g. \"100 / 110\". Buying raises the maximum, not the Compute you currently have.",
+      "Buying is one generic engine, no code for this upgrade: Upgrades.purchase(id) spends the cost from the data file and applies the upgrade's modifiers. Enhanced Processing's effect is now written in data/upgrades/upgrades.json as { target: max_compute, operation: percent, value: 10 }. Operations available: add, multiply, percent.",
+      "A purchase is refused, changing nothing, if there isn't enough Data or the upgrade is already at its maximum level. A new game clears owned upgrades. The resource history records both changes with the reason \"Purchased Enhanced Processing\".",
+      "Not used yet: research time, upkeep, prerequisites, exclusions and refunds."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "edited (purchase, modifiers, owned levels)"], ["scripts/simulation/upgrade_definition.gd", "edited (operation check)"],
+      ["scripts/simulation/player_state.gd", "edited (max_compute)"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited"],
+      ["data/upgrades/upgrades.json", "edited"], ["scripts/ui/upgrade_purchase_button.gd", "edited"], ["scripts/ui/resource_bar_display.gd", "edited"]
+    ],
+    tests: [
+      "New test, 28 checks, all pass. A new game starts with Data 100, Compute 100 and max Compute 100, and the bar shows Compute \"100 / 100\".",
+      "A real click on the AI Lab button bought it: Data 100 → 90, max Compute 100 → 110, current Compute stayed at 100, and the bar showed \"90\" and \"100 / 110\". The button changed to OWNED (disabled), and the history got exactly two entries: Data −10 and Max Compute +10, both \"Purchased Enhanced Processing\".",
+      "Buying again was refused (max level 1). With 9.5 Data it was refused and nothing changed; with exactly 10 it succeeded. An unknown id was refused. A new game cleared ownership and made the button buyable again.",
+      "Compute is now capped: setting it to 150 or restoring past the maximum stops at 100, it can reach 110 after the purchase, and lowering the maximum lowers Compute.",
+      "The engine is generic: a test upgrade written only in data (add 5 max Compute, double Energy, max level 3) worked three times, then was refused. A modifier with an unknown operation is reported when the file loads.",
+      "Older tests that assumed Compute had no limit, or that showed Compute without its maximum, were updated. All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5).",
+      "The resource bar shows Compute 100 / 100. Click AI Lab, then Enhanced Processing: Data drops by 10, Compute shows 100 / 110 and the button reads OWNED.",
+      "The Output panel shows \"Data −10 … Purchased Enhanced Processing\" and \"Max Compute +10 (100 → 110) Purchased Enhanced Processing\".",
+      "Optional: with DEBUG Resources set Data to 5 first; clicking then does nothing."
+    ]
+  },
+  {
+    n: 68, date: "8 Dec 2026", title: "An upgrade can't be bought twice unless it has more levels",
+    changed: [
+      "No code changes: this rule was already added in Step 67, because without it a second click would have spent another 10 Data for another +10%.",
+      "How it works: Upgrades.purchase() refuses an upgrade once its owned level reaches the Maximum level in the data file. With max_level 1 (Enhanced Processing) it can be bought once; with max_level 3 it can be bought three times, and each level applies its effects again.",
+      "A refused purchase changes nothing: no Data spent, no history entry. The button shows the price until the last level is bought, then reads OWNED and is disabled. A new game resets owned levels."
+    ],
+    files: [],
+    tests: [
+      "New test, 9 checks, all pass. Five real clicks on Enhanced Processing bought it once: level 1, Data 90, max Compute 110, one purchase in the history. The button then read OWNED and was disabled.",
+      "Buying it again through code was refused even with 1,000 Data, and nothing changed.",
+      "The same upgrade with max_level 3: clicks 1–3 bought levels 1–3 (max Compute 110 → 121 → 133.1, Data 90 → 80 → 70), and click 4 did nothing. The button stayed buyable until level 3.",
+      "A new game reset the level so it could be bought again. The full regression from Step 67 still applies (no code changed)."
+    ],
+    verify: [
+      "Press Play (F5), click AI Lab, then click Enhanced Processing several times: Data drops by 10 only once and Compute shows 100 / 110.",
+      "To see several levels: set \"max_level\": 3 in data/upgrades/upgrades.json and run again. It can then be bought three times before it reads OWNED."
+    ],
+    note: "The screen looks the same as Step 67."
+  },
+  {
+    n: 69, date: "8 Dec 2026", title: "Second upgrade: Parallel Processing, requires Enhanced Processing",
+    changed: [
+      "A second upgrade was added to data/upgrades/upgrades.json, with no new code: Parallel Processing (Processing category, tier 2, cost 20 Data, +15% maximum Compute, max level 1). Its prerequisite is Enhanced Processing.",
+      "The game now loads 2 upgrades. The loader already checks that a prerequisite names a real upgrade, so a misspelt prerequisite is reported in the Output panel.",
+      "Not done yet, on purpose: the prerequisite isn't enforced when buying, and Parallel Processing has no button on the AI Lab screen. Cost 20 and +15% are placeholder values to adjust while balancing."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited"]
+    ],
+    tests: [
+      "New test, 8 checks, all pass. Both upgrades load in file order with no problems. Parallel Processing has the right name, category, cost, tier, +15% max Compute effect and max level, and it validates cleanly.",
+      "Its prerequisite is enhanced_processing, which exists; tier 1 holds Enhanced Processing and tier 2 Parallel Processing. Enhanced Processing itself is unchanged.",
+      "Misspelling the prerequisite (\"enhanced_procesing\") is reported when loading.",
+      "Two older tests that expected exactly one upgrade were updated. All three permanent tests and the full regression pass; one test_speed timing check failed once under load and passed on both re-runs."
+    ],
+    verify: [
+      "Press Play (F5): the Output panel says \"Upgrades: loaded 2 upgrade definition(s) from res://data/upgrades/upgrades.json\", with no problems listed.",
+      "Open data/upgrades/upgrades.json to see the Parallel Processing entry and its \"prerequisites\": [\"enhanced_processing\"]."
+    ],
+    note: "The screen looks the same as Step 67."
+  },
+  {
+    n: 70, date: "8 Dec 2026", title: "Parallel Processing stays unavailable until Enhanced Processing is bought",
+    changed: [
+      "An upgrade is now unavailable until every prerequisite listed in the data file is owned. Upgrades.purchase() refuses it, changing nothing, however much Data you have. The rule works the same for every upgrade and any number of prerequisites.",
+      "The AI Lab screen has a second button, under Enhanced Processing, so you can see this: \"Parallel Processing   LOCKED\", disabled, with \"Requires: Enhanced Processing\" in its tooltip. As soon as Enhanced Processing is bought it changes to \"Parallel Processing   20 Data\" and can be bought (+15% maximum Compute: 110 → 126.5).",
+      "A new game locks it again. Exclusions, research time, upkeep and refunds are still not used."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "edited (is_available, get_missing_prerequisites)"], ["scripts/ui/upgrade_purchase_button.gd", "edited (locked state)"], ["scenes/main.tscn", "edited (ParallelProcessingButton)"]
+    ],
+    tests: [
+      "New test, 15 checks, all pass. In a new game, Parallel Processing is unavailable (missing: Enhanced Processing) and its button sits 16 px under Enhanced Processing, reading LOCKED, disabled, with \"Requires: Enhanced Processing\" in the tooltip.",
+      "A real click on the locked button bought nothing (Data 100, max Compute 100, no history entry). Buying it through code was refused even with 1,000 Data.",
+      "After a real click on Enhanced Processing (Data 90, max Compute 110), Parallel Processing became available, and its button changed at once to \"20 Data\", enabled. Clicking it bought it: Data 70, max Compute 126.5, and both buttons read OWNED.",
+      "A new game locked it again. With two prerequisites, both were needed: owning one still left it locked, with the other named in the tooltip.",
+      "All three permanent tests and the full regression pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab.",
+      "Parallel Processing reads LOCKED; hover it to see \"Requires: Enhanced Processing\". Clicking it does nothing.",
+      "Click Enhanced Processing: Parallel Processing changes to \"20 Data\". Click it: Data drops by 20 and Compute shows 100 / 126."
+    ]
+  },
+  {
+    n: 71, date: "8 Dec 2026", title: "Universal modifier manager combines active upgrade effects",
+    changed: [
+      "New global, Modifiers (scripts/simulation/modifier_manager.gd). It collects the modifiers of every owned upgrade and combines them for any target with one rule: (base + Σ add) × (1 + Σ percent ÷ 100) × Π multiply. Percentages from different upgrades add together, multipliers multiply, and an upgrade at level L counts L times.",
+      "The result is always worked out from the base value, so it never compounds by accident and the order upgrades were bought in doesn't matter.",
+      "Buying no longer changes stats directly. Upgrades.purchase() spends the Data and raises the level, then Modifiers recalculates. The player's resource limits (max Compute) are set to their starting value from config/player_config.tres combined with every active modifier. A new game or reloading the data file recalculates too.",
+      "Change in numbers: with both upgrades, max Compute is now 125 (+10% and +15% combined into +25%) instead of 126.5 (one after the other). For the same reason three levels of +10% now give 130, not 133.1.",
+      "Universal: any system can ask Modifiers.get_value(target, base) for its own number, e.g. a future upgrade on spread_per_hour. Only resource limits are applied for now; nothing else reads modifiers yet. Upgrades also no longer change spendable resources such as Energy or Data directly."
+    ],
+    files: [
+      ["scripts/simulation/modifier_manager.gd", "new"], ["scripts/simulation/upgrade_manager.gd", "edited (effects moved out, get_owned_ids)"], ["project.godot", "edited (Modifiers global)"]
+    ],
+    tests: [
+      "New test, 21 checks, all pass. The combining rule: +10% → exactly 110; +10% and +15% → 125 in either order; add, then percent, then multiply ((100+20) × 1.5 × 2 = 360); ×2 ×3 = ×6; levels count 3 times; −20% reduces.",
+      "Real clicks on both AI Lab buttons: one active modifier, then two, giving max Compute 110 then 125, with the bar showing \"100 / 125\". The history logged each purchase's Data and Max Compute change with its reason.",
+      "Recalculating again changed nothing, with no compounding. Any target can be read, such as spread_per_hour, and combines the same way.",
+      "A new game removed every effect (max Compute 100). A 3-level data-only upgrade combined to (100+15) × 1.3 = 149.5, and reloading the data file recalculated it.",
+      "Phase 7 tests (upgrade definition, manager, purchase, prerequisites, buttons) pass, along with the Checkpoint 3 globals check and the three permanent tests. Three older tests were updated for the combined numbers (125, 130) and for Energy no longer being changed by upgrades. Full regression waits for the next checkpoint."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab.",
+      "Buy Enhanced Processing (Compute 100 / 110), then Parallel Processing: Compute shows 100 / 125.",
+      "The Output panel shows \"Max Compute +15 (110 → 125)  Purchased Parallel Processing\"."
+    ]
+  },
+  {
+    n: 72, date: "8 Dec 2026", title: "Positive and negative modifiers (bonuses and penalties)",
+    changed: [
+      "Every modifier operation now has defined rules for both directions, so an upgrade can give bonuses, penalties, or both: add (+20 / −20), percent (+10% / −10%), multiply (above 1 raises, 0–1 lowers, 0 zeroes).",
+      "Bonuses and penalties on the same value combine (+15% and −5% make +10%). Penalties can't push a value below zero: the combined percent stops at −100%, and player stats are never negative. If a penalty lowers max Compute below your current Compute, Compute drops with it, and the history logs both changes.",
+      "A negative multiplier would flip a value's sign, so it is refused in play and reported when the data file loads, with a hint to use 0–1 instead. Modifiers.is_penalty() tells bonuses from penalties.",
+      "Upgrade buttons now list each effect with its sign in the tooltip, e.g. \"+10% Max Compute\", \"−5 Max Compute\", \"×0.8 Max Compute\".",
+      "The two real upgrades are unchanged (both bonuses). Penalties were tested with test-only upgrades."
+    ],
+    files: [
+      ["scripts/simulation/modifier_manager.gd", "edited"], ["scripts/simulation/upgrade_definition.gd", "edited (negative multiplier check)"], ["scripts/ui/upgrade_purchase_button.gd", "edited (effects in tooltip)"]
+    ],
+    tests: [
+      "New test, 23 checks, all pass. Rules: −20 → 80; −10% → 90; ×0.8 → 80; +15% −5% → 110; +20 −20 → 100; a mixed case = 99; −150% stops at 0; three levels of −5 → 85; bonuses and penalties are told apart correctly.",
+      "A negative multiplier is refused and reported in the data; negative add, negative percent and ×0.5 validate cleanly.",
+      "Bought through Upgrades.purchase(): a +30% bonus → max Compute 130, then a −20 / −10% penalty → 96. Compute dropped from 100 to 96, and the history logged \"Max Compute −34 (130 → 96)  Purchased Drag\". A −500 penalty left max Compute and Compute at 0, never negative. A new game removed the penalties.",
+      "Tooltips read \"+10% Max Compute\", and \"+15% Max Compute\" then \"Requires: Enhanced Processing\" on the locked button. Costs still read \"10 Data\".",
+      "Phase 7 tests and the three permanent tests pass. One older test was updated for the effect line now in the tooltip."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, press Play (F5), click AI Lab and hover the buttons: each lists its effect, e.g. \"+10% Max Compute\".",
+      "To try a penalty: add { \"target\": \"max_compute\", \"operation\": \"add\", \"value\": -30 } to Parallel Processing's modifiers in data/upgrades/upgrades.json. Its tooltip shows \"−30 Max Compute\", and after buying both upgrades the maximum is (100 − 30) × 1.25 = 87.5, so Compute drops with it and shows 87 / 87 (rounded down). Undo the edit afterwards."
+    ],
+    note: "The screen looks the same as Step 71 (the new text is in tooltips)."
+  },
+  {
+    n: 73, date: "8 Dec 2026", title: "Mutually exclusive upgrades",
+    changed: [
+      "The Exclusions property in the upgrade data now works. Once you own an upgrade, every upgrade it is mutually exclusive with becomes unavailable for the rest of the game: Upgrades.purchase() refuses it, however much Data you have.",
+      "Exclusions work both ways, so a pair only needs to be listed once: if A lists B, owning A blocks B and owning B blocks A. An upgrade can exclude several others, and unrelated upgrades are unaffected.",
+      "Buttons: an excluded upgrade reads \"<name>   EXCLUDED\", disabled, with \"Excluded by: <owned upgrade>\" in the tooltip. Upgrades with exclusions always show \"Can't be combined with: …\" in their tooltip, so you know before buying. If an upgrade is both excluded and missing a prerequisite, it shows EXCLUDED, since buying the prerequisite won't help.",
+      "A new game makes everything available again. The two real upgrades have no exclusions, so the AI Lab screen looks unchanged; this was tested with test-only upgrades."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "edited (get_blocking_exclusions, get_exclusive_with)"], ["scripts/ui/upgrade_purchase_button.gd", "edited (excluded state)"]
+    ],
+    tests: [
+      "New test, 17 checks, all pass. Using test upgrades Stealth Routing (excludes Brute Force) and Brute Force: both start buyable, and each tooltip names the other.",
+      "A real click bought Stealth Routing; Brute Force then read EXCLUDED, \"Excluded by: Stealth Routing\". A click on it bought nothing, and buying it through code was refused even with 1,000 Data. An unrelated upgrade could still be bought.",
+      "The other direction: in a new game, buying Brute Force first blocked Stealth Routing, the one listing the exclusion.",
+      "Excluded plus missing prerequisite shows EXCLUDED, and owning the prerequisite doesn't help. One upgrade excluding two others blocks only those pairs.",
+      "Phase 7 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In data/upgrades/upgrades.json, change Parallel Processing's \"prerequisites\" to [] and its \"exclusions\" to [\"enhanced_processing\"]. Then click Reload in the editor and press Play (F5).",
+      "Click AI Lab and hover either button: \"Can't be combined with: …\". Buy one: the other reads EXCLUDED, with \"Excluded by: …\" in its tooltip.",
+      "Undo the edit afterwards (prerequisites [\"enhanced_processing\"], exclusions [])."
+    ]
+  },
+  {
+    n: 74, date: "8 Dec 2026", title: "Upgrades with recurring resource upkeep",
+    changed: [
+      "The Upkeep property in the upgrade data now works. Every simulated hour, after the hourly income, each owned upgrade charges its upkeep (e.g. { \"energy\": 2 } per hour), times its level. Upkeep starts the hour after buying.",
+      "Data, Compute, Energy and AI Integrity are reduced by upkeep. Exposure is a cost that rises instead (+0.5% per hour, say).",
+      "Amounts from all upgrades are added together and logged as one history entry per resource, reason \"Upgrade upkeep\".",
+      "If there isn't enough, the resource stops at 0, or Exposure at 100%. Nothing else happens yet: unpaid upkeep doesn't switch upgrades off.",
+      "Driven only by the simulation tick, so pausing stops it and 1×, 2× and 4× give identical results. A new game clears it.",
+      "Upgrade tooltips show \"Upkeep per hour: 2 Energy, 0.5% Exposure\". The two real upgrades have no upkeep, so nothing changes in normal play until upgrades with upkeep are added to the data file."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "edited (get_total_upkeep, charge_upkeep on sim_tick)"], ["scripts/ui/upgrade_purchase_button.gd", "edited (upkeep in tooltip)"]
+    ],
+    tests: [
+      "New test, 17 checks, all pass. Using test upgrades Server Rig (2 Energy + 0.5% Exposure per hour, up to level 3) and Cache (1 Energy + 3 Compute): totals add up across upgrades and double at level 2, and buying doesn't charge immediately.",
+      "After 1 hour: Energy −5, Compute −3, Exposure +1%, Data only got its income. The history showed the income, then one \"Upgrade upkeep\" entry each for Compute, Energy and Exposure.",
+      "Paused for 100 real seconds: nothing was charged. After 11 hours: Energy 45, Compute 67, Exposure 11%. Running on, Energy stopped at 0 and Exposure at 100%, never beyond.",
+      "24 hours at 1× and at 4×, fed uneven frame times, gave identical resources (Energy 0, Compute 28, Exposure 24%). A new game charged nothing.",
+      "Tooltip text is correct, and the real upgrades have no upkeep line. Phase 7 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In data/upgrades/upgrades.json, set Enhanced Processing's \"upkeep\" to { \"energy\": 2 }. Then click Reload in the editor and press Play (F5).",
+      "Click AI Lab and hover Enhanced Processing: \"Upkeep per hour: 2 Energy\". Pick a starting country, then buy it: Energy drops by 2 every simulated hour, and the Output panel shows \"Energy −2 … Upgrade upkeep\". Pausing stops it.",
+      "Undo the edit afterwards (\"upkeep\": {})."
+    ]
+  },
+  {
+    n: 75, date: "8 Dec 2026", title: "Upgrades that take simulated time to research",
+    changed: [
+      "The Research time property in the upgrade data now works. An upgrade with research_time 0 still takes effect at once.",
+      "An upgrade with research_time above 0 starts researching when bought: its Data is spent immediately, then it counts down one simulated hour per tick. Fractions round up, so 2.5 → 3 hours. At 0 it gains its level and its effects apply, logged as \"Researched <name>\".",
+      "While researching it can't be bought again. It doesn't count as owned yet for prerequisites, upkeep or effects, but it already blocks upgrades it is mutually exclusive with, so you can't start both.",
+      "Several upgrades can research at the same time. Pausing stops the countdown, every speed gives the same result, and a new game cancels research in progress.",
+      "Buttons show \"<name>   RESEARCHING  6h\", disabled, counting down every simulated hour. The tooltip shows \"Research time: 6 hours\".",
+      "Under the hood, Upgrades has new research_started, research_progressed, research_completed and level_gained signals. Modifiers now recalculates on level_gained, so effects arrive when research finishes. The two real upgrades still have research time 0, so normal play is unchanged."
+    ],
+    files: [
+      ["scripts/simulation/upgrade_manager.gd", "edited (research countdown)"], ["scripts/simulation/modifier_manager.gd", "edited (listens to level_gained)"], ["scripts/ui/upgrade_purchase_button.gd", "edited (researching state)"]
+    ],
+    tests: [
+      "New test, 26 checks, all pass. Using a test upgrade Deep Learning (6 hours, +20% max Compute, 1 Energy upkeep): a real click spent the Data at once (100 → 90), but it stayed level 0 with no effect, and the button read \"RESEARCHING  6h\".",
+      "While researching: it couldn't be bought again, its dependent upgrade stayed LOCKED, and an exclusive rival was already blocked.",
+      "Paused for 50 real seconds: no progress. After 1 hour the button read 5h. At 6 hours it finished: level 1, max Compute 120, history \"Researched Deep Learning\", and its dependent upgrade unlocked. Upkeep started the hour after.",
+      "Two researches at once (6h and 2.5h → 3h) finished at hours 3 and 6, combining to 126. A new game cancelled research, and nothing completed later.",
+      "12 hours at 1× and at 4×, with uneven frame times, gave identical completion hours and resources. The real upgrades still apply at once. Phase 7 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In data/upgrades/upgrades.json, set Enhanced Processing's \"research_time\" to 6. Then click Reload in the editor and press Play (F5).",
+      "Pick a starting country, click AI Lab and buy Enhanced Processing. Data drops by 10 at once, and the button reads \"RESEARCHING  6h\", counting down each simulated hour; Parallel Processing stays LOCKED.",
+      "After 6 hours Compute shows 100 / 110, the button reads OWNED and Parallel Processing unlocks. Undo the edit afterwards (\"research_time\": 0)."
+    ]
+  },
+  {
+    n: 76, date: "8 Dec 2026", title: "Devolve button: remove an upgrade and get 50% of its cost back",
+    changed: [
+      "Each upgrade on the AI Lab screen now has a Devolve button to its right, showing the refund: \"Devolve   +5 Data\" for Enhanced Processing, \"+10 Data\" for Parallel Processing.",
+      "Devolving removes one level of the upgrade and returns 50% of its cost in Data. Its effects and upkeep go with it, and anything it excluded becomes available again.",
+      "The refund share is a setting (Refund Percent in config/upgrade_config.tres). An upgrade with a refund_value above 0 in the data returns that amount instead. The history logs both changes as \"Devolved <name>\".",
+      "The button is enabled only when devolving is allowed, and its tooltip explains why not otherwise. It's refused if the upgrade isn't owned, if research is still in progress, or if another owned or researching upgrade needs it as a prerequisite. So with both upgrades owned, Enhanced Processing reads \"Needed by: Parallel Processing\" until that one is devolved first.",
+      "Upgrades has new devolve(), can_devolve(), get_refund(), get_dependents() and a level_lost signal; Modifiers recalculates on it."
+    ],
+    files: [
+      ["scripts/ui/upgrade_devolve_button.gd", "new"], ["scripts/simulation/upgrade_manager.gd", "edited (devolve)"], ["scripts/simulation/upgrade_config.gd", "edited (refund_percent)"], ["config/upgrade_config.tres", "edited"],
+      ["scripts/simulation/modifier_manager.gd", "edited (listens to level_lost)"], ["scripts/simulation/upgrade_definition.gd", "edited (refund_value doc)"], ["scripts/ui/upgrade_purchase_button.gd", "edited"], ["scenes/main.tscn", "edited (two Devolve buttons)"]
+    ],
+    tests: [
+      "New test, 22 checks, all pass. The Devolve buttons sit 16 px right of each upgrade on the same row. Before buying they are disabled (\"Enhanced Processing isn't owned.\"), and clicking does nothing.",
+      "After buying both (Data 70, max Compute 125), Enhanced Processing's Devolve was disabled with \"Needed by: Parallel Processing\" and refused through code.",
+      "A real click on Parallel Processing's Devolve gave +10 Data and max Compute 110; the history logged \"Devolved Parallel Processing\" for both. Then devolving Enhanced Processing gave +5 and max Compute 100, and Parallel Processing read LOCKED again. Net: paid 30, got 15 back.",
+      "With test data: devolving a level-3 upgrade removed one level (max Compute 130 → 120, Compute dropped with it, +3.5 Data, upkeep 3 → 2 per hour). A researching dependent also blocked the last level. Research in progress couldn't be devolved. refund_value 30 overrode the 50%. Devolving freed an excluded upgrade.",
+      "Phase 7 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, press Play (F5) and click AI Lab: each upgrade has a Devolve button, disabled until owned.",
+      "Buy both upgrades (Data 70, Compute 100 / 125). Hover Enhanced Processing's Devolve: \"Needed by: Parallel Processing\".",
+      "Click Parallel Processing's Devolve: Data 80, Compute 100 / 110. Then Enhanced Processing's: Data 85, Compute 100 / 100."
+    ]
+  },
+  {
+    n: 77, date: "8 Dec 2026", title: "No devolving an upgrade that another purchased upgrade depends on",
+    changed: [
+      "No code changes: this rule was already added in Step 76, because a devolve button without it would leave upgrades owned without their prerequisites.",
+      "How it works: Upgrades.can_devolve() refuses the last level of an upgrade while any owned or researching upgrade lists it as a prerequisite (get_dependents). Its Devolve button is disabled with \"Needed by: <names> (devolve that first)\".",
+      "Devolving the dependents first, from the end of a chain inward, frees it. Extra levels of a multi-level prerequisite can still be devolved; only its last level is protected."
+    ],
+    files: [],
+    tests: [
+      "New test, 12 checks, all pass. With both real upgrades owned, Enhanced Processing's Devolve was disabled with \"Needed by: Parallel Processing\". Three real clicks and a direct call changed nothing (Data 70, max Compute 125).",
+      "After devolving Parallel Processing, Enhanced Processing's button enabled and devolved it (Data 85, max Compute 100).",
+      "Test chain A ← B ← C plus A ← D: only C and D could be devolved at first. A stayed protected until both B and D were gone.",
+      "A level-2 prerequisite could drop to level 1 while its dependent was owned, but not to 0. No code changed, so the Step 76 Phase 7 run still applies."
+    ],
+    verify: [
+      "Press Play (F5), click AI Lab and buy both upgrades. Enhanced Processing's Devolve is disabled; hover it for \"Needed by: Parallel Processing\".",
+      "Devolve Parallel Processing first: Enhanced Processing's Devolve becomes clickable."
+    ],
+    note: "The screen looks the same as Step 76."
+  },
+  {
+    n: 78, date: "8 Dec 2026", title: "Tooltips with an upgrade's exact numerical effects and requirements",
+    changed: [
+      "Upgrade tooltips are rebuilt into clear sections: the name, the description, the level for multi-level upgrades (\"Level 1 / 3\"), then EFFECTS and REQUIREMENTS. A last line shows its state: \"Missing: …\", \"Excluded by: …\" or \"Researching: 4 hours left\".",
+      "EFFECTS lists each modifier with its sign (+10% Max Compute, −20 Max Compute, ×1.25 Spread Per Hour), marked \"(active)\" once owned.",
+      "For stats the game applies, EFFECTS also shows the exact result of buying, worked out by the real combining rule from everything you already own: e.g. Parallel Processing reads \"Max Compute: 100 → 115\" on its own, and \"110 → 125\" once Enhanced Processing is owned.",
+      "REQUIREMENTS shows the cost against your Data (\"Cost: 20 Data (you have 12) — not enough\"), every prerequisite marked (owned) or (not owned), upgrades it can't be combined with, research time and upkeep per hour.",
+      "The tooltip is rebuilt each time it appears, so the numbers are always current. Every line's wording is an editable setting on the button (Tooltip group). Modifiers gained get_base() and preview() to calculate a result without changing anything."
+    ],
+    files: [
+      ["scripts/ui/upgrade_purchase_button.gd", "edited (build_tooltip)"], ["scripts/simulation/modifier_manager.gd", "edited (get_base, preview)"]
+    ],
+    tests: [
+      "New test, 11 checks, all pass. preview() gives 100 → 110 for +10% Max Compute, and nothing for stats it doesn't apply yet.",
+      "The exact tooltips of both real upgrades, line by line: Enhanced Processing \"Max Compute: 100 → 110\", \"Cost: 10 Data (you have 100)\". Parallel Processing \"100 → 115\", \"Requires: Enhanced Processing (not owned)\", \"Missing: Enhanced Processing\".",
+      "After a real click buying Enhanced Processing: its effect reads (active) with no preview, and Parallel Processing shows the combined \"110 → 125\" and \"(owned)\". With Data set to 12.7, the same tooltip read \"(you have 12) — not enough\", showing it's rebuilt on display.",
+      "A test upgrade with a penalty, a multiplier, 3 levels, research time, upkeep and an exclusion produced the full expected tooltip, the researching countdown, \"Excluded by\" on its rival, and an exact next-level preview. A real hover showed the tooltip on screen.",
+      "Phase 7 tests and the three permanent tests pass. Five older tests were updated for the new tooltip layout."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, press Play (F5) and click AI Lab.",
+      "Hover Enhanced Processing: EFFECTS \"+10% Max Compute\", \"Max Compute: 100 → 110\"; REQUIREMENTS \"Cost: 10 Data (you have 100)\".",
+      "Hover Parallel Processing: \"Requires: Enhanced Processing (not owned)\". Buy Enhanced Processing and hover it again: \"Max Compute: 110 → 125\" and \"(owned)\"."
+    ]
+  },
+  {
+    n: 79, date: "8 Dec 2026", title: "Hexagonal research nodes replace the temporary upgrade buttons",
+    changed: [
+      "The four temporary buttons on the AI Lab screen (two purchase, two devolve) are gone. In their place is a research tree with one clickable hexagonal research node per upgrade.",
+      "Nodes are created from the upgrade data, not placed by hand: adding an entry to data/upgrades/upgrades.json adds a node, and reloading the data rebuilds the tree.",
+      "Each node shows the upgrade's name (wrapped to fit) and its state, styled per state: available (green outline, cost in Data, in red if you can't afford it), OWNED (green fill), RESEARCHING 5h (amber, counting down), LOCKED (grey), EXCLUDED (dim red). Hovering an available node lightens it.",
+      "Left-click buys the upgrade; right-click devolves one owned level (this replaces the Devolve buttons). Only clicks inside the hexagon count, not the empty corners of its box.",
+      "The tooltip from Step 78 is unchanged, plus a last line \"Right-click: devolve one level (+5 Data)\" or \"Can't devolve: needed by …\".",
+      "Layout for now is a simple honeycomb row from the top-left; arranging by tier, category or prerequisites is left for later. Size and colours are settings (research_tree.gd: Node Radius, Gap; research_node.gd: Hexagon group)."
+    ],
+    files: [
+      ["scripts/ui/research_node.gd", "new"], ["scripts/ui/research_tree.gd", "new"], ["scenes/main.tscn", "edited (ResearchTree replaces the 4 buttons)"],
+      ["scripts/ui/upgrade_purchase_button.gd", "removed"], ["scripts/ui/upgrade_devolve_button.gd", "removed"]
+    ],
+    tests: [
+      "New test, 22 checks, all pass. The old buttons are gone, and the tree has one node per upgrade (enhanced_processing, parallel_processing), 156 × 135 px in a honeycomb. Their states read \"10 Data\" and LOCKED, with the green outline and dark fill drawn on screen.",
+      "Hit test: the centre is inside, the box corner outside; a real click in the empty corner bought nothing. A real left-click inside bought Enhanced Processing (Data 90, max Compute 110, OWNED), which unlocked Parallel Processing (\"20 Data\"). Buying that gave max Compute 125 and the owned fill.",
+      "Right-click on Enhanced Processing while it was needed did nothing. Right-click devolved Parallel Processing (+10, max Compute 110), then Enhanced Processing (+5, Parallel Processing LOCKED again). With 5 Data a left-click bought nothing.",
+      "Reloading test data rebuilt the tree with 4 nodes, showing RESEARCHING 3h, EXCLUDED and a long name wrapped over 3 lines (screenshot). Back to the real data: 2 nodes.",
+      "All Phase 7 tests pass after moving them from the old buttons to the nodes (13 tests updated; devolving now by right-click). The three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: two hexagons, Enhanced Processing (10 Data) and Parallel Processing (LOCKED).",
+      "Left-click Enhanced Processing: it turns OWNED (green fill) and Parallel Processing unlocks. Left-click that too: Compute 100 / 125.",
+      "Right-click Parallel Processing: it devolves (+10 Data). Then right-click Enhanced Processing (+5 Data). Hover any node for its full tooltip."
+    ],
+    note: "Second screenshot (shots/step79b.png): node states with test data: researching, excluded, available, wrapped long name."
+  },
+  {
+    n: 80, date: "8 Dec 2026", title: "Connection lines between research nodes and their prerequisites",
+    changed: [
+      "The research tree now draws a line from each node to each of its prerequisites, read from the upgrade data. On the AI Lab screen that is one line, Enhanced Processing to Parallel Processing.",
+      "Lines run from the edge of one hexagon to the edge of the other, never across a node, and are drawn behind the nodes. They're grey while the prerequisite isn't owned and turn green once it is.",
+      "Lines update straight away when an upgrade is bought, finishes research or is devolved, and when a new game starts. A prerequisite naming an upgrade that doesn't exist is skipped.",
+      "The gap between nodes went from 8 to 40 px so the lines are visible. Line width and both colours are settings (research_tree.gd, Connections group)."
+    ],
+    files: [
+      ["scripts/ui/research_tree.gd", "edited (connection lines, gap 40)"]
+    ],
+    tests: [
+      "New test, 14 checks, all pass. With the real data there is one connection, Enhanced Processing → Parallel Processing, unmet. Its ends lie exactly on the two hexagon outlines and it's over 30 px long. The pixel midway is grey on screen.",
+      "A real click buying Enhanced Processing made it met, and the pixel turned green. Right-click devolving turned it grey again, as did a new game. Node centres stay node-coloured, so lines never cross a node.",
+      "Test data: C needs A and B, D needs C and a non-existent 'ghost'. That gave exactly three lines (ghost skipped), each with both ends on the outlines. Owning A and B turned their lines green while C → D stayed grey (second screenshot).",
+      "Phase 7 tests and the three permanent tests pass. Two layout checks were updated for the wider gap."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: a grey line joins Enhanced Processing and Parallel Processing.",
+      "Left-click Enhanced Processing: the line turns green. Right-click it to devolve: the line turns grey again."
+    ],
+    note: "Second screenshot (shots/step80b.png): a test tree where C needs A and B (both owned, green lines) and D needs C (grey)."
+  },
+  {
+    n: 81, date: "8 Dec 2026", title: "Node colours: purchased green, available amber, locked grey",
+    changed: [
+      "Research nodes are now coloured by state: purchased nodes green (outline, status and a green fill), available nodes amber (outline and cost), locked nodes grey (as before).",
+      "Researching used to be amber, which now means available, so researching nodes are blue. Excluded nodes stay dim red. If you can't afford an available node, its cost still shows in red.",
+      "All colours are settings on research_node.gd (Hexagon group): Available Color, Owned Color, Owned Fill Color, Locked Color, Researching Color, Excluded Color. The connection lines from Step 80 keep their colours (green once met, grey until then)."
+    ],
+    files: [
+      ["scripts/ui/research_node.gd", "edited (state colours)"]
+    ],
+    tests: [
+      "New test, 6 checks, all pass, reading the actual screen colours of each node's outline after real clicks.",
+      "New game: Enhanced Processing amber, Parallel Processing grey. After buying Enhanced Processing: it is green with a green fill, and Parallel Processing amber. After buying both: both green. New game: back to amber and grey.",
+      "A researching test upgrade shows blue, distinct from an amber available one.",
+      "Phase 7 tests and the three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: Enhanced Processing amber, Parallel Processing grey.",
+      "Left-click Enhanced Processing: it turns green and Parallel Processing turns amber. Buy that too: both green."
+    ]
+  },
+  {
+    n: 82, date: "8 Dec 2026", title: "Upgrade details in the right-hand panel when a node is selected",
+    changed: [
+      "Your choice for this step: a left-click on a research node now selects it instead of buying it. Any node can be selected, even locked or excluded ones. The selected node gets a white inner ring.",
+      "On the AI Lab screen the right-hand panel shows the selected upgrade: its name, category and tier, then the same details as its tooltip (description, level, effects with exact results, requirements, state). The details stay live, so Data changes and the countdown update as you watch. With nothing selected it reads \"No upgrade selected\".",
+      "Buying and devolving are now buttons at the bottom of the panel. Buy reads \"Buy   10 Data\" (or \"Research   12.5 Data · 6h\" for upgrades with research time) and is enabled only when the upgrade is available and affordable; once owned it reads \"Owned\". Devolve reads \"Devolve   +5 Data\" and is enabled only when allowed, with a tooltip saying why not (\"Not owned.\", \"Needed by …; devolve that first.\", \"Still researching.\").",
+      "Right-click devolve on the nodes is removed, along with the devolve lines in node tooltips. On the World screen the right-hand panel still shows the selected country as before.",
+      "The selection survives buying and a new game, and is cleared if the data is reloaded without that upgrade."
+    ],
+    files: [
+      ["scripts/ui/upgrade_details_panel.gd", "new"], ["scripts/ui/research_node.gd", "edited (click selects, selection ring)"], ["scripts/ui/research_tree.gd", "edited (selection)"], ["scenes/main.tscn", "edited (UpgradeDetails in InfoPanel)"]
+    ],
+    tests: [
+      "New test, 23 checks, all pass, all with real clicks. On the World screen the details panel is hidden; on AI Lab it exactly covers the right-hand panel and reads \"No upgrade selected\" with no buttons.",
+      "Clicking Enhanced Processing selected it and bought nothing. The panel showed its title, \"Processing · Tier 1\", the exact effect (100 → 110) and cost, with Buy \"10 Data\" enabled and Devolve disabled (\"Not owned.\").",
+      "Buy bought it (Data 90, max Compute 110); the panel switched to Owned with Devolve enabled. Selecting Parallel Processing moved the ring and showed 110 → 125 and \"(owned)\", and Buy bought it.",
+      "Devolve on Enhanced Processing was disabled (\"Needed by Parallel Processing\") and clicking did nothing. Devolving Parallel Processing gave +10 Data. Right-click no longer devolves.",
+      "Locked node: selectable, Buy disabled, \"Missing: Enhanced Processing\". With 4 Data, Buy was disabled and the panel said not enough; it re-enabled live when Data came back. Reloading data cleared the selection. A research upgrade showed \"Research 12.5 Data · 6h\", then \"Still researching.\".",
+      "All Phase 7 tests pass after moving their buy and devolve clicks to the panel buttons (14 tests updated). The three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: the right-hand panel reads \"No upgrade selected\".",
+      "Click Enhanced Processing: it gets a white ring and the panel shows its details. Click Buy: Data 90, Compute 100 / 110.",
+      "Click Parallel Processing and Buy it. Then click Enhanced Processing: Devolve is greyed out; hover it for the reason. Switch back to World: the panel shows countries again."
+    ]
+  },
+  {
+    n: 83, date: "8 Dec 2026", title: "Zooming and panning in the research tree",
+    changed: [
+      "The research tree now works like the world map. The mouse wheel zooms in and out toward the pointer, also while the pointer is over a node, between 0.4× and 2×, ×1.15 per notch.",
+      "Click-and-drag on empty space pans the tree. A press only becomes a drag after 4 px of movement, and a drag never selects anything. Clicking nodes and the panel's Buy and Devolve still work at any zoom.",
+      "Panning stops with at least 80 px of the tree still on screen, so it can't be lost. The tree clips at its edge, and connection lines zoom and pan with the nodes.",
+      "Internally the nodes and lines now sit on a Canvas inside the tree, which is scaled and moved. Zoom limits, step, drag threshold and pan margin are settings (research_tree.gd, Zoom and pan group). reset_view() returns to 1× at the top-left; there is no button for it yet.",
+      "Display only: zooming and panning never touch the simulation. Text scales with the canvas, so it looks slightly soft when zoomed in."
+    ],
+    files: [
+      ["scripts/ui/research_tree.gd", "edited (canvas, zoom, pan)"]
+    ],
+    tests: [
+      "New test, 17 checks, all pass, using real mouse wheel and drag events. It starts at zoom 1 with no pan and clipped. One wheel notch over a node zoomed ×1.15 with the point under the pointer staying put, and the node grew ×1.15 on screen.",
+      "The wheel stopped at 2× and at 0.4×. Dragging empty space panned by exactly the mouse movement (150, 90), the nodes moved with it, and nothing was selected. A 2 px wiggle didn't pan. A huge drag stopped with 80 px of the tree on screen.",
+      "Zoomed ×1.75 and panned, a real click selected Parallel Processing and the panel's Buy bought Enhanced Processing (Data 90). A box corner outside the hexagon still isn't the node. The connection line is green on screen at its zoomed position. Resources are unaffected by zoom and pan.",
+      "All Phase 7 tests pass (13 updated for the nodes' new place under the canvas). The three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab.",
+      "Scroll the mouse wheel over the tree: it zooms toward the pointer. Drag on empty space: the tree moves; try to drag it off screen and it stops with part still visible.",
+      "While zoomed, click a node and use Buy in the right-hand panel: it works as normal."
+    ]
+  },
+  {
+    n: 84, date: "8 Dec 2026", title: "Category tabs that switch between separate research trees",
+    changed: [
+      "The AI Lab now has a row of tabs above the research tree, one per upgrade category in the data, in order of first appearance. Clicking a tab shows only that category's upgrades as its own tree.",
+      "Each category tree remembers its own zoom and pan while you switch tabs.",
+      "Tabs come from the data: giving an upgrade a new \"category\" in data/upgrades/upgrades.json adds a tab. Both real upgrades are \"Processing\", so for now there is one tab; this was tested with test data in three categories.",
+      "A prerequisite in another category gets no connection line, because it isn't in that tree. The node's tooltip and the right-hand panel still list it, showing (owned) or (not owned).",
+      "Switching to a tab that doesn't contain the selected upgrade clears the selection. If the data is reloaded without the current tab's category, the first tab is shown. The tree moved down 40 px to make room for the tabs."
+    ],
+    files: [
+      ["scripts/ui/research_category_tabs.gd", "new"], ["scripts/ui/research_tree.gd", "edited (set_category, view per category)"], ["scenes/main.tscn", "edited (CategoryTabs above ResearchTree)"]
+    ],
+    tests: [
+      "New test, 15 checks, all pass. With the real data there is one tab, Processing, showing both upgrades, with the tabs sitting above the tree.",
+      "Test data with three categories gave three tabs (Processing, Stealth, Network) in order of first appearance. Processing stayed selected, showing only its own nodes and line.",
+      "Real clicks on the tabs: Stealth showed only Stealth One and Two. Their cross-category prerequisite Proc One got no line but was still listed in the tooltip. Network showed its single node.",
+      "Stealth zoomed to 1.5× and panned. Processing kept zoom 1, and returning to Stealth restored its view. Selecting Stealth One then switching to Processing cleared the selection and the panel. Buying Proc One in Processing showed it (owned) in Stealth Two's tooltip. Reloading the real data fell back to the Processing tab.",
+      "Phase 7 tests and the three permanent tests pass. Two tests were updated for the tree's new position under the tabs."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: one tab, Processing, above the tree.",
+      "To see several tabs: in data/upgrades/upgrades.json change Parallel Processing's \"category\" to \"Network\" and run again. Two tabs appear; Processing shows Enhanced Processing, Network shows Parallel Processing. Undo the edit afterwards."
+    ]
+  },
+  {
+    n: "C7", date: "8 Dec 2026", title: "A new upgrade is just a new entry in the data file",
+    changed: [
+      "This checkpoint verifies Phase 7 as a whole. One small fix: the research node script still defaulted its upgrade id to \"enhanced_processing\", left over from the old button. It now defaults to empty; the tree always sets it.",
+      "After that, a search of every script, scene and config found no code naming any specific upgrade; only comments mention them as examples. Everything about an upgrade comes from data/upgrades/upgrades.json.",
+      "Proof: two brand-new upgrades were added only to the data file, and the game was started fresh. Botnet Relay is a new Network category, needs Enhanced Processing, takes 4 hours to research, costs 1 Energy/h and gives +20 Max Compute. Quantum Cache needs Botnet Relay, excludes Parallel Processing, has 2 levels, gives +20% and refunds a fixed 20. Both worked end to end with no code changes. The data file was then restored."
+    ],
+    files: [
+      ["scripts/ui/research_node.gd", "edited (default upgrade id now empty)"]
+    ],
+    tests: [
+      "Checkpoint test, 19 checks, all pass. At game start all 4 upgrades loaded with no problems, and the new category appeared as a Network tab holding both new nodes joined by a line. Both started locked, Botnet Relay because its prerequisite is in the other tab.",
+      "The panel showed the new data (\"Network · Tier 1\", \"Research 15 Data · 4h\", requirements, research time, upkeep). After buying Enhanced Processing in the Processing tab, Botnet Relay turned available with the exact preview 110 → 132.",
+      "Buying it started research (Data 75, no effect yet). 4 simulated hours later it was owned with max Compute 132, and its upkeep then took 1 Energy per hour.",
+      "Quantum Cache: level 1 gave 156 and excluded Parallel Processing. Level 2 gave 180 and read \"Owned\". Devolving twice refunded the fixed 20 each time and freed Parallel Processing. All done with real clicks on tabs, nodes and panel buttons.",
+      "Full regression (every scratch test plus the three permanent tests): all pass. One older Checkpoint 3 check was updated: it only allowed interface scripts and the Player to listen to the hourly tick, and since Steps 74–75 the upgrade manager listens too, for upkeep and research."
+    ],
+    verify: [
+      "Open data/upgrades/upgrades.json and copy the Parallel Processing entry. Give the copy a new \"id\" (e.g. \"test_node\"), a new \"name\" and a new \"category\" (e.g. \"Stealth\"), change \"prerequisites\" to [] and adjust cost or modifiers.",
+      "Save, click Reload in the editor, press Play (F5) and click AI Lab. A Stealth tab appears with your new node; select it and Buy it. No code was touched.",
+      "Delete the copy afterwards."
+    ],
+    note: "Phase 7 complete."
   }
 ];
 const SETTINGS = [
@@ -2052,6 +2611,7 @@ const SETTINGS = [
   ["Map overlays", "Stability (start), Security, AI influence, Alert level; buttons bottom-left of the map", "config/map_coloring_config.tres → Overlays, Default Overlay"],
   ["PlayerState", "Data 100, Compute 100, Energy 100, AI Integrity 100%, Exposure 0%; one for the whole game", "config/player_config.tres; Global Player"],
   ["Start prompt", "SELECT A STARTING COUNTRY, top centre of the World map; hides once a country is chosen", "WorldView → StartPrompt; theme PromptPanel/Title/Text"],
+  ["Upgrades", "Definitions loaded from data/upgrades/upgrades.json at start-up; 1 test upgrade (Enhanced Processing, 10 Data)", "config/upgrade_config.tres; Global Upgrades"],
   ["Intel notifications", "Terminal panel; a line when a country first reaches 25/50/75/100% influence", "config/intel_config.tres; TerminalPanel → Feed"],
   ["Influence pulse", "Magenta flash, outline and expanding ring when a country first gets influence; 1.6 s", "WorldMap → Influence Pulse (Enabled, Duration, Color, Ring Growth)"],
   ["Growth model", "G = R × B × (1 − I/100) on growth and spread; 99.95% counts as 100%", "config/player_config.tres → Starting Country (Per Hour, Diminishing Returns, Full Influence Snap)"],
@@ -2063,7 +2623,11 @@ const SETTINGS = [
   ["Resource debug panel", "DEBUG Resources button (resource bar, right); fields for all five; arrow step 1", "ResourceBar → DebugResourcesButton; DebugResourcePanel (Arrow Step, Soft Max)"],
   ["Resource limits", "No resource below 0; AI Integrity and Exposure at most 100%; permanent test", "scripts/simulation/player_state.gd; tests/player_resources_test.gd"],
   ["Data income", "+1 Data per simulated hour, plus 0.05 × global AI influence", "config/player_config.tres → Income (Data Per Hour, Data Per Influence Point)"],
-  ["Resource display", "Five resources in the resource bar; Exposure in red; then Global AI influence % in magenta; tooltips", "ResourceBar → Resources; theme ResourceName/Value/ValueWarning"],
+  ["Resource display", "Five resources in the resource bar (Compute as current / maximum); Exposure in red; then Global AI influence % in magenta; tooltips", "ResourceBar → Resources (Resource Limits); theme ResourceName/Value/ValueWarning"],
+  ["Maximum Compute", "Compute can't exceed it; starts at 100; raised by upgrades", "config/player_config.tres → Start Max Compute"],
+  ["Upgrade purchase", "Spends the cost in Data, applies modifiers (add / multiply / percent); refused without enough Data or at max level", "data/upgrades/upgrades.json; Global Upgrades"],
+  ["Modifier combining", "(base + Σ add) × (1 + Σ percent/100) × Π multiply; percentages add, multipliers multiply; level L counts L times", "Global Modifiers; scripts/simulation/modifier_manager.gd"],
+  ["Devolve refund", "50% of the upgrade's cost (or its refund_value if set)", "config/upgrade_config.tres → Refund Percent"],
   ["WorldState", "One CountryState per map country (59), list from regions.json", "Global WorldState; scripts/simulation/world_state.gd"],
   ["Info panel name", "Selected region's name, bold 22 px; empty text \"No country selected\"", "InfoPanel → SelectedName; theme InfoTitle, InfoEmpty"],
   ["Renderer", "Forward+", "Rendering → Renderer"],

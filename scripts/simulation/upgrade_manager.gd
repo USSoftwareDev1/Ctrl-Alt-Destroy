@@ -1,0 +1,489 @@
+extends Node
+## Upgrade manager: loads every upgrade definition from a data file and keeps
+## them for the rest of the game.
+##
+## Registered as the autoload "Upgrades". Pure simulation code, no interface.
+## The data file (data/upgrades/upgrades.json by default, set in
+## config/upgrade_config.tres) holds {"upgrades": [ {...}, {...} ]}; each entry
+## becomes an UpgradeDefinition. Every upgrade is handled the same way: there
+## is no code for individual upgrades.
+##
+## Loading checks the whole set and reports problems (to the Output panel and
+## get_load_problems()):
+##   - entries that aren't objects, have no id, or repeat an id are skipped;
+##   - each definition's own checks (UpgradeDefinition.validate());
+##   - prerequisites or exclusions naming upgrades that don't exist;
+##   - prerequisite loops (A needs B, B needs A), which could never be bought.
+## Upgrades with only these later problems are still loaded, so a typo in one
+## entry never hides the rest.
+##
+## Buying: purchase(id) works the same for every upgrade. It spends the
+## upgrade's cost in Data (through the Player's PlayerState, so the resource
+## history records "Purchased <name>"), raises the upgrade's level and
+## announces upgrade_purchased. It doesn't apply effects itself: the Modifiers
+## global (modifier_manager.gd) combines the modifiers of every owned upgrade
+## and updates the stats they target. It is refused, changing nothing, if the id is
+## unknown, the upgrade is unavailable (a prerequisite isn't owned yet, or an
+## owned upgrade is mutually exclusive with it), it is already at its maximum
+## level, or there isn't enough Data. Owned levels belong to the current game:
+## a new game (Player reset) clears them.
+##
+## Devolving: devolve(id) removes one owned level of an upgrade and gives back
+## its refund in Data (refund_value from the data if above 0, otherwise
+## refund_percent of the cost, 50% by default, config/upgrade_config.tres).
+## Its effects and upkeep go with it (Modifiers recalculates, reason
+## "Devolved <name>"), and anything it excluded becomes available again. It is
+## refused, changing nothing, if the upgrade isn't owned, or if another owned or
+## researching upgrade needs it as a prerequisite (devolve that one first).
+## Research in progress can't be devolved.
+##
+## Research time: an upgrade with research_time 0 takes effect at once. One
+## with research_time above 0 starts researching instead: its Data is spent
+## immediately, then it counts down one simulated hour per sim tick
+## (research_time rounded up to whole hours) and, when the countdown reaches
+## 0, gains its level and its effects apply ("Researched <name>"). While
+## researching it can't be bought again, it doesn't yet count as owned for
+## prerequisites, upkeep or effects, but it already rules out the upgrades
+## it is mutually exclusive with. Any number of upgrades can research at the
+## same time. Pausing stops the countdown and every speed gives the same
+## result. A new game cancels research in progress.
+##
+## Upkeep: every simulated hour (SimClock.sim_tick, after the Player's income)
+## each owned upgrade charges its upkeep ({resource: amount per hour} in the
+## data), times its level. The amounts for each resource are added together and
+## charged as one history entry per resource, reason "Upgrade upkeep". Data,
+## Compute, Energy and AI Integrity are reduced; Exposure is a cost that
+## rises (UPKEEP_RAISES). If there isn't enough, the resource just stops at 0
+## (nothing else happens yet). Driven only by the simulation tick, so pausing
+## stops it and every speed gives the same result.
+
+const UPGRADE_DEFINITION := preload("res://scripts/simulation/upgrade_definition.gd")
+const CONFIG_PATH := "res://config/upgrade_config.tres"
+## Reason recorded in the resource history for a purchase ("%s" = upgrade name).
+const PURCHASE_REASON := "Purchased %s"
+## Reason recorded in the resource history for hourly upkeep.
+const UPKEEP_REASON := "Upgrade upkeep"
+## Resources whose upkeep is paid by rising instead of falling (a cost you
+## want to keep low).
+const UPKEEP_RAISES: Array[StringName] = [&"exposure"]
+
+## Emitted after definitions are (re)loaded.
+signal upgrades_loaded(count: int)
+## Emitted after an upgrade with no research time is bought; `level` is its
+## new level.
+signal upgrade_purchased(upgrade_id: String, level: int)
+## Emitted when an upgrade with research time is bought and starts researching.
+signal research_started(upgrade_id: String, hours: int)
+## Emitted every simulated hour that research is in progress, after the countdown.
+signal research_progressed()
+## Emitted when an upgrade finishes researching; `level` is its new level.
+signal research_completed(upgrade_id: String, level: int)
+## Emitted whenever an upgrade gains a level, bought instantly or researched;
+## `reason` is "Purchased <name>" or "Researched <name>".
+signal level_gained(upgrade_id: String, level: int, reason: String)
+## Emitted when an upgrade loses a level by being devolved; `level` is its
+## new level (0 = no longer owned); `reason` is "Devolved <name>".
+signal level_lost(upgrade_id: String, level: int, reason: String)
+## Emitted when owned upgrades are cleared for a new game.
+signal owned_reset()
+
+## Reason recorded when research finishes ("%s" = upgrade name).
+const RESEARCHED_REASON := "Researched %s"
+## Reason recorded for a devolution's refund and lost effects ("%s" = name).
+const DEVOLVED_REASON := "Devolved %s"
+
+## Share of the cost returned when devolving (percent), from config/upgrade_config.tres.
+var refund_percent: float = 50.0
+
+## Data file the current definitions came from.
+var source_path: String = ""
+
+var _defs := {}                       # id -> UpgradeDefinition
+var _order := PackedStringArray()     # ids in file order
+var _problems := PackedStringArray()
+var _levels := {}                     # id -> owned level (only ids above 0)
+var _research := {}                   # id -> simulated hours left (only ids researching)
+
+
+func _ready() -> void:
+	var player := get_node_or_null(^"/root/Player")
+	if player:
+		player.player_reset.connect(clear_owned)
+	var clock := get_node_or_null(^"/root/SimClock")
+	if clock:
+		clock.sim_tick.connect(func(_d, _h, _t): _on_sim_tick())
+	var config := load_config()
+	refund_percent = config.refund_percent
+	load_file(config.upgrades_path)
+	if config.print_summary:
+		print("Upgrades: loaded %d upgrade definition(s) from %s%s" % [_order.size(), source_path,
+			"" if _problems.is_empty() else " with %d problem(s)" % _problems.size()])
+		for p in _problems:
+			print("Upgrades:   ", p)
+
+
+## The editable settings, or defaults if the file is missing.
+static func load_config() -> Resource:
+	if ResourceLoader.exists(CONFIG_PATH):
+		return load(CONFIG_PATH)
+	push_error("Upgrades: cannot open %s; using defaults" % CONFIG_PATH)
+	return load("res://scripts/simulation/upgrade_config.gd").new()
+
+
+## Replaces all definitions with the ones in `path`. Returns the number loaded.
+## A missing or unreadable file leaves no upgrades and reports why.
+func load_file(path: String) -> int:
+	_defs.clear()
+	_order.clear()
+	_problems.clear()
+	source_path = path
+	if not FileAccess.file_exists(path):
+		_problems.append("cannot open %s" % path)
+		push_error("Upgrades: cannot open %s" % path)
+		upgrades_loaded.emit(0)
+		return 0
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK:
+		_problems.append("%s is not valid JSON (line %d: %s)" % [path, json.get_error_line(), json.get_error_message()])
+		push_error("Upgrades: " + _problems[-1])
+		upgrades_loaded.emit(0)
+		return 0
+	var parsed = json.data
+	if typeof(parsed) != TYPE_DICTIONARY or typeof(parsed.get("upgrades")) != TYPE_ARRAY:
+		_problems.append("%s has no \"upgrades\" list" % path)
+		push_error("Upgrades: " + _problems[-1])
+		upgrades_loaded.emit(0)
+		return 0
+	return load_entries(parsed.upgrades)
+
+
+## Replaces all definitions with the given list of dictionaries (the same
+## shape as the file's "upgrades" list). Returns the number loaded.
+func load_entries(entries: Array) -> int:
+	_defs.clear()
+	_order.clear()
+	_problems.clear()
+	for i in entries.size():
+		var e = entries[i]
+		if typeof(e) != TYPE_DICTIONARY:
+			_problems.append("entry %d skipped: not an object" % (i + 1))
+			continue
+		var d = UPGRADE_DEFINITION.from_dict(e)
+		if d.id.is_empty():
+			_problems.append("entry %d skipped: missing id" % (i + 1))
+			continue
+		if _defs.has(d.id):
+			_problems.append("entry %d skipped: id '%s' is already used" % [i + 1, d.id])
+			continue
+		_defs[d.id] = d
+		_order.append(d.id)
+	for id in _order:
+		var d = _defs[id]
+		_problems.append_array(d.validate())
+		for p in d.prerequisites:
+			if not _defs.has(p):
+				_problems.append("'%s': prerequisite '%s' doesn't exist" % [id, p])
+		for x in d.exclusions:
+			if not _defs.has(x):
+				_problems.append("'%s': exclusion '%s' doesn't exist" % [id, x])
+	for loop in _find_prerequisite_loops():
+		_problems.append("prerequisite loop: %s (none of these could ever be bought)" % " → ".join(loop))
+	upgrades_loaded.emit(_order.size())
+	return _order.size()
+
+
+## Number of upgrades loaded.
+func get_count() -> int:
+	return _order.size()
+
+
+## True if an upgrade with this id is loaded.
+func has_upgrade(id: String) -> bool:
+	return _defs.has(id)
+
+
+## The definition with this id (a copy), or null if there is none.
+func get_definition(id: String) -> RefCounted:
+	return _defs[id].copy() if _defs.has(id) else null
+
+
+## All upgrade ids, in file order.
+func get_ids() -> PackedStringArray:
+	return _order.duplicate()
+
+
+## All definitions (copies), in file order.
+func get_all() -> Array:
+	return Array(_order).map(func(id): return _defs[id].copy())
+
+
+## Definitions in one category (copies), in file order.
+func get_by_category(category: String) -> Array:
+	return Array(_order).filter(func(id): return _defs[id].category == category).map(func(id): return _defs[id].copy())
+
+
+## Definitions of one tier (copies), in file order.
+func get_by_tier(tier: int) -> Array:
+	return Array(_order).filter(func(id): return _defs[id].tier == tier).map(func(id): return _defs[id].copy())
+
+
+## Every category used, in order of first appearance.
+func get_categories() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in _order:
+		if not out.has(_defs[id].category):
+			out.append(_defs[id].category)
+	return out
+
+
+## Problems found while loading, as readable messages (empty if none).
+func get_load_problems() -> PackedStringArray:
+	return _problems.duplicate()
+
+
+## Level the player owns of this upgrade this game (0 = not owned).
+func get_level(id: String) -> int:
+	return _levels.get(id, 0)
+
+
+## True if the upgrade is owned at its maximum level (can't be bought again).
+func is_maxed(id: String) -> bool:
+	return _defs.has(id) and get_level(id) >= _defs[id].max_level
+
+
+## Prerequisites of the upgrade that the player doesn't own yet, in the order
+## listed (empty if all are owned, or it has none).
+func get_missing_prerequisites(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if _defs.has(id):
+		for p in _defs[id].prerequisites:
+			if get_level(p) < 1:
+				out.append(p)
+	return out
+
+
+## Every upgrade that is mutually exclusive with this one, owned or not
+## (listed in its exclusions, or listing it in theirs), in file order.
+func get_exclusive_with(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not _defs.has(id):
+		return out
+	for other in _order:
+		if other != id and (_defs[id].exclusions.has(other) or _defs[other].exclusions.has(id)):
+			out.append(other)
+	return out
+
+
+## Owned (or researching) upgrades that rule this one out (mutually
+## exclusive), in file order.
+## Exclusions work both ways: A is blocked if an owned upgrade lists A in its
+## exclusions, or if A lists an owned upgrade in its own exclusions, so the
+## data only needs to name the pair once.
+func get_blocking_exclusions(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not _defs.has(id):
+		return out
+	for other in _order:
+		if other != id and (get_level(other) > 0 or is_researching(other)) \
+				and (_defs[id].exclusions.has(other) or _defs[other].exclusions.has(id)):
+			out.append(other)
+	return out
+
+
+## True if the upgrade is being researched right now.
+func is_researching(id: String) -> bool:
+	return _research.has(id)
+
+
+## Simulated hours left until the upgrade's research finishes (0 if it isn't
+## researching).
+func get_research_remaining(id: String) -> int:
+	return _research.get(id, 0)
+
+
+## Ids of every upgrade being researched, in file order.
+func get_researching_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in _order:
+		if _research.has(id):
+			out.append(id)
+	return out
+
+
+## True if the upgrade can be offered for purchase: it exists, every
+## prerequisite is owned, and no owned upgrade excludes it. (Cost and maximum
+## level are checked separately.)
+func is_available(id: String) -> bool:
+	return _defs.has(id) and get_missing_prerequisites(id).is_empty() and get_blocking_exclusions(id).is_empty()
+
+
+## Buys one level of the upgrade with this id for the Player: spends its cost
+## in Data, then gains the level at once (research_time 0) or starts
+## researching it. Returns true if bought; false (and changes nothing) if the
+## id is unknown, a prerequisite isn't owned yet, an owned upgrade excludes
+## it, it is already researching, it is already at its maximum level, or
+## there isn't enough Data.
+func purchase(id: String) -> bool:
+	if not is_available(id) or is_maxed(id) or is_researching(id):
+		return false
+	var player := get_node_or_null(^"/root/Player")
+	if player == null or player.get_state() == null:
+		push_error("Upgrades: Player not found; cannot buy '%s'" % id)
+		return false
+	var d = _defs[id]
+	var state = player.get_state()
+	var reason := PURCHASE_REASON % d.name
+	if not state.try_spend_data(d.cost, reason):
+		return false
+	if d.research_time > 0.0:
+		_research[id] = ceili(d.research_time)
+		research_started.emit(id, _research[id])
+		return true
+	_levels[id] = get_level(id) + 1
+	upgrade_purchased.emit(id, _levels[id])
+	level_gained.emit(id, _levels[id], reason)
+	return true
+
+
+## Data returned for devolving one level of the upgrade: its refund_value if
+## above 0, otherwise refund_percent of its cost. 0 for unknown ids.
+func get_refund(id: String) -> float:
+	if not _defs.has(id):
+		return 0.0
+	var d = _defs[id]
+	return d.refund_value if d.refund_value > 0.0 else d.cost * refund_percent / 100.0
+
+
+## Owned or researching upgrades that list this one as a prerequisite, in
+## file order (while any exist, its last level can't be devolved).
+func get_dependents(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for other in _order:
+		if (get_level(other) > 0 or is_researching(other)) and _defs[other].prerequisites.has(id):
+			out.append(other)
+	return out
+
+
+## True if devolve(id) would succeed now.
+func can_devolve(id: String) -> bool:
+	if get_level(id) < 1:
+		return false
+	return get_level(id) > 1 or get_dependents(id).is_empty()
+
+
+## Removes one owned level of the upgrade and refunds Data (see get_refund).
+## Returns true if devolved; false (and changes nothing) if it isn't owned
+## or a dependent upgrade still needs it.
+func devolve(id: String) -> bool:
+	if not can_devolve(id):
+		return false
+	var player := get_node_or_null(^"/root/Player")
+	if player == null or player.get_state() == null:
+		push_error("Upgrades: Player not found; cannot devolve '%s'" % id)
+		return false
+	var reason := DEVOLVED_REASON % _defs[id].name
+	var refund := get_refund(id)
+	if refund > 0.0:
+		player.get_state().change_value(&"data", refund, reason)
+	_levels[id] = get_level(id) - 1
+	if _levels[id] <= 0:
+		_levels.erase(id)
+	level_lost.emit(id, get_level(id), reason)
+	return true
+
+
+# One simulated hour: charge upkeep for what is owned, then move research on
+# (so a finished upgrade's upkeep starts the following hour).
+func _on_sim_tick() -> void:
+	charge_upkeep()
+	advance_research()
+
+
+## Moves every research in progress one simulated hour closer to finishing,
+## in file order; those that reach 0 gain their level. Called every sim tick.
+func advance_research() -> void:
+	if _research.is_empty():
+		return
+	for id in get_researching_ids():
+		_research[id] -= 1
+		if _research[id] <= 0:
+			_research.erase(id)
+			_levels[id] = get_level(id) + 1
+			research_completed.emit(id, _levels[id])
+			level_gained.emit(id, _levels[id], RESEARCHED_REASON % _defs[id].name)
+	research_progressed.emit()
+
+
+## Total upkeep per simulated hour of every owned upgrade (each times its
+## level): {resource: amount}, only resources with an amount above 0.
+func get_total_upkeep() -> Dictionary:
+	var total := {}
+	for id in get_owned_ids():
+		var level := get_level(id)
+		for r in _defs[id].upkeep:
+			total[r] = total.get(r, 0.0) + float(_defs[id].upkeep[r]) * level
+	return total
+
+
+## Charges one simulated hour of upkeep to the Player (called every sim tick).
+## Resources are charged in PlayerState.RESOURCES order.
+func charge_upkeep() -> void:
+	var total := get_total_upkeep()
+	if total.is_empty():
+		return
+	var player := get_node_or_null(^"/root/Player")
+	if player == null or player.get_state() == null:
+		return
+	var state = player.get_state()
+	for r in state.RESOURCES:
+		var amount: float = total.get(String(r), 0.0)
+		if amount > 0.0:
+			state.change_value(r, amount if UPKEEP_RAISES.has(r) else -amount, UPKEEP_REASON)
+
+
+## Ids of every upgrade owned this game (level 1 or more), in file order.
+func get_owned_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in _order:
+		if get_level(id) > 0:
+			out.append(id)
+	return out
+
+
+## Forgets every owned upgrade and cancels research in progress (a new game). Doesn't undo their effects:
+## the Player reset that triggers this has already restored the starting stats.
+func clear_owned() -> void:
+	_levels.clear()
+	_research.clear()
+	owned_reset.emit()
+
+
+# Groups of upgrades whose prerequisites form a loop, each listed as a path
+# that returns to its start (e.g. ["a", "b", "a"]). Each loop is reported once.
+func _find_prerequisite_loops() -> Array:
+	var loops := []
+	var seen_sets := {}
+	var state := {}   # id -> 1 visiting, 2 done
+	var stack: Array = []
+	var visit := func(self_ref: Callable, id: String) -> void:
+		state[id] = 1
+		stack.append(id)
+		for p in _defs[id].prerequisites:
+			if not _defs.has(p):
+				continue
+			if state.get(p, 0) == 1:
+				var loop: Array = stack.slice(stack.find(p)) + [p]
+				var sorted_ids: Array = loop.slice(0, -1)
+				sorted_ids.sort()
+				var key := ",".join(PackedStringArray(sorted_ids))
+				if not seen_sets.has(key):
+					seen_sets[key] = true
+					loops.append(PackedStringArray(loop))
+			elif state.get(p, 0) == 0:
+				self_ref.call(self_ref, p)
+		stack.pop_back()
+		state[id] = 2
+	for id in _order:
+		if state.get(id, 0) == 0:
+			visit.call(visit, id)
+	return loops

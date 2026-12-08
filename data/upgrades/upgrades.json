@@ -1,0 +1,41 @@
+{
+  "about": "Upgrade definitions for the research and upgrade engine. Each entry in \"upgrades\" is one upgrade with these properties: id (unique, letters/digits/_), name, description, category, cost (Data), tier (1+), prerequisites (list of ids), exclusions (list of ids), modifiers (list of {\"target\", \"operation\", \"value\"}), upkeep ({resource: amount per simulated hour}), research_time (simulated hours), icon (image path), max_level (1+), refund_value (Data). Missing properties use defaults. Edit freely; the game reads this file at start-up.",
+  "upgrades": [
+    {
+      "id": "enhanced_processing",
+      "name": "Enhanced Processing",
+      "description": "Test upgrade for the research engine. Optimises the stolen AI's fictional processing routines, raising maximum Compute by 10%.",
+      "category": "Processing",
+      "cost": 10,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "max_compute", "operation": "percent", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "parallel_processing",
+      "name": "Parallel Processing",
+      "description": "Test upgrade for the research engine. Splits the stolen AI's fictional workloads across simulated processing threads, raising maximum Compute by a further 15%. Requires Enhanced Processing.",
+      "category": "Processing",
+      "cost": 20,
+      "tier": 2,
+      "prerequisites": ["enhanced_processing"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "max_compute", "operation": "percent", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    }
+  ]
+}

@@ -20,6 +20,8 @@ SimClock="*res://scripts/simulation/sim_clock.gd"
 WorldState="*res://scripts/simulation/world_state.gd"
 Player="*res://scripts/simulation/player.gd"
 Intel="*res://scripts/simulation/intel.gd"
+Upgrades="*res://scripts/simulation/upgrade_manager.gd"
+Modifiers="*res://scripts/simulation/modifier_manager.gd"
 
 [display]
 

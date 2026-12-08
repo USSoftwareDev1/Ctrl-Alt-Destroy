@@ -1,0 +1,9 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/upgrade_config.gd" id="1_upg"]
+
+[resource]
+script = ExtResource("1_upg")
+upgrades_path = "res://data/upgrades/upgrades.json"
+print_summary = true
+refund_percent = 50.0

@@ -6,6 +6,7 @@
 script = ExtResource("1_pc")
 start_data = 100.0
 start_compute = 100.0
+start_max_compute = 100.0
 start_energy = 100.0
 start_ai_integrity = 100.0
 start_exposure = 0.0
