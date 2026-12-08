@@ -4075,6 +4075,29 @@ const STEPS = [
     note: ""
   },
   {
+    n: "C10", date: "8 Dec 2026", title: "Active abilities: 24 things for the player to do",
+    changed: [
+      "Checkpoint for Phase 10, no new features: the full regression was run and a checkpoint test written for your overview. The player now has 24 active abilities, actions with resource costs and cooldowns, kept separate from upgrades, which permanently modify the AI.",
+      "Phase 10 at a glance: one data-driven ability engine (abilities.json, no per-ability code) with five provisional tiers. Four tables: Entropy (sector damage, status effects, Stress), Influence (influence gain, timed modifiers), AI management (resource gains, ability strength, AI status effects, cooldown reset) and Catastrophe (world events, world modifiers, the fictional Strategic Crisis meter).",
+      "Every activation is one atomic transaction: validated, costs spent, effect applied, Exposure and cooldown, history. A failure changes nothing. Gameplay abilities go through modifiers (Resilience, Security, ability strength); debug controls bypass them.",
+      "On the Systems screen: ability chooser, Activate button with a full tooltip, confirmation panel, Cognitive Reset's target chooser, recent-abilities history and the world status line."
+    ],
+    files: [
+      ["(no game files changed)", "checkpoint test only"]
+    ],
+    tests: [
+      "Checkpoint 10 test, 15 checks, all pass. All 24 load with no problems in tiers 5 / 8 / 6 / 3 / 2. Each costs resources, has a cooldown and a real prerequisite. Abilities and upgrades share no ids, and using abilities never changed an upgrade.",
+      "All 24 were used once through the real gameplay path. Costs (plus any gains), Exposure, cooldown and history were exact. An immediate second use was refused with nothing changed. With 0 Data all 24 were refused, and resources, world, history, effects and meters stayed untouched.",
+      "Cooldowns don't move while paused and lose exactly one hour per simulated hour at 1× and 4×. The same sequence of six abilities, including the random System Shock and Pandora Event, gave an identical world twice. On screen, each of the 24 can be chosen and is described by the button and tooltip.",
+      "Full regression, every test from Steps 1–189 plus the three permanent tests: all pass on the first run, nothing needed fixing."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and open Systems. Go through the drop-down: hover Activate on each ability to see its costs, effect, requirements and why it can't be used yet.",
+      "Easiest to try first: Entropy Pulse on a sector (needs Neural Expansion and 25% influence in that country), Emergency Reboot (needs Memory Redundancy) and Resonance Burst (needs Digital Echo). Raise Data in DEBUG Resources if needed."
+    ],
+    note: ""
+  },
+  {
     n: 185, date: "8 Dec 2026", title: "Pandora Event (Tier 4)",
     changed: [
       "Starts one random world crisis, chosen with seeded randomness (the same game state always gives the same crisis): Cascade Failure (recovery ×0.5, 48 h), Market Panic (stability −0.5/h, 48 h), Signal Storm (every sector −0.5 Health/h, 24 h) or Supply Shock (recovery ×0.75 and stability −0.25/h, 48 h).",
