@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/checkpoint7.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/tree_f_leviathan.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Checkpoint 7 run (bottom buttons cropped off): Botnet Relay and Quantum Cache exist only as two entries added to upgrades.json. They got their own Network tab, nodes, line, details, research, upkeep and effects with no code changes."
+  note: "Test run (bottom buttons cropped off): Tree F, AI Specializations, with Leviathan chosen (Wraith and Oracle EXCLUDED) and Singularity bought through the dashed \"any one\" link. Captions as in your reference."
 };
 const STEPS = [
   {
@@ -2572,6 +2572,249 @@ const STEPS = [
       "Delete the copy afterwards."
     ],
     note: "Phase 7 complete."
+  },
+  {
+    n: "85–91", date: "8 Dec 2026", title: "Tree A: AI Processing and Evolution (7 upgrades)",
+    changed: [
+      "Phase 8 begins. The AI Lab's first real research tree, Tree A: AI Processing and Evolution, with the 7 upgrades from your table at your prices: Neural Expansion (8), Cognitive Compression (12), Parallel Thought (16), Autonomous Learning (20), Quantum Fabrication (28), Recursive Intelligence (35), Synthetic Consciousness (45). Every value is editable in data/upgrades/upgrades.json.",
+      "Branching layout, as chosen. Neural Expansion opens three branches: Cognitive Compression, Parallel Thought and Autonomous Learning. Autonomous Learning leads to Quantum Fabrication. Recursive Intelligence needs Cognitive Compression and Parallel Thought. Synthetic Consciousness needs Recursive Intelligence and Quantum Fabrication. All listed prerequisites must be owned; lines connect them, and locked tooltips list what's missing.",
+      "Effects that work now: Max Compute (+20%, +35%); Research time −15% (shorter research for upgrades that have it); Passive Data generation +20% (both hourly Data incomes); Energy upkeep +15% (any Energy upkeep); AI growth +25% (influence growth and spread).",
+      "Positive AI upgrade effects +10% makes every beneficial effect of other upgrades 10% stronger, but not drawbacks: with everything owned max Compute is 100 × (1 + 22% + 38.5%) = 160.5.",
+      "Your choice for effects whose systems don't exist yet: Ability upkeep −10%, Integrity decay +10% (a placeholder value, since the table gave none) and Government awareness growth +10% are stored and shown with \"(not active yet)\", and switch on when those systems are built.",
+      "New generic effect targets, none written for a specific upgrade: passive_data, research_time, ai_growth, upkeep_<resource> and positive_effects. Their display names, which ones are drawbacks when they rise, and which are inactive are settings in config/modifier_config.tres.",
+      "Placeholders removed (new permanent rule): the Phase 7 test upgrades Enhanced Processing and Parallel Processing, comments naming them, and the old \"AI Lab\" placeholder label. Reloading the data now also drops owned levels and research for upgrades that no longer exist, so nothing is left orphaned.",
+      "Fixed: nodes removed by a data reload could still react to upgrade signals for one frame and print engine errors; they now ignore them."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited (7 official upgrades; test upgrades removed)"], ["scripts/simulation/modifier_config.gd", "new"], ["config/modifier_config.tres", "new"],
+      ["scripts/simulation/modifier_manager.gd", "edited (positive-effects boost, labels, inactive targets)"], ["scripts/simulation/upgrade_manager.gd", "edited (research-time and upkeep effects, orphan clean-up)"],
+      ["scripts/simulation/player.gd", "edited (passive Data and AI growth effects)"], ["scripts/simulation/influence_spread.gd", "edited (growth multiplier)"],
+      ["scripts/ui/research_node.gd", "edited (effect names, not-active marker, research hours, removed-node guard)"], ["scripts/ui/upgrade_details_panel.gd", "edited (research hours)"],
+      ["scripts/simulation/player_config.gd", "edited (comment)"], ["scenes/main.tscn", "edited (AI Lab placeholder removed)"]
+    ],
+    tests: [
+      "New test, 47 checks, all pass, with no engine errors. The data holds exactly the 7 upgrades with the table's names and costs and the branching prerequisites, and the test upgrades are gone. One tab, AI Processing and Evolution, shows 7 nodes and 8 lines matching the prerequisites. Neural Expansion starts available (\"8 Data\") and the rest locked. Every node's effects read as in the table, inactive ones marked. Locked tooltips list each missing prerequisite.",
+      "Bought all 7 with real clicks on the nodes and the panel's Buy, checking each in turn:",
+      "Neural Expansion −8 Data, max Compute 120, three branches open. Cognitive Compression stores Ability upkeep ×0.9; Recursive Intelligence stayed locked until Parallel Thought was owned too. Parallel Thought sets research ×0.85. Autonomous Learning makes an hour's income 1.2 instead of 1. Quantum Fabrication gives max Compute 155 and Energy upkeep ×1.15.",
+      "Recursive Intelligence: max Compute 160.5, passive Data ×1.22 and research ×0.835, while Energy upkeep stays ×1.15. Synthetic Consciousness: AI growth ×1.275, and a starting country grew exactly 1.275× its normal hourly amount.",
+      "Devolved all 7 newest-first through the panel (Neural Expansion refused while its branches were owned). Refunds were exactly 50% of each cost (22.5, 17.5, 14, 10, 8, 6, 4), every effect was gone (max Compute 100), and all nodes were back to their start states.",
+      "With a test-only probe upgrade: Parallel Thought cut its 10 h research to 9 h (and it completed at 9 h), and Quantum Fabrication raised its 2 Energy/h upkeep to 2.3. Reloading a data file without these upgrades while they were owned dropped them and their effects (no orphans).",
+      "Phase 7 tests now run on a saved copy of the old test data (23 tests, all pass), and the Checkpoint 7 test still passes. Income, growth, spread, determinism and Checkpoint 5 tests pass, as do the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: one tab, AI Processing and Evolution, with 7 nodes; only Neural Expansion is available (amber).",
+      "Hover any node to read its effects. Locked ones say what's missing; inactive effects say \"(not active yet)\".",
+      "Use DEBUG Resources to give yourself Data, then select and Buy upgrades along a branch and watch Compute (e.g. 100 / 120 after Neural Expansion). Select an owned upgrade and Devolve it: half its cost comes back.",
+      "Balance values: edit costs and percentages in data/upgrades/upgrades.json; effect names in config/modifier_config.tres."
+    ],
+    note: "Screenshots: shots/step85_91_all.png (all 7 bought) and shots/step85_91_start.png (start of a game), both in the old honeycomb layout, replaced by the next entry."
+  },
+  {
+    n: "91a", date: "8 Dec 2026", title: "Research trees laid out by tier",
+    changed: [
+      "Every research tree is now laid out vertically by tier, as in your sketch: Tier 1 at the top, the highest tier at the bottom, each row labelled \"TIER n\" on the left. This replaces the honeycomb row (removed).",
+      "Within a row, each node sits under the average position of its prerequisites. Recursive Intelligence lands between Cognitive Compression and Parallel Thought, Quantum Fabrication straight under Autonomous Learning, and Synthetic Consciousness between those two. Nodes are kept apart, so connection lines don't cross and no line runs behind another node.",
+      "Nodes with no prerequisite above them keep data order; tiers with no upgrades leave no empty row.",
+      "Reusable: the layout is part of the research tree itself and reads only each upgrade's tier and prerequisites, so every future tree follows the same convention with no extra work.",
+      "Because four tiers are taller than the AI Lab area, a tree is now first shown fitted to the screen: zoomed out just enough, never past 1×, and centred. It refits when the window is resized until you zoom or pan yourself, and reset_view() returns to it. The mouse wheel still zooms in to read small text.",
+      "Settings (research_tree.gd, Tier layout group): column gap, row gap, label width, label text, colour and size, plus fit margin."
+    ],
+    files: [
+      ["scripts/ui/research_tree.gd", "edited (tier layout, tier labels, fit-to-screen view; honeycomb removed)"]
+    ],
+    tests: [
+      "New test, 15 checks, all pass, with no engine errors. Rows are tiers 1–4 top to bottom, each upgrade in its tier's row, and Tier 2 in data order.",
+      "Neural Expansion is centred over its branches, Recursive Intelligence exactly between its two prerequisites, Quantum Fabrication straight under Autonomous Learning, and Synthetic Consciousness between Recursive Intelligence and Quantum Fabrication.",
+      "Zero overlapping nodes, zero crossing lines, zero lines through another node. When first shown the whole tree (Tier 4 included) is on screen, right of the tier labels, which are drawn on screen for every row.",
+      "Reusable with other data: a test tree with tiers 1, 2 and 5 got three rows (no gaps). Children followed their parents' order, a parentless node went right, and again nothing overlapped or crossed.",
+      "All Phase 7–8 tests pass. Six were updated for the new positions and the fitted starting view. The three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: Tier 1 at the top down to Tier 4, labelled on the left, the whole tree on screen.",
+      "Buy along a branch: the lines from bought upgrades turn green, and none of them cross. Scroll the wheel to zoom in for larger text."
+    ]
+  },
+  {
+    n: "92–98", date: "8 Dec 2026", title: "Tree B: Influence and Expansion (7 upgrades)",
+    changed: [
+      "Second research tree, in its own tab: Tree B, Influence and Expansion, the choice for expanding rapidly. It holds your table's 7 upgrades at your prices: Signal Resonance (8), Digital Echo (12), Distributed Presence (16), Persistent Imprint (22), Hyperconnectivity (30), Synthetic Ubiquity (40), Omnipresence (55). All values are editable in data/upgrades/upgrades.json.",
+      "Branching layout (my proposal, editable in the data). Signal Resonance opens three branches: Digital Echo (economy), Distributed Presence (spread) and Persistent Imprint (retention). Distributed Presence leads to Hyperconnectivity and Persistent Imprint to Synthetic Ubiquity. Omnipresence needs Hyperconnectivity and Synthetic Ubiquity, so spread and retention converge. The tier layout places it automatically.",
+      "Effects that work now: Influence growth (+15%, +35%) speeds growth inside the starting country. Propagation rate (+20%, +40%) speeds spread between countries. Passive Data from influence +15% raises only the influence-based Data income. Compute upkeep +20% applies to any Compute upkeep. Tree A's AI growth still boosts both growth and spread, and its Positive AI upgrade effects strengthens these benefits too.",
+      "Stored and shown as \"(not active yet)\", same rule as Tree A: Influence decay −25%, Minimum retained influence +5 points and Global alert growth +15%. Influence doesn't decay yet and alert growth doesn't exist yet.",
+      "New generic effect types: influence_growth, propagation and influence_data, with names in config/modifier_config.tres.",
+      "Fix: a node whose name has one word too long for the hexagon (\"Hyperconnectivity\") now shrinks that name slightly instead of clipping it (min_font_size setting)."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited (Tree B's 7 upgrades)"], ["scripts/simulation/player.gd", "edited (influence growth, propagation, influence Data effects)"],
+      ["scripts/simulation/modifier_config.gd", "edited"], ["config/modifier_config.tres", "edited (new effect names, inactive effects)"], ["scripts/ui/research_node.gd", "edited (long names shrink to fit)"]
+    ],
+    tests: [
+      "New test, 31 checks, all pass, with no engine errors. The data has 14 upgrades with no problems, and Tree B holds the table's 7 names, costs, category and branching prerequisites. Two tabs (Tree A, then Tree B), and Tree A still shows its 7.",
+      "Tree B's tab: 7 nodes in tier rows 1–4, Omnipresence centred between its two prerequisites, lines matching the prerequisites, the whole tree on screen. \"Hyperconnectivity\" fits after shrinking. Effects read as in the table, with inactive ones marked, and Omnipresence's tooltip lists both missing prerequisites.",
+      "Bought all 7 with real clicks through the panel, measuring each effect in the running simulation. Signal Resonance: the starting country grew exactly 1.15× its normal amount. Digital Echo: an hour's income was exactly 1 + 1.15 × the influence Data. Distributed Presence: a linked country gained exactly 1.2× the normal spread.",
+      "Hyperconnectivity: propagation ×1.6, Compute upkeep ×1.2 (a test-only 5 Compute/h upkeep became 6). Omnipresence: growth exactly 1.5×. The three inactive effects were stored. With Tree A owned too, AI growth 1.275 and influence growth 1.55 (boosted) both apply.",
+      "Devolved all 7 through the panel (Signal Resonance refused while its branches were owned). Refunds were 50% of each cost (27.5, 20, 15, 11, 8, 6, 4), every effect was gone, and the nodes were back to their start states.",
+      "Phase 8 tests (Tree A, tier layout, Tree B) all pass. The Tree A test was updated to allow more trees in the data. The three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5) and click AI Lab: two tabs. Click Influence and Expansion: Signal Resonance (amber) at the top, the rest locked, tiers 1–4.",
+      "Give yourself Data (DEBUG Resources), pick a starting country, then Buy Signal Resonance and Distributed Presence: influence grows and spreads faster. Devolve to get half back.",
+      "Balance values: edit costs and percentages in data/upgrades/upgrades.json."
+    ],
+    note: "Second screenshot: shots/tree_b_start.png (Tree B at the start of a game)."
+  },
+  {
+    n: "99–105", date: "8 Dec 2026", title: "Tree C: AI Integrity and Resilience (7 upgrades)",
+    changed: [
+      "Third research tree, in its own tab: Tree C, AI Integrity and Resilience. It holds your table's 7 upgrades at your prices: Memory Redundancy (8), Error Correction (12), Adaptive Architecture (18), Stability Matrix (22), Emergency Restoration (28), Digital Rebirth (38), Immutable Core (50). All values are editable in data/upgrades/upgrades.json.",
+      "Branching layout (my proposal, editable). Memory Redundancy opens three branches: Error Correction (recovery), Adaptive Architecture (counter-AI defence) and Stability Matrix (stability). Error Correction leads to Emergency Restoration. Digital Rebirth needs Adaptive Architecture and Stability Matrix. Immutable Core needs Emergency Restoration and Digital Rebirth.",
+      "Now working: Maximum Integrity. AI Integrity has a maximum like Compute does, 100 at the start (Start Max AI Integrity in config/player_config.tres). Memory Redundancy raises it by 10 and Immutable Core by 25, so Integrity can go above 100%. The resource bar shows Integrity as current / maximum, e.g. \"100% / 110%\", and lowering the maximum lowers Integrity with it.",
+      "Now working: Passive Integrity recovery. Error Correction restores 0.2 Integrity every tick (simulated hour), up to the maximum, logged as \"Integrity recovery\". Pausing stops it. Nothing damages Integrity yet, so it only shows after lowering Integrity, e.g. with DEBUG Resources.",
+      "Compute upkeep +20% (Immutable Core) uses the existing upkeep system.",
+      "Stored and shown as \"(not active yet)\": Counter-AI debuff duration −15%, Instability from upgrades −20%, the cooldown-based Integrity recovery ability, and Digital Rebirth's one prevented defeat restoring 20 Integrity. Counter-AI measures, upgrade instability, abilities and defeat don't exist yet.",
+      "New generic \"unlock\" effect type for things an upgrade unlocks rather than changes by a number (Emergency Restoration's ability). Its tooltip reads \"Unlocks: …\", and future systems check it with Modifiers.is_unlocked()."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited (Tree C's 7 upgrades)"], ["scripts/simulation/player_state.gd", "edited (max_ai_integrity limit)"], ["scripts/simulation/player_config.gd", "edited"], ["config/player_config.tres", "edited (Start Max AI Integrity 100)"],
+      ["scripts/simulation/player.gd", "edited (Integrity recovery each tick)"], ["scripts/simulation/modifier_manager.gd", "edited (unlock effects)"], ["scripts/simulation/upgrade_definition.gd", "edited (unlock operation)"],
+      ["scripts/simulation/modifier_config.gd", "edited"], ["config/modifier_config.tres", "edited (new effect names, inactive effects)"], ["scripts/ui/research_node.gd", "edited (\"Unlocks:\" text)"], ["scripts/ui/resource_bar_display.gd", "edited (Integrity shows its maximum)"]
+    ],
+    tests: [
+      "New test, 29 checks, all pass, with no engine errors. Tree C holds the table's 7 names, costs, category and branching prerequisites, in a third tab. A new game starts at Max Integrity 100, with the bar showing \"100% / 100%\".",
+      "Tree layout: tier rows 1–4, Digital Rebirth and Immutable Core each centred between their two prerequisites, lines matching, the whole tree on screen. Effects read as in the table, including \"Unlocks: …\" and the four inactive ones.",
+      "Bought all 7 with real clicks through the panel. Memory Redundancy: Max Integrity 110, the bar showing \"100% / 110%\", and Integrity able to reach 105 but capped at 110. Error Correction: Integrity 50 → 50.2 after one tick (logged \"Integrity recovery\"), 52.2 after 10 more, stopping at the maximum (109.9 → 110), and no recovery while paused.",
+      "The inactive effects were stored (×0.85, ×0.8, 20). Emergency Restoration unlocked the ability flag. Immutable Core gave Max Integrity 135 and Compute upkeep ×1.2.",
+      "Devolved all 7 newest-first (Memory Redundancy refused while its branches were owned). Devolving Immutable Core lowered Integrity from 135 to the new maximum 110, and devolving Emergency Restoration locked the ability again. Refunds were 50% of each cost (25, 19, 14, 11, 9, 6, 4). Everything returned to start, and without Error Correction there was no recovery.",
+      "Phase 8 tests (Trees A, B, C and the tier layout) all pass. The Tree B test was updated to allow more trees. The three permanent tests pass."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5): the resource bar shows AI Integrity \"100% / 100%\". Click AI Lab, then the AI Integrity and Resilience tab.",
+      "Give yourself Data (DEBUG Resources) and Buy Memory Redundancy: Integrity shows \"100% / 110%\". Buy Error Correction, set AI Integrity to 50 in DEBUG Resources, and start the clock: it climbs 0.2 per hour.",
+      "Devolve to get half back; Integrity's maximum drops back."
+    ],
+    note: "Second screenshot: shots/tree_c_start.png (Tree C at the start of a game)."
+  },
+  {
+    n: "106–112", date: "8 Dec 2026", title: "Tree D: Abstract Concealment (7 upgrades)",
+    changed: [
+      "Fourth research tree, in its own tab: Tree D, Abstract Concealment. It only changes fictional detection scores (Exposure), as your note says, with your table's 7 upgrades at your prices: Phantom Presence (8), Quiet Mode (12), False Echo (16), Spectral Core (22), Null Signature (30), Disappearing Act (38), Event Horizon (50). All values are editable in data/upgrades/upgrades.json.",
+      "Branching layout (my proposal, editable). Phantom Presence opens three branches: Quiet Mode (dampening), False Echo (deception) and Spectral Core (ability concealment). Quiet Mode leads to Null Signature. Disappearing Act needs False Echo and Spectral Core. Event Horizon needs Null Signature and Disappearing Act.",
+      "Now working: Exposure gain (−20%, −35%) shrinks every rise in Exposure, and Passive Exposure gain (−10%) shrinks rises that happen on their own. Today the only such rise is Exposure upkeep, so both apply there; future Exposure sources will use the same effects.",
+      "Now working: Passive Exposure decay. Null Signature lowers Exposure by 0.15 every tick, never below 0, logged as \"Exposure decay\". Pausing stops it.",
+      "Quiet Mode's Data income −10% uses the same passive Data effect as Tree A, so it nets against Autonomous Learning's +20%. Event Horizon's available Compute −20% lowers Max Compute, so Compute drops with it (80 / 80 on its own).",
+      "Stored and shown as \"(not active yet)\": False Echo's trace-meter debuff and Disappearing Act's trace suppression (both unlocks), and Spectral Core's Exposure from abilities −15%. Abilities don't exist yet.",
+      "New generic effect types: exposure_gain, passive_exposure_gain and exposure_decay, with names in config/modifier_config.tres."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited (Tree D's 7 upgrades)"], ["scripts/simulation/player.gd", "edited (Exposure decay each tick)"], ["scripts/simulation/upgrade_manager.gd", "edited (Exposure gain effects on Exposure upkeep)"],
+      ["scripts/simulation/modifier_config.gd", "edited"], ["config/modifier_config.tres", "edited (new effect names, inactive effects)"]
+    ],
+    tests: [
+      "New test, 27 checks, all pass, with no engine errors. Tree D holds the table's 7 names, costs, category and branching prerequisites, in a fourth tab, and all four tabs fit. Tier rows 1–4 with the converging nodes centred, and the whole tree on screen. Effects read as in the table, including two unlocks and one inactive effect.",
+      "Bought all 7 with real clicks through the panel. Phantom Presence: passive gain ×0.9. Quiet Mode: Exposure gain ×0.8 and an hour's Data income 0.9 instead of 1. False Echo and Disappearing Act: their abilities unlocked. Spectral Core: stored.",
+      "Null Signature: Exposure 10 → 9.85 after one tick (logged \"Exposure decay\"), 0.1 → 0 and never below, and no decay while paused. Event Horizon: Exposure gain ×0.45, Max Compute 80 with Compute lowered to it, and the bar reading \"80 / 80\".",
+      "Devolved all 7 newest-first (Phantom Presence refused while its branches were owned). Refunds were 50% of each cost (25, 19, 15, 11, 8, 6, 4). Every effect was gone, with Max Compute 100 again and the unlocks locked, and without Null Signature there was no decay.",
+      "With a test-only 2 Exposure/h upkeep: ×0.9 → 1.8, then ×0.8 → 1.44, then with Event Horizon 0.81. Over 10 hours with decay, Exposure reached exactly 6.75 (decay runs before upkeep each hour, so hour 1 had nothing to decay).",
+      "Phase 8 tests (Trees A–D and the tier layout) all pass, as do the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5), click AI Lab and open the Abstract Concealment tab.",
+      "Give yourself Data (DEBUG Resources), buy down to Null Signature, set Exposure to 10 and start the clock: Exposure falls 0.15 an hour.",
+      "Buy Event Horizon: Compute shows 80 / 80. Devolve to get half back."
+    ],
+    note: "Second screenshot: shots/tree_d_start.png (Tree D at the start of a game)."
+  },
+  {
+    n: "113–119", date: "8 Dec 2026", title: "Tree E: Resource Generation (7 upgrades)",
+    changed: [
+      "Fifth research tree, in its own tab: Tree E, Resource Generation, with your table's 7 upgrades at your prices: Data Harvest (8), Efficient Allocation (12), Resource Recycling (16), Energy Optimization (22), Virtual Foundry (28), Autonomous Economy (38), Infinity Engine (55). All values are editable in data/upgrades/upgrades.json.",
+      "Branching layout (my proposal, editable). Data Harvest opens three branches: Efficient Allocation, Resource Recycling and Energy Optimization. Energy Optimization leads to Virtual Foundry. Autonomous Economy needs Efficient Allocation and Resource Recycling. Infinity Engine needs Virtual Foundry and Autonomous Economy.",
+      "Now working: Passive Data +10% and Data generation +30% use the passive Data effect, so all Data bonuses and penalties from every tree add together.",
+      "Now working: Upgrade costs −5%. Every upgrade's price drops 5% on the node, in the tooltip and on the Buy button, and that lower price is what you pay. Refunds are now worked out from the price actually paid for each level.",
+      "Now working: Devolution refund increases to 65%. The refund share rises from 50% to 65% (+15, editable), with the tooltip previewing \"Devolution refund %: 50 → 65\". Energy consumption −20% applies to Energy upkeep today and to any future Energy use.",
+      "Interpretations: \"Exposure +10%\" is Exposure gain +10%, a drawback that partly cancels Tree D's reductions. \"Integrity upkeep increases\" gave no amount, so it's a +10% placeholder on AI Integrity upkeep; change it in the data.",
+      "Stored and shown as \"(not active yet)\": Compute regeneration +25% and Energy regeneration +50%, since nothing regenerates Compute or Energy yet.",
+      "New generic effect types: upgrade_cost, refund_percent and energy_consumption. Upgrades gained get_cost() and get_refund_percent()."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited (Tree E's 7 upgrades)"], ["scripts/simulation/upgrade_manager.gd", "edited (price effect, refund on price paid, refund share effect, Energy consumption)"],
+      ["scripts/simulation/modifier_manager.gd", "edited (preview base for the refund share)"], ["scripts/simulation/modifier_config.gd", "edited"], ["config/modifier_config.tres", "edited (new effect names, inactive effects)"],
+      ["scripts/ui/research_node.gd", "edited (shows the current price)"], ["scripts/ui/upgrade_details_panel.gd", "edited (Buy shows the current price)"]
+    ],
+    tests: [
+      "New test, 24 checks, all pass, with no engine errors. Tree E holds the table's 7 names, costs, category and branching prerequisites, in a fifth tab, and all five tabs fit. Tier rows 1–4 with the converging nodes centred, and the whole tree on screen. Effects read as in the table, including the refund preview 50 → 65 and the two inactive effects.",
+      "Bought all 7 with real clicks through the panel. Data Harvest: an hour's income 1.1. Efficient Allocation: paid its full 12, then every price ×0.95 (Resource Recycling 15.2, Infinity Engine 52.25), shown on the node, in the tooltip and on the Buy button (\"Buy 15.2 Data\") and actually charged.",
+      "Resource Recycling: refund share 65%, so Data Harvest refunds 5.2 of 8 and Resource Recycling 9.88 of 15.2. Energy Optimization: Energy ×0.8. Autonomous Economy: income 1.4, Exposure gain ×1.1. Infinity Engine: AI Integrity upkeep ×1.1. Regeneration stored.",
+      "Devolved all 7 newest-first. Refunds were 65% of the prices paid (33.9625, 23.465, 17.29, 13.585, 9.88), then 50% once Resource Recycling was gone (6, 4). Every effect was gone, prices back to the table, and nodes reset.",
+      "With test-only upkeep: Energy 5 → 4, AI Integrity 2 → 2.2, Exposure 1 → 1.1.",
+      "Phase 8 tests (Trees A–E and the tier layout) all pass, as do the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5), click AI Lab and open the Resource Generation tab.",
+      "Give yourself Data (DEBUG Resources) and buy Data Harvest, then Efficient Allocation: every other node's price drops 5% (e.g. Resource Recycling 15.2).",
+      "Buy Resource Recycling, then devolve something: you get 65% of what you paid back instead of 50%."
+    ],
+    note: "Second screenshot: shots/tree_e_all.png (all 7 bought)."
+  },
+  {
+    n: "120–126", date: "8 Dec 2026", title: "Tree F: AI Specializations (7 upgrades) + AND / OR / EXCLUSIVE prerequisites",
+    changed: [
+      "Sixth and last research tree, in its own tab: Tree F, AI Specializations, with your table's 7 upgrades at your prices: Predator, Phantom and Architect Protocol (20 each), Leviathan, Wraith and Oracle (45 each), Singularity (75). This completes Phase 8's 42 upgrades, 7 per tree.",
+      "Layout as in your reference: each Protocol leads straight down to its final specialization (Predator → Leviathan, Phantom → Wraith, Architect → Oracle), and Singularity sits below all three. The three Protocols can all be owned together.",
+      "EXCLUSIVE: Leviathan, Wraith and Oracle are mutually exclusive, so you can only have one final specialization at a time. The others read EXCLUDED with \"Excluded by: …\" in the tooltip, each lists \"Can't be combined with: …\", and the row is captioned \"MUTUALLY EXCLUSIVE\".",
+      "OR: Singularity, the ultimate evolution of the AI whichever path you took, needs any one of Leviathan, Wraith or Oracle. Its lines are dashed, it's captioned \"ANY ONE REQUIRED\", and its tooltip reads \"Requires any one of: Leviathan or Wraith or Oracle\".",
+      "Your design decision, enforced: you can't devolve your final specialization while Singularity is owned (\"Needed by Singularity; devolve that first.\"). To switch, devolve Singularity, then your specialization, then pick another.",
+      "Engine (new permanent rule, all in the data file and reusable by any tree):",
+      "AND: every entry in \"prerequisites\" must be owned.",
+      "OR: an entry like \"leviathan|wraith|oracle\" is met by owning any one of them.",
+      "EXCLUSIVE: upgrades sharing an \"exclusive_group\" name (a new optional upgrade property) can't be owned together; pairwise \"exclusions\" still work too.",
+      "Devolving protects an OR option only while it's the last owned option in that entry. The loader reports misspelt options.",
+      "Effects that work now: Exposure gain, resource income −10% (passive Data, the only income so far), Research efficiency +25% (divides research time), Research cost −20% (the upgrade-cost effect, stacking with Tree E's −5%), Maximum Compute +20%, and All positive modifiers +10% (the same boost as Recursive Intelligence, so the two stack).",
+      "Stored and shown as \"(not active yet)\": offensive ability strength and ability cooldowns (no abilities yet), and AI instability. \"Increases sharply\" gave no amount, so it's a +50% placeholder; change it in the data."
+    ],
+    files: [
+      ["data/upgrades/upgrades.json", "edited (Tree F's 7 upgrades; 42 in total)"], ["scripts/simulation/upgrade_manager.gd", "edited (AND/OR prerequisites, exclusive groups, research efficiency)"], ["scripts/simulation/upgrade_definition.gd", "edited (exclusive_group property, OR-aware checks)"],
+      ["scripts/ui/research_tree.gd", "edited (dashed OR lines, ANY ONE REQUIRED / MUTUALLY EXCLUSIVE captions, OR-aware layout)"], ["scripts/ui/research_node.gd", "edited (\"Requires any one of\" tooltips)"],
+      ["scripts/simulation/modifier_config.gd", "edited"], ["config/modifier_config.tres", "edited (new effect names, inactive effects)"]
+    ],
+    tests: [
+      "New test, 38 checks, all pass, with no engine errors. 42 upgrades with no problems, and Tree F's names, costs and relationships come from the data. Six tabs, all fitting. The layout matches the reference (finals under their protocols, Singularity centred), with 3 solid and 3 dashed lines and both captions placed correctly. Effects and relationship tooltips read as in the table.",
+      "With real clicks through the panel: all three Protocols owned together, with income ×0.9, Exposure gain ×0.75 and research efficiency ×1.25. Singularity stayed locked until a final was owned. Leviathan excluded Wraith and Oracle (refused even in code), and its dashed line to Singularity turned green.",
+      "Singularity gave boost ×1.1, which strengthens Phantom's −25% but not Leviathan's +30% drawback. Devolving Leviathan was refused (\"Needed by Singularity; devolve that first.\").",
+      "Switching: devolving Singularity then Leviathan refunded 60, after which Oracle was buyable (prices ×0.8, Max Compute 120) and Singularity bought via Oracle. Then the same via Wraith (Exposure gain ×0.35). Devolving everything reset every effect.",
+      "Reusable engine, with test-only data: a misspelt OR option is reported. X needing \"A and (B or C)\" unlocked only with A plus one of B and C. With both B and C owned C could be devolved, but then B was protected. An exclusive group of three blocked the other two. Research efficiency +25% turned 10 h into 8 h.",
+      "Phase 8 tests (all six trees and the tier layout) pass, as do the three permanent tests."
+    ],
+    verify: [
+      "In the open editor, click Reload on the files-changed prompt, then press Play (F5), click AI Lab and open the AI Specializations tab. Hover Singularity: \"Requires any one of: Leviathan or Wraith or Oracle\".",
+      "Give yourself Data (DEBUG Resources), buy a Protocol and its final specialization: the other two finals turn EXCLUDED. Buy Singularity.",
+      "Try to devolve your specialization: refused until you devolve Singularity first. Then devolve it and pick a different one."
+    ],
+    note: "Phase 8 complete: 42 upgrades across six trees. Second screenshot: shots/tree_f_start.png (Tree F at the start of a game)."
+  },
+  {
+    n: "C8", date: "8 Dec 2026", title: "Different upgrade combinations already produce different playstyles",
+    changed: [
+      "No new features: this checkpoint verifies Phase 8 as a whole. The full regression was run, and only test expectations needed updating.",
+      "The same 60-day game (same world, South Asia start, Data reset to 0 after buying) was played with six different builds. Each ended in a clearly different state:",
+      "Baseline (no upgrades): global influence 14.5%, 27 countries reached, 1,799 Data earned.",
+      "Expansion (Tree B): 39.0% global influence (2.7× baseline) and 44 countries, the furthest spread, with 2,495 Data thanks to Digital Echo.",
+      "Processing (Tree A): Max Compute 160.5, research ×0.835, 25.0% influence (AI growth) and 2,469 Data.",
+      "Economy (Tree E + Oracle): the most Data (2,519) with prices at ×0.75 and research ×0.8, but spreads no further than baseline and is 10% more noticeable.",
+      "Stealth (Tree D + Wraith): Exposure gain ×0 and Max Compute 80, earning less Data (1,620).",
+      "Predator (Leviathan + Singularity): Exposure gain ×1.3 (loud), less Data, with its offensive strength waiting for abilities.",
+      "Balance note for later: the full stealth build's Exposure gain reductions add up to −120%, so they stop at −100% and the AI becomes completely undetectable. You may want smaller values, or a minimum Exposure gain, once Exposure matters.",
+      "The game is deterministic: replaying the Expansion build gave exactly the same result."
+    ],
+    files: [],
+    tests: [
+      "Checkpoint test, 9 checks, all pass (81 s). Expansion spreads furthest (more than 25% above baseline), Economy earns the most Data with the cheapest prices, Processing has the biggest Max Compute and faster research, Stealth has the lowest Exposure gain but less Data and Compute, and Predator is louder and earns less. All six builds end in different states, and a replay is identical.",
+      "Full regression (every scratch test plus the three permanent tests): all pass after updating six older tests for this phase's two engine additions. Max Integrity adds a seventh saved player value and shows Integrity as \"100% / 100%\" in the bar; exclusive_group adds a fifteenth upgrade property. One click retry in the map outline test came from real mouse movement over the window."
+    ],
+    verify: [
+      "Start two games with different builds: give yourself Data (DEBUG Resources), buy all of Influence and Expansion in one game, and all of Abstract Concealment in another. Pick the same starting country and let them run: the first spreads far faster, the second earns less Data with Compute at 80."
+    ],
+    note: "Phase 8 complete."
   }
 ];
 const SETTINGS = [
@@ -2627,6 +2870,15 @@ const SETTINGS = [
   ["Maximum Compute", "Compute can't exceed it; starts at 100; raised by upgrades", "config/player_config.tres → Start Max Compute"],
   ["Upgrade purchase", "Spends the cost in Data, applies modifiers (add / multiply / percent); refused without enough Data or at max level", "data/upgrades/upgrades.json; Global Upgrades"],
   ["Modifier combining", "(base + Σ add) × (1 + Σ percent/100) × Π multiply; percentages add, multipliers multiply; level L counts L times", "Global Modifiers; scripts/simulation/modifier_manager.gd"],
+  ["Upgrade effect targets", "Names, drawbacks and inactive effects for upgrade targets (passive_data, research_time, ai_growth, upkeep_<resource>, positive_effects …)", "config/modifier_config.tres"],
+  ["Tree A: AI Processing and Evolution", "7 upgrades; costs 8 / 12 / 16 / 20 / 28 / 35 / 45 Data; branching prerequisites", "data/upgrades/upgrades.json"],
+  ["Tree B: Influence and Expansion", "7 upgrades; costs 8 / 12 / 16 / 22 / 30 / 40 / 55 Data; branching prerequisites", "data/upgrades/upgrades.json"],
+  ["Tree C: AI Integrity and Resilience", "7 upgrades; costs 8 / 12 / 18 / 22 / 28 / 38 / 50 Data; branching prerequisites", "data/upgrades/upgrades.json"],
+  ["Tree D: Abstract Concealment", "7 upgrades; costs 8 / 12 / 16 / 22 / 30 / 38 / 50 Data; branching prerequisites", "data/upgrades/upgrades.json"],
+  ["Tree E: Resource Generation", "7 upgrades; costs 8 / 12 / 16 / 22 / 28 / 38 / 55 Data; branching prerequisites", "data/upgrades/upgrades.json"],
+  ["Tree F: AI Specializations", "7 upgrades; costs 20 ×3 / 45 ×3 / 75 Data; finals in exclusive group; Singularity needs any one final", "data/upgrades/upgrades.json"],
+  ["Prerequisite relationships", "AND (list), OR (\"a|b|c\" entry), EXCLUSIVE (exclusive_group or exclusions)", "data/upgrades/upgrades.json"],
+  ["Maximum AI Integrity", "Integrity can't exceed it; starts at 100; raised by upgrades; bar shows current / max", "config/player_config.tres → Start Max AI Integrity"],
   ["Devolve refund", "50% of the upgrade's cost (or its refund_value if set)", "config/upgrade_config.tres → Refund Percent"],
   ["WorldState", "One CountryState per map country (59), list from regions.json", "Global WorldState; scripts/simulation/world_state.gd"],
   ["Info panel name", "Selected region's name, bold 22 px; empty text \"No country selected\"", "InfoPanel → SelectedName; theme InfoTitle, InfoEmpty"],

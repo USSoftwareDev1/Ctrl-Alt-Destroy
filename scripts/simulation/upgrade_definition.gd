@@ -14,8 +14,11 @@ extends RefCounted
 ##   category        research tree classification, e.g. "Propagation"
 ##   cost            Data points required (0 or more)
 ##   tier            research progression level (1 or more)
-##   prerequisites   ids of upgrades that must be owned first
+##   prerequisites   upgrades that must be owned first: every entry must be met;
+##                   an entry "a|b|c" is met by owning any one of them
 ##   exclusions      ids of upgrades that can't be owned alongside this one
+##   exclusive_group name of a mutually exclusive group ("" = none): only one
+##                   upgrade with the same group name can be owned at a time
 ##   modifiers       numerical effects, a list of dictionaries such as
 ##                   {"target": "influence_growth_modifier", "operation": "multiply", "value": 1.2}
 ##                   combined by the Modifiers global (modifier_manager.gd)
@@ -25,6 +28,7 @@ extends RefCounted
 ##                     "add"      value is added            (+10, or −10)
 ##                     "multiply" value multiplies it       (×1.2, or ×0.8; never negative)
 ##                     "percent"  changes it by value %     (+10%, or −10%)
+##                     "unlock"   unlocks the target (e.g. an ability); value is ignored
 ##   upkeep          recurring resource cost per simulated hour, e.g.
 ##                   {"compute": 2.0, "energy": 1.0} (player resource names)
 ##   research_time   simulated hours from purchase to completion (0 = instant)
@@ -42,20 +46,20 @@ extends RefCounted
 ## Property names in a fixed order (used for saving, comparing and displaying).
 const PROPERTIES: Array[StringName] = [
 	&"id", &"name", &"description", &"category", &"cost", &"tier",
-	&"prerequisites", &"exclusions", &"modifiers", &"upkeep",
+	&"prerequisites", &"exclusions", &"exclusive_group", &"modifiers", &"upkeep",
 	&"research_time", &"icon", &"max_level", &"refund_value",
 ]
 
 ## Display name of each property.
 const LABELS := {
 	&"id": "ID", &"name": "Name", &"description": "Description", &"category": "Category",
-	&"cost": "Cost", &"tier": "Tier", &"prerequisites": "Prerequisites", &"exclusions": "Exclusions",
+	&"cost": "Cost", &"tier": "Tier", &"prerequisites": "Prerequisites", &"exclusions": "Exclusions", &"exclusive_group": "Exclusive group",
 	&"modifiers": "Modifiers", &"upkeep": "Upkeep", &"research_time": "Research time", &"icon": "Icon",
 	&"max_level": "Maximum level", &"refund_value": "Refund value",
 }
 
 ## Operations a modifier can use (see the modifiers property above).
-const OPERATIONS: Array[String] = ["add", "multiply", "percent"]
+const OPERATIONS: Array[String] = ["add", "multiply", "percent", "unlock"]
 
 ## Resources an upkeep can name (the player's resources).
 const UPKEEP_RESOURCES: Array[StringName] = [&"data", &"compute", &"energy", &"ai_integrity", &"exposure"]
@@ -73,6 +77,8 @@ var prerequisites: PackedStringArray = []:
 	set(v): prerequisites = _clean_ids(v)
 var exclusions: PackedStringArray = []:
 	set(v): exclusions = _clean_ids(v)
+var exclusive_group: String = "":
+	set(v): exclusive_group = v.strip_edges()
 var modifiers: Array[Dictionary] = []
 var upkeep: Dictionary = {}:
 	set(v): upkeep = _clean_upkeep(v)
@@ -98,6 +104,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	u.tier = int(_to_float(d.get("tier", 1)))
 	u.prerequisites = _to_ids(d.get("prerequisites", []))
 	u.exclusions = _to_ids(d.get("exclusions", []))
+	u.exclusive_group = String(d.get("exclusive_group", ""))
 	var mods: Array[Dictionary] = []
 	if typeof(d.get("modifiers")) == TYPE_ARRAY:
 		for m in d.modifiers:
@@ -117,7 +124,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "name": name, "description": description, "category": category,
 		"cost": cost, "tier": tier,
-		"prerequisites": Array(prerequisites), "exclusions": Array(exclusions),
+		"prerequisites": Array(prerequisites), "exclusions": Array(exclusions), "exclusive_group": exclusive_group,
 		"modifiers": modifiers.map(func(m): return m.duplicate(true)),
 		"upkeep": upkeep.duplicate(),
 		"research_time": research_time, "icon": icon,
@@ -158,8 +165,9 @@ func validate() -> PackedStringArray:
 	if exclusions.has(id):
 		problems.append("%s: lists itself as an exclusion" % _label())
 	for p in prerequisites:
-		if exclusions.has(p):
-			problems.append("%s: '%s' is both a prerequisite and an exclusion" % [_label(), p])
+		for o in p.split("|", false):
+			if exclusions.has(o.strip_edges()):
+				problems.append("%s: '%s' is both a prerequisite and an exclusion" % [_label(), o.strip_edges()])
 	for i in modifiers.size():
 		var m: Dictionary = modifiers[i]
 		if String(m.get("target", "")).is_empty():

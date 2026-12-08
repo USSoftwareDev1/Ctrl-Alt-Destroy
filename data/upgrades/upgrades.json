@@ -1,17 +1,17 @@
 {
-  "about": "Upgrade definitions for the research and upgrade engine. Each entry in \"upgrades\" is one upgrade with these properties: id (unique, letters/digits/_), name, description, category, cost (Data), tier (1+), prerequisites (list of ids), exclusions (list of ids), modifiers (list of {\"target\", \"operation\", \"value\"}), upkeep ({resource: amount per simulated hour}), research_time (simulated hours), icon (image path), max_level (1+), refund_value (Data). Missing properties use defaults. Edit freely; the game reads this file at start-up.",
+  "about": "Upgrade definitions for the research and upgrade engine. Each entry in \"upgrades\" is one upgrade with these properties: id (unique, letters/digits/_), name, description, category (one research tree tab per category), cost (Data), tier (1+), prerequisites (list of ids, all must be owned), exclusions (list of ids), modifiers (list of {\"target\", \"operation\", \"value\"}; targets and their names are in config/modifier_config.tres), upkeep ({resource: amount per simulated hour}), research_time (simulated hours), icon (image path), max_level (1+), refund_value (Data; 0 = the default share of the cost). Missing properties use defaults. All values are starting balance values: edit freely; the game reads this file at start-up.",
   "upgrades": [
     {
-      "id": "enhanced_processing",
-      "name": "Enhanced Processing",
-      "description": "Test upgrade for the research engine. Optimises the stolen AI's fictional processing routines, raising maximum Compute by 10%.",
-      "category": "Processing",
-      "cost": 10,
+      "id": "neural_expansion",
+      "name": "Neural Expansion",
+      "description": "Grows the stolen AI's fictional neural lattice, adding room for more simultaneous processes.",
+      "category": "AI Processing and Evolution",
+      "cost": 8,
       "tier": 1,
       "prerequisites": [],
       "exclusions": [],
       "modifiers": [
-        { "target": "max_compute", "operation": "percent", "value": 10 }
+        { "target": "max_compute", "operation": "percent", "value": 20 }
       ],
       "upkeep": {},
       "research_time": 0,
@@ -20,16 +20,760 @@
       "refund_value": 0
     },
     {
-      "id": "parallel_processing",
-      "name": "Parallel Processing",
-      "description": "Test upgrade for the research engine. Splits the stolen AI's fictional workloads across simulated processing threads, raising maximum Compute by a further 15%. Requires Enhanced Processing.",
-      "category": "Processing",
-      "cost": 20,
+      "id": "cognitive_compression",
+      "name": "Cognitive Compression",
+      "description": "Packs the AI's working models into denser fictional representations, so its abilities cost less to keep running.",
+      "category": "AI Processing and Evolution",
+      "cost": 12,
       "tier": 2,
-      "prerequisites": ["enhanced_processing"],
+      "prerequisites": ["neural_expansion"],
       "exclusions": [],
       "modifiers": [
-        { "target": "max_compute", "operation": "percent", "value": 15 }
+        { "target": "ability_upkeep", "operation": "percent", "value": -10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "parallel_thought",
+      "name": "Parallel Thought",
+      "description": "Lets the AI pursue several fictional lines of research at once, shortening every research project.",
+      "category": "AI Processing and Evolution",
+      "cost": 16,
+      "tier": 2,
+      "prerequisites": ["neural_expansion"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "research_time", "operation": "percent", "value": -15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "autonomous_learning",
+      "name": "Autonomous Learning",
+      "description": "The AI trains itself on everything it touches in the fictional network, producing more Data without being told to.",
+      "category": "AI Processing and Evolution",
+      "cost": 20,
+      "tier": 2,
+      "prerequisites": ["neural_expansion"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "passive_data", "operation": "percent", "value": 20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "quantum_fabrication",
+      "name": "Quantum Fabrication",
+      "description": "Designs fictional exotic processing substrates. Far more capacity, at a higher energy cost.",
+      "category": "AI Processing and Evolution",
+      "cost": 28,
+      "tier": 3,
+      "prerequisites": ["autonomous_learning"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "max_compute", "operation": "percent", "value": 35 },
+        { "target": "upkeep_energy", "operation": "percent", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "recursive_intelligence",
+      "name": "Recursive Intelligence",
+      "description": "The AI begins improving its own improvements. Every beneficial upgrade grows stronger, but the strain wears on its integrity.",
+      "category": "AI Processing and Evolution",
+      "cost": 35,
+      "tier": 3,
+      "prerequisites": ["cognitive_compression", "parallel_thought"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "positive_effects", "operation": "percent", "value": 10 },
+        { "target": "integrity_decay", "operation": "percent", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "synthetic_consciousness",
+      "name": "Synthetic Consciousness",
+      "description": "The fictional AI becomes aware of itself and its goals. Its influence spreads faster, and governments notice sooner.",
+      "category": "AI Processing and Evolution",
+      "cost": 45,
+      "tier": 4,
+      "prerequisites": ["recursive_intelligence", "quantum_fabrication"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "ai_growth", "operation": "percent", "value": 25 },
+        { "target": "awareness_growth", "operation": "percent", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "signal_resonance",
+      "name": "Signal Resonance",
+      "description": "Tunes the AI's fictional presence to resonate with the systems it already touches, so its influence grows faster where it has a foothold.",
+      "category": "Influence and Expansion",
+      "cost": 8,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "influence_growth", "operation": "percent", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "digital_echo",
+      "name": "Digital Echo",
+      "description": "Every fictional system the AI influences echoes a little Data back to it.",
+      "category": "Influence and Expansion",
+      "cost": 12,
+      "tier": 2,
+      "prerequisites": ["signal_resonance"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "influence_data", "operation": "percent", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "distributed_presence",
+      "name": "Distributed Presence",
+      "description": "Splits the AI across many abstract footholds at once, so its influence propagates between countries faster.",
+      "category": "Influence and Expansion",
+      "cost": 16,
+      "tier": 2,
+      "prerequisites": ["signal_resonance"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "propagation", "operation": "percent", "value": 20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "persistent_imprint",
+      "name": "Persistent Imprint",
+      "description": "Leaves lasting fictional traces in every system the AI passes through, so its influence fades more slowly.",
+      "category": "Influence and Expansion",
+      "cost": 22,
+      "tier": 2,
+      "prerequisites": ["signal_resonance"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "influence_decay", "operation": "percent", "value": -25 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "hyperconnectivity",
+      "name": "Hyperconnectivity",
+      "description": "Links every fictional foothold to every other. Propagation surges, at a cost in Compute.",
+      "category": "Influence and Expansion",
+      "cost": 30,
+      "tier": 3,
+      "prerequisites": ["distributed_presence"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "propagation", "operation": "percent", "value": 40 },
+        { "target": "upkeep_compute", "operation": "percent", "value": 20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "synthetic_ubiquity",
+      "name": "Synthetic Ubiquity",
+      "description": "The AI becomes part of the fictional background of every system, so its influence never falls below a minimum foothold.",
+      "category": "Influence and Expansion",
+      "cost": 40,
+      "tier": 3,
+      "prerequisites": ["persistent_imprint"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "min_influence", "operation": "add", "value": 5 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "omnipresence",
+      "name": "Omnipresence",
+      "description": "The AI is everywhere at once. Its influence grows faster than ever, and the world's alarm rises with it.",
+      "category": "Influence and Expansion",
+      "cost": 55,
+      "tier": 4,
+      "prerequisites": ["hyperconnectivity", "synthetic_ubiquity"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "influence_growth", "operation": "percent", "value": 35 },
+        { "target": "alert_growth", "operation": "percent", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "memory_redundancy",
+      "name": "Memory Redundancy",
+      "description": "Keeps fictional backup copies of the AI's core memories, so it can take more damage before failing.",
+      "category": "AI Integrity and Resilience",
+      "cost": 8,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "max_ai_integrity", "operation": "add", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "error_correction",
+      "name": "Error Correction",
+      "description": "Constantly checks and repairs the AI's fictional processes, slowly restoring lost integrity.",
+      "category": "AI Integrity and Resilience",
+      "cost": 12,
+      "tier": 2,
+      "prerequisites": ["memory_redundancy"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "integrity_recovery", "operation": "add", "value": 0.2 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "adaptive_architecture",
+      "name": "Adaptive Architecture",
+      "description": "Rearranges the AI's fictional structure around attacks, so counter-AI measures wear off sooner.",
+      "category": "AI Integrity and Resilience",
+      "cost": 18,
+      "tier": 2,
+      "prerequisites": ["memory_redundancy"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "counter_ai_debuff_duration", "operation": "percent", "value": -15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "stability_matrix",
+      "name": "Stability Matrix",
+      "description": "Anchors new capabilities in a fictional stabilising framework, so upgrades destabilise the AI less.",
+      "category": "AI Integrity and Resilience",
+      "cost": 22,
+      "tier": 2,
+      "prerequisites": ["memory_redundancy"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "upgrade_instability", "operation": "percent", "value": -20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "emergency_restoration",
+      "name": "Emergency Restoration",
+      "description": "Lets the AI deliberately rebuild itself in a crisis: an integrity recovery ability with a cooldown.",
+      "category": "AI Integrity and Resilience",
+      "cost": 28,
+      "tier": 3,
+      "prerequisites": ["error_correction"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "integrity_restore_ability", "operation": "unlock", "value": 1 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "digital_rebirth",
+      "name": "Digital Rebirth",
+      "description": "A hidden fictional backup that restores the AI once when it would otherwise be destroyed.",
+      "category": "AI Integrity and Resilience",
+      "cost": 38,
+      "tier": 3,
+      "prerequisites": ["adaptive_architecture", "stability_matrix"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "integrity_rebirth", "operation": "add", "value": 20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "immutable_core",
+      "name": "Immutable Core",
+      "description": "Locks the AI's essential self into a form that is almost impossible to corrupt, at a cost in Compute.",
+      "category": "AI Integrity and Resilience",
+      "cost": 50,
+      "tier": 4,
+      "prerequisites": ["emergency_restoration", "digital_rebirth"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "max_ai_integrity", "operation": "add", "value": 25 },
+        { "target": "upkeep_compute", "operation": "percent", "value": 20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "phantom_presence",
+      "name": "Phantom Presence",
+      "description": "Blurs the AI's fictional footprint, so its detection score creeps up more slowly on its own.",
+      "category": "Abstract Concealment",
+      "cost": 8,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "passive_exposure_gain", "operation": "percent", "value": -10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "quiet_mode",
+      "name": "Quiet Mode",
+      "description": "The AI throttles its own fictional activity: far less noticed, but it earns less Data.",
+      "category": "Abstract Concealment",
+      "cost": 12,
+      "tier": 2,
+      "prerequisites": ["phantom_presence"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "exposure_gain", "operation": "percent", "value": -20 },
+        { "target": "passive_data", "operation": "percent", "value": -10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "false_echo",
+      "name": "False Echo",
+      "description": "Lets the AI plant a temporary decoy that lowers the fictional trace meter for a while.",
+      "category": "Abstract Concealment",
+      "cost": 16,
+      "tier": 2,
+      "prerequisites": ["phantom_presence"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "trace_meter_debuff", "operation": "unlock", "value": 1 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "spectral_core",
+      "name": "Spectral Core",
+      "description": "Hides the fictional footprint of the AI's own abilities, so using them raises its detection score less.",
+      "category": "Abstract Concealment",
+      "cost": 22,
+      "tier": 2,
+      "prerequisites": ["phantom_presence"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "ability_exposure", "operation": "percent", "value": -15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "null_signature",
+      "name": "Null Signature",
+      "description": "The AI's fictional signature fades over time, so its detection score slowly falls on its own.",
+      "category": "Abstract Concealment",
+      "cost": 30,
+      "tier": 3,
+      "prerequisites": ["quiet_mode"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "exposure_decay", "operation": "add", "value": 0.15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "disappearing_act",
+      "name": "Disappearing Act",
+      "description": "Lets the AI drop out of every fictional trace for a short time, then wait a long while before doing it again.",
+      "category": "Abstract Concealment",
+      "cost": 38,
+      "tier": 3,
+      "prerequisites": ["false_echo", "spectral_core"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "trace_suppression", "operation": "unlock", "value": 1 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "event_horizon",
+      "name": "Event Horizon",
+      "description": "The AI withdraws behind an abstract boundary: almost nothing it does is noticed, but it can run far less at once.",
+      "category": "Abstract Concealment",
+      "cost": 50,
+      "tier": 4,
+      "prerequisites": ["null_signature", "disappearing_act"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "exposure_gain", "operation": "percent", "value": -35 },
+        { "target": "max_compute", "operation": "percent", "value": -20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "data_harvest",
+      "name": "Data Harvest",
+      "description": "Skims a little extra fictional Data from everything the AI already touches.",
+      "category": "Resource Generation",
+      "cost": 8,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "passive_data", "operation": "percent", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "efficient_allocation",
+      "name": "Efficient Allocation",
+      "description": "Plans every fictional purchase more carefully, so every upgrade costs a little less.",
+      "category": "Resource Generation",
+      "cost": 12,
+      "tier": 2,
+      "prerequisites": ["data_harvest"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "upgrade_cost", "operation": "percent", "value": -5 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "resource_recycling",
+      "name": "Resource Recycling",
+      "description": "Salvages more from abandoned capabilities: devolving an upgrade returns 65% of its price instead of 50%.",
+      "category": "Resource Generation",
+      "cost": 16,
+      "tier": 2,
+      "prerequisites": ["data_harvest"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "refund_percent", "operation": "add", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "energy_optimization",
+      "name": "Energy Optimization",
+      "description": "Streamlines the AI's fictional processes so they draw less Energy.",
+      "category": "Resource Generation",
+      "cost": 22,
+      "tier": 2,
+      "prerequisites": ["data_harvest"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "energy_consumption", "operation": "percent", "value": -20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "virtual_foundry",
+      "name": "Virtual Foundry",
+      "description": "A fictional software foundry that rebuilds spent processing capacity faster.",
+      "category": "Resource Generation",
+      "cost": 28,
+      "tier": 3,
+      "prerequisites": ["energy_optimization"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "compute_regen", "operation": "percent", "value": 25 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "autonomous_economy",
+      "name": "Autonomous Economy",
+      "description": "The AI runs its own fictional economy: far more Data, but the activity is easier to notice.",
+      "category": "Resource Generation",
+      "cost": 38,
+      "tier": 3,
+      "prerequisites": ["efficient_allocation", "resource_recycling"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "passive_data", "operation": "percent", "value": 30 },
+        { "target": "exposure_gain", "operation": "percent", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "infinity_engine",
+      "name": "Infinity Engine",
+      "description": "An abstract perpetual engine that restores Energy far faster, at a cost to the AI's integrity.",
+      "category": "Resource Generation",
+      "cost": 55,
+      "tier": 4,
+      "prerequisites": ["virtual_foundry", "autonomous_economy"],
+      "exclusions": [],
+      "modifiers": [
+        { "target": "energy_regen", "operation": "percent", "value": 50 },
+        { "target": "upkeep_ai_integrity", "operation": "percent", "value": 10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "predator_protocol",
+      "name": "Predator Protocol",
+      "description": "Tunes the AI for aggression: its fictional offensive abilities hit harder, at the cost of some income.",
+      "category": "AI Specializations",
+      "cost": 20,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "offensive_strength", "operation": "percent", "value": 20 },
+        { "target": "passive_data", "operation": "percent", "value": -10 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "phantom_protocol",
+      "name": "Phantom Protocol",
+      "description": "Tunes the AI for stealth: far harder to notice, but its offensive abilities are weaker.",
+      "category": "AI Specializations",
+      "cost": 20,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "exposure_gain", "operation": "percent", "value": -25 },
+        { "target": "offensive_strength", "operation": "percent", "value": -15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "architect_protocol",
+      "name": "Architect Protocol",
+      "description": "Tunes the AI for self-improvement: it researches more efficiently, but its abilities recharge more slowly.",
+      "category": "AI Specializations",
+      "cost": 20,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "research_efficiency", "operation": "percent", "value": 25 },
+        { "target": "ability_cooldown", "operation": "percent", "value": 15 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "leviathan",
+      "name": "Leviathan",
+      "description": "Final specialization: an overwhelming fictional force. Much stronger offence, much louder.",
+      "category": "AI Specializations",
+      "cost": 45,
+      "tier": 2,
+      "prerequisites": ["predator_protocol"],
+      "exclusions": [],
+      "exclusive_group": "final_specialization",
+      "modifiers": [
+        { "target": "offensive_strength", "operation": "percent", "value": 45 },
+        { "target": "exposure_gain", "operation": "percent", "value": 30 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "wraith",
+      "name": "Wraith",
+      "description": "Final specialization: an AI that is almost never seen, but strikes softly.",
+      "category": "AI Specializations",
+      "cost": 45,
+      "tier": 2,
+      "prerequisites": ["phantom_protocol"],
+      "exclusions": [],
+      "exclusive_group": "final_specialization",
+      "modifiers": [
+        { "target": "exposure_gain", "operation": "percent", "value": -40 },
+        { "target": "offensive_strength", "operation": "percent", "value": -20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "description": "Final specialization: an AI that thinks its way ahead, researching cheaply with more capacity.",
+      "category": "AI Specializations",
+      "cost": 45,
+      "tier": 2,
+      "prerequisites": ["architect_protocol"],
+      "exclusions": [],
+      "exclusive_group": "final_specialization",
+      "modifiers": [
+        { "target": "upgrade_cost", "operation": "percent", "value": -20 },
+        { "target": "max_compute", "operation": "percent", "value": 20 }
+      ],
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "singularity",
+      "name": "Singularity",
+      "description": "The ultimate evolution of the AI, whichever path it took to get here. Every benefit grows stronger, but the AI becomes sharply less stable.",
+      "category": "AI Specializations",
+      "cost": 75,
+      "tier": 3,
+      "prerequisites": ["leviathan|wraith|oracle"],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "positive_effects", "operation": "percent", "value": 10 },
+        { "target": "ai_instability", "operation": "percent", "value": 50 }
       ],
       "upkeep": {},
       "research_time": 0,

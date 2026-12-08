@@ -8,12 +8,15 @@ extends Resource
 ## Capacity for active AI abilities at the start (0 or more).
 @export_range(0.0, 1000.0, 0.1, "or_greater") var start_compute: float = 100.0
 ## Maximum Compute at the start: Compute can never go above this limit.
-## Upgrades can raise it (Enhanced Processing adds 10%).
+## Upgrades can raise it (e.g. Neural Expansion adds 20%).
 @export_range(0.0, 1000.0, 0.1, "or_greater") var start_max_compute: float = 100.0
 ## Energy available to sustain the AI at the start (0 or more).
 @export_range(0.0, 1000.0, 0.1, "or_greater") var start_energy: float = 100.0
 ## Operational health of the AI at the start (percent, 0–100).
 @export_range(0.0, 100.0, 0.1) var start_ai_integrity: float = 100.0
+## Maximum AI Integrity at the start: Integrity can never go above it.
+## Upgrades can raise it (e.g. Memory Redundancy adds 10).
+@export_range(0.0, 1000.0, 0.1, "or_greater") var start_max_ai_integrity: float = 100.0
 ## Visibility of the player's activity at the start (percent, 0–100).
 @export_range(0.0, 100.0, 0.1) var start_exposure: float = 0.0
 

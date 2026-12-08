@@ -138,15 +138,16 @@ func refresh() -> void:
 	buy_button.visible = true
 	devolve_button.visible = true
 	var id: String = n.upgrade_id
-	var cost := _num(d.cost)
+	var price: float = _upgrades.get_cost(n.upgrade_id)
+	var cost := _num(price)
 	if _upgrades.is_maxed(id):
 		_set_btn(buy_button, owned_text)
 	elif d.research_time > 0.0:
-		_set_btn(buy_button, research_buy_format % [cost, ceili(d.research_time)])
+		_set_btn(buy_button, research_buy_format % [cost, _upgrades.get_research_hours(id)])
 	else:
 		_set_btn(buy_button, buy_format % cost)
 	var have: float = _player.get_state().data if _player and _player.get_state() else 0.0
-	buy_button.disabled = not (n.state == "available" and have >= d.cost)
+	buy_button.disabled = not (n.state == "available" and have >= price)
 	_set_btn(devolve_button, devolve_format % _num(_upgrades.get_refund(id)))
 	devolve_button.disabled = not _upgrades.can_devolve(id)
 	var why := ""

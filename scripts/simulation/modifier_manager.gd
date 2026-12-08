@@ -39,12 +39,21 @@ const RESET_REASON := "New game"
 ## Emitted after the active modifiers are recalculated.
 signal modifiers_changed()
 
+const CONFIG_PATH := "res://config/modifier_config.tres"
+
+## Labels, drawbacks, inactive targets and the boost target (config/modifier_config.tres).
+var config: Resource
+## Current strength of beneficial effects from the boost target (1 = normal,
+## 1.1 after +10% "Positive AI upgrade effects").
+var boost: float = 1.0
+
 var _by_target := {}   # target -> Array of {operation, value, source}
 var _upgrades: Node
 var _player: Node
 
 
 func _ready() -> void:
+	config = load(CONFIG_PATH) if ResourceLoader.exists(CONFIG_PATH) else load("res://scripts/simulation/modifier_config.gd").new()
 	_upgrades = get_node_or_null(^"/root/Upgrades")
 	_player = get_node_or_null(^"/root/Player")
 	if _upgrades == null:
@@ -60,16 +69,68 @@ func _ready() -> void:
 ## Re-collects the modifiers of every owned upgrade and updates the player's
 ## stats to match. `reason` is recorded in the resource history for any stat
 ## that changes.
+##
+## The boost target (positive_effects) is collected first: its percent makes
+## every beneficial effect of the other upgrades that much stronger (see
+## strengthen()); drawbacks are not strengthened.
 func refresh(reason: String = "") -> void:
 	_by_target.clear()
+	var boost_pct := 0.0
 	if _upgrades:
 		for id in _upgrades.get_owned_ids():
-			var d = _upgrades.get_definition(id)
+			for m in _upgrades.get_definition(id).modifiers:
+				if String(m.get("target", "")) == _boost_target() and String(m.get("operation", "")) == "percent":
+					boost_pct += float(m.get("value", 0.0)) * _upgrades.get_level(id)
+	boost = maxf(0.0, 1.0 + boost_pct / 100.0)
+	if _upgrades:
+		for id in _upgrades.get_owned_ids():
 			var level: int = _upgrades.get_level(id)
-			for m in d.modifiers:
-				add_modifier(String(m.get("target", "")), String(m.get("operation", "")), float(m.get("value", 0.0)), id, level)
+			for m in _upgrades.get_definition(id).modifiers:
+				var t := String(m.get("target", ""))
+				var op := String(m.get("operation", ""))
+				var v := float(m.get("value", 0.0))
+				if t != _boost_target():
+					v = strengthen(t, op, v)
+				add_modifier(t, op, v, id, level)
 	_apply_to_player(reason)
 	modifiers_changed.emit()
+
+
+func _boost_target() -> String:
+	return config.boost_target if config else "positive_effects"
+
+
+## True if this effect helps the player: it moves the target in the good
+## direction (up, or down for targets in lower_is_better).
+func is_beneficial(target: String, operation: String, value: float) -> bool:
+	var up := value > 1.0 if operation == "multiply" else value > 0.0
+	var down := value < 1.0 if operation == "multiply" else value < 0.0
+	return down if (config and config.lower_is_better.has(target)) else up
+
+
+## The value with the current boost applied if the effect is beneficial
+## (add/percent × boost; multiply 1 + (v − 1) × boost); unchanged otherwise.
+func strengthen(target: String, operation: String, value: float) -> float:
+	if operation == "unlock" or is_equal_approx(boost, 1.0) or not is_beneficial(target, operation, value):
+		return value
+	return 1.0 + (value - 1.0) * boost if operation == "multiply" else value * boost
+
+
+## True if an owned upgrade unlocks this target (an "unlock" modifier), e.g.
+## an ability. Unlocks don't change any number; the system that owns the
+## target checks this.
+func is_unlocked(target: String) -> bool:
+	return _by_target.get(target, []).any(func(m): return m.operation == "unlock")
+
+
+## Display name of a target (config target_labels, or capitalised).
+func get_label(target: String) -> String:
+	return config.target_labels.get(target, target.capitalize()) if config else target.capitalize()
+
+
+## False for targets no game system reads yet (config inactive_targets).
+func is_active(target: String) -> bool:
+	return not (config and config.inactive_targets.has(target))
 
 
 ## Adds one active modifier (counted `count` times). Used by refresh(); also
@@ -77,7 +138,7 @@ func refresh(reason: String = "") -> void:
 func add_modifier(target: String, operation: String, value: float, source: String = "", count: int = 1) -> void:
 	if target.is_empty() or count < 1:
 		return
-	if operation not in ["add", "multiply", "percent"]:
+	if operation not in ["add", "multiply", "percent", "unlock"]:
 		push_error("Modifiers: unknown operation '%s' on '%s' (from '%s')" % [operation, target, source])
 		return
 	if is_nan(value) or is_inf(value) or (operation == "multiply" and value < 0.0):
@@ -109,7 +170,8 @@ func get_value(target: String, base: float) -> float:
 ## null for any other target.
 func get_base(target: String) -> Variant:
 	if not PLAYER_STATE.LIMITS.has(StringName(target)):
-		return null
+		# other systems can own a base too (e.g. Upgrades: refund_percent)
+		return _upgrades.get_effect_base(target) if _upgrades and _upgrades.has_method("get_effect_base") else null
 	var config: Resource = PLAYER_STATE.load_config()
 	var base_name := "start_" + target
 	return float(config.get(base_name)) if base_name in config else null
@@ -126,7 +188,7 @@ func preview(target: String, extra: Array) -> Dictionary:
 	var mods: Array = _by_target.get(target, []).duplicate()
 	for m in extra:
 		if String(m.get("operation", "")) in ["add", "multiply", "percent"]:
-			mods.append({"operation": m.operation, "value": float(m.get("value", 0.0)), "count": int(m.get("count", 1))})
+			mods.append({"operation": m.operation, "value": strengthen(target, m.operation, float(m.get("value", 0.0))), "count": int(m.get("count", 1))})
 	return {"current": combine(base, _by_target.get(target, [])), "after": combine(base, mods)}
 
 

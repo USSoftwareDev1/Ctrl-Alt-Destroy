@@ -24,6 +24,9 @@ extends RefCounted
 ## upper limit; AI Integrity and Exposure are percentages and stop at 100.
 ## Values outside the limits are clamped when set; an invalid number becomes 0.
 ## Lowering max_compute below the current Compute lowers Compute with it.
+## AI Integrity is shown as a percentage but is limited by max_ai_integrity (100 at
+## the start, start_max_ai_integrity; upgrades can raise it above 100) instead of
+## a fixed 100; lowering the maximum lowers Integrity with it.
 
 const MIN_VALUE := 0.0
 ## Upper limit of the percentage resources.
@@ -43,7 +46,7 @@ const RESOURCES: Array[StringName] = [
 const PERCENT_RESOURCES: Array[StringName] = [&"ai_integrity", &"exposure"]
 
 ## Resource limits (not resources themselves, but stats upgrades can change).
-const LIMITS: Array[StringName] = [&"max_compute"]
+const LIMITS: Array[StringName] = [&"max_compute", &"max_ai_integrity"]
 
 ## Display name of each resource and limit.
 const LABELS := {
@@ -53,6 +56,7 @@ const LABELS := {
 	&"ai_integrity": "AI Integrity",
 	&"exposure": "Exposure",
 	&"max_compute": "Max Compute",
+	&"max_ai_integrity": "Max Integrity",
 }
 
 ## Reason recorded for a change made without one (e.g. setting a property
@@ -67,6 +71,14 @@ var on_change: Callable
 var _reason := ""
 
 ## Highest value Compute can have (0 or more).
+## Highest value AI Integrity can have (100 at the start; upgrades can raise it).
+var max_ai_integrity: float = INF:
+	set(v):
+		var old := max_ai_integrity
+		max_ai_integrity = _clamp(v, false)
+		_report(&"max_ai_integrity", old, max_ai_integrity)
+		if ai_integrity > max_ai_integrity:
+			ai_integrity = max_ai_integrity
 var max_compute: float = INF:
 	set(v):
 		var old := max_compute
@@ -92,7 +104,7 @@ var energy: float = 0.0:
 var ai_integrity: float = 0.0:
 	set(v):
 		var old := ai_integrity
-		ai_integrity = _clamp(v, true)
+		ai_integrity = minf(_clamp(v, false), max_ai_integrity)
 		_report(&"ai_integrity", old, ai_integrity)
 var exposure: float = 0.0:
 	set(v):
@@ -121,6 +133,7 @@ static func load_config() -> Resource:
 ## Sets every resource to the starting values in a PlayerConfig resource.
 func apply_config(config: Resource) -> void:
 	max_compute = config.start_max_compute
+	max_ai_integrity = config.start_max_ai_integrity
 	data = config.start_data
 	compute = config.start_compute
 	energy = config.start_energy

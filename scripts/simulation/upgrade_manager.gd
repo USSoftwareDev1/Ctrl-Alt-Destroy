@@ -13,6 +13,8 @@ extends Node
 ##   - entries that aren't objects, have no id, or repeat an id are skipped;
 ##   - each definition's own checks (UpgradeDefinition.validate());
 ##   - prerequisites or exclusions naming upgrades that don't exist;
+## Prerequisites: every entry must be met (ALL); an entry "a|b|c" is met by
+## owning any one of a, b or c (ANY). See prerequisite_options().
 ##   - prerequisite loops (A needs B, B needs A), which could never be bought.
 ## Upgrades with only these later problems are still loaded, so a typo in one
 ## entry never hides the rest.
@@ -30,7 +32,9 @@ extends Node
 ##
 ## Devolving: devolve(id) removes one owned level of an upgrade and gives back
 ## its refund in Data (refund_value from the data if above 0, otherwise
-## refund_percent of the cost, 50% by default, config/upgrade_config.tres).
+## refund_percent of the price paid for that level, 50% by default in
+## config/upgrade_config.tres, raised by the "refund_percent" upgrade effect).
+## Prices: get_cost() applies the "upgrade_cost" upgrade effect.
 ## Its effects and upkeep go with it (Modifiers recalculates, reason
 ## "Devolved <name>"), and anything it excluded becomes available again. It is
 ## refused, changing nothing, if the upgrade isn't owned, or if another owned or
@@ -103,6 +107,7 @@ var _order := PackedStringArray()     # ids in file order
 var _problems := PackedStringArray()
 var _levels := {}                     # id -> owned level (only ids above 0)
 var _research := {}                   # id -> simulated hours left (only ids researching)
+var _paid := {}                       # id -> Data paid for each owned/researching level, oldest first
 
 
 func _ready() -> void:
@@ -181,13 +186,25 @@ func load_entries(entries: Array) -> int:
 		var d = _defs[id]
 		_problems.append_array(d.validate())
 		for p in d.prerequisites:
-			if not _defs.has(p):
-				_problems.append("'%s': prerequisite '%s' doesn't exist" % [id, p])
+			for o in prerequisite_options(p):
+				if not _defs.has(o):
+					_problems.append("'%s': prerequisite '%s' doesn't exist" % [id, o])
 		for x in d.exclusions:
 			if not _defs.has(x):
 				_problems.append("'%s': exclusion '%s' doesn't exist" % [id, x])
 	for loop in _find_prerequisite_loops():
 		_problems.append("prerequisite loop: %s (none of these could ever be bought)" % " → ".join(loop))
+	# Owned levels and research for upgrades that no longer exist are dropped,
+	# so a reload never leaves orphaned levels (or their effects) behind.
+	for id in _levels.keys():
+		if not _defs.has(id):
+			_levels.erase(id)
+	for id in _research.keys():
+		if not _defs.has(id):
+			_research.erase(id)
+	for id in _paid.keys():
+		if not _defs.has(id):
+			_paid.erase(id)
 	upgrades_loaded.emit(_order.size())
 	return _order.size()
 
@@ -257,9 +274,44 @@ func get_missing_prerequisites(id: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	if _defs.has(id):
 		for p in _defs[id].prerequisites:
-			if get_level(p) < 1:
+			if not is_prerequisite_met(p):
 				out.append(p)
 	return out
+
+
+## The upgrade ids of one prerequisite entry. A plain id is one option (ALL:
+## every entry must be met); "a|b|c" lists alternatives (ANY: owning one of
+## them meets the entry). Both can be mixed in one upgrade's prerequisites.
+static func prerequisite_options(entry: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for o in entry.split("|", false):
+		if o.strip_edges() != "":
+			out.append(o.strip_edges())
+	return out
+
+
+## True if a prerequisite entry is met: any one of its options is owned.
+func is_prerequisite_met(entry: String) -> bool:
+	return Array(prerequisite_options(entry)).any(func(o): return get_level(o) > 0)
+
+
+## A prerequisite entry as readable text: "Leviathan", or for alternatives
+## "Leviathan or Wraith or Oracle".
+func describe_prerequisite(entry: String) -> String:
+	var names := PackedStringArray()
+	for o in prerequisite_options(entry):
+		names.append(_defs[o].name if _defs.has(o) else o)
+	return " or ".join(names)
+
+
+## True if two upgrades can't be owned together: either lists the other in its
+## exclusions, or both have the same (non-empty) exclusive_group.
+func are_exclusive(a: String, b: String) -> bool:
+	if a == b or not _defs.has(a) or not _defs.has(b):
+		return false
+	var da = _defs[a]
+	var db = _defs[b]
+	return da.exclusions.has(b) or db.exclusions.has(a) or (da.exclusive_group != "" and da.exclusive_group == db.exclusive_group)
 
 
 ## Every upgrade that is mutually exclusive with this one, owned or not
@@ -269,7 +321,7 @@ func get_exclusive_with(id: String) -> PackedStringArray:
 	if not _defs.has(id):
 		return out
 	for other in _order:
-		if other != id and (_defs[id].exclusions.has(other) or _defs[other].exclusions.has(id)):
+		if other != id and are_exclusive(id, other):
 			out.append(other)
 	return out
 
@@ -285,7 +337,7 @@ func get_blocking_exclusions(id: String) -> PackedStringArray:
 		return out
 	for other in _order:
 		if other != id and (get_level(other) > 0 or is_researching(other)) \
-				and (_defs[id].exclusions.has(other) or _defs[other].exclusions.has(id)):
+				and are_exclusive(id, other):
 			out.append(other)
 	return out
 
@@ -333,10 +385,14 @@ func purchase(id: String) -> bool:
 	var d = _defs[id]
 	var state = player.get_state()
 	var reason := PURCHASE_REASON % d.name
-	if not state.try_spend_data(d.cost, reason):
+	var price := get_cost(id)
+	if not state.try_spend_data(price, reason):
 		return false
+	if not _paid.has(id):
+		_paid[id] = []
+	_paid[id].append(price)
 	if d.research_time > 0.0:
-		_research[id] = ceili(d.research_time)
+		_research[id] = get_research_hours(id)
 		research_started.emit(id, _research[id])
 		return true
 	_levels[id] = get_level(id) + 1
@@ -345,13 +401,38 @@ func purchase(id: String) -> bool:
 	return true
 
 
+## Data the upgrade costs now: its cost scaled by the "upgrade_cost" upgrade
+## effect (e.g. ×0.95 with Efficient Allocation). 0 for unknown ids.
+func get_cost(id: String) -> float:
+	return _defs[id].cost * _effect("upgrade_cost") if _defs.has(id) else 0.0
+
+
+## Share of the price returned when devolving, in percent: refund_percent
+## (config/upgrade_config.tres) changed by the "refund_percent" upgrade effect
+## (e.g. +15 with Resource Recycling → 65), kept within 0–100.
+func get_refund_percent() -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var v: float = mods.get_value("refund_percent", refund_percent) if mods else refund_percent
+	return clampf(v, 0.0, 100.0)
+
+
+## Base value of an effect target this manager owns, for previews
+## ("refund_percent": the configured refund share), or null.
+func get_effect_base(target: String) -> Variant:
+	return refund_percent if target == "refund_percent" else null
+
+
 ## Data returned for devolving one level of the upgrade: its refund_value if
-## above 0, otherwise refund_percent of its cost. 0 for unknown ids.
+## above 0, otherwise get_refund_percent() of the price actually paid for
+## that level (or, if not owned, of its current cost). 0 for unknown ids.
 func get_refund(id: String) -> float:
 	if not _defs.has(id):
 		return 0.0
 	var d = _defs[id]
-	return d.refund_value if d.refund_value > 0.0 else d.cost * refund_percent / 100.0
+	if d.refund_value > 0.0:
+		return d.refund_value
+	var paid: float = _paid[id][-1] if _paid.has(id) and not _paid[id].is_empty() else get_cost(id)
+	return paid * get_refund_percent() / 100.0
 
 
 ## Owned or researching upgrades that list this one as a prerequisite, in
@@ -359,8 +440,14 @@ func get_refund(id: String) -> float:
 func get_dependents(id: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for other in _order:
-		if (get_level(other) > 0 or is_researching(other)) and _defs[other].prerequisites.has(id):
-			out.append(other)
+		if not (get_level(other) > 0 or is_researching(other)):
+			continue
+		for p in _defs[other].prerequisites:
+			var opts := prerequisite_options(p)
+			# needed unless another option of the same entry is also owned
+			if opts.has(id) and not Array(opts).any(func(o): return o != id and get_level(o) > 0):
+				out.append(other)
+				break
 	return out
 
 
@@ -388,6 +475,8 @@ func devolve(id: String) -> bool:
 	_levels[id] = get_level(id) - 1
 	if _levels[id] <= 0:
 		_levels.erase(id)
+	if _paid.has(id) and not _paid[id].is_empty():
+		_paid[id].pop_back()
 	level_lost.emit(id, get_level(id), reason)
 	return true
 
@@ -414,15 +503,43 @@ func advance_research() -> void:
 	research_progressed.emit()
 
 
+## Simulated hours researching this upgrade would take now: its research_time
+## scaled by the "research_time" upgrade effect and divided by the
+## "research_efficiency" one (+25% efficiency = ÷1.25), rounded up, at
+## least 1. 0 if it has no research time.
+func get_research_hours(id: String) -> int:
+	if not _defs.has(id) or _defs[id].research_time <= 0.0:
+		return 0
+	var efficiency := maxf(0.01, _effect("research_efficiency"))
+	return maxi(1, ceili(_defs[id].research_time * _effect("research_time") / efficiency - 1e-9))
+
+
 ## Total upkeep per simulated hour of every owned upgrade (each times its
-## level): {resource: amount}, only resources with an amount above 0.
+## level), each resource scaled by its "upkeep_<resource>" upgrade effect (and
+## Exposure also by "exposure_gain" and "passive_exposure_gain"):
+## {resource: amount}, only resources with an amount above 0.
 func get_total_upkeep() -> Dictionary:
 	var total := {}
 	for id in get_owned_ids():
 		var level := get_level(id)
 		for r in _defs[id].upkeep:
 			total[r] = total.get(r, 0.0) + float(_defs[id].upkeep[r]) * level
+	for r in total.keys():
+		total[r] *= _effect("upkeep_" + String(r))
+		if String(r) == "energy":
+			total[r] *= _effect("energy_consumption")
+		# Exposure from upkeep is passive Exposure gain: both concealment effects apply
+		if String(r) == "exposure":
+			total[r] *= _effect("exposure_gain") * _effect("passive_exposure_gain")
+		if total[r] <= 0.0:
+			total.erase(r)
 	return total
+
+
+# Multiplier from owned upgrades for an effect target (1 = no change).
+func _effect(target: String) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value(target, 1.0)) if mods else 1.0
 
 
 ## Charges one simulated hour of upkeep to the Player (called every sim tick).
@@ -455,6 +572,7 @@ func get_owned_ids() -> PackedStringArray:
 func clear_owned() -> void:
 	_levels.clear()
 	_research.clear()
+	_paid.clear()
 	owned_reset.emit()
 
 
@@ -468,7 +586,10 @@ func _find_prerequisite_loops() -> Array:
 	var visit := func(self_ref: Callable, id: String) -> void:
 		state[id] = 1
 		stack.append(id)
-		for p in _defs[id].prerequisites:
+		var deps := PackedStringArray()
+		for entry in _defs[id].prerequisites:
+			deps.append_array(prerequisite_options(entry))
+		for p in deps:
 			if not _defs.has(p):
 				continue
 			if state.get(p, 0) == 1:

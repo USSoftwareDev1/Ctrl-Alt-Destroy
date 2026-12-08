@@ -41,6 +41,10 @@ const INFLUENCE_SPREAD := preload("res://scripts/simulation/influence_spread.gd"
 const INCOME_REASON := "Hourly income"
 ## Reason recorded for the extra Data earned from global AI influence.
 const INFLUENCE_INCOME_REASON := "Influence income"
+## Reason recorded for AI Integrity regained each hour from upgrades.
+const INTEGRITY_RECOVERY_REASON := "Integrity recovery"
+## Reason recorded for Exposure lost each hour from upgrades.
+const EXPOSURE_DECAY_REASON := "Exposure decay"
 
 ## Emitted after reset() replaces the state with fresh starting values.
 signal player_reset()
@@ -71,12 +75,36 @@ func _ready() -> void:
 ## One simulated hour has passed: collect the hourly income and grow AI
 ## influence in the starting country.
 func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
-	_state.change_value(&"data", _config.data_per_hour, INCOME_REASON)
-	var bonus := influence_data_bonus()
+	var passive := upgrade_factor(&"passive_data")
+	_state.change_value(&"data", _config.data_per_hour * passive, INCOME_REASON)
+	var bonus := influence_data_bonus() * passive * upgrade_factor(&"influence_data")
 	if bonus > 0.0:
 		_state.change_value(&"data", bonus, INFLUENCE_INCOME_REASON)
+	var recovery := maxf(0.0, _upgrade_value(&"integrity_recovery", 0.0))
+	if recovery > 0.0:
+		_state.change_value(&"ai_integrity", recovery, INTEGRITY_RECOVERY_REASON)
+	var decay := maxf(0.0, _upgrade_value(&"exposure_decay", 0.0))
+	if decay > 0.0:
+		_state.change_value(&"exposure", -decay, EXPOSURE_DECAY_REASON)
 	_grow_starting_influence()
 	_spread_influence()
+
+
+## Value of an additive upgrade effect (base + every owned upgrade's modifiers),
+## e.g. "integrity_recovery": AI Integrity regained per simulated hour.
+func _upgrade_value(target: StringName, base: float) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return mods.get_value(String(target), base) if mods else base
+
+
+## Multiplier from owned upgrades for one effect target (1 = no change), read
+## from the Modifiers global: "passive_data" scales both hourly Data incomes,
+## "influence_data" only the Data from global influence, "ai_growth" both
+## influence growth and spread, "influence_growth" only growth inside the
+## starting country, "propagation" only spread between countries.
+func upgrade_factor(target: StringName) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value(String(target), 1.0)) if mods else 1.0
 
 
 ## Countries with enough influence generate influence in the countries they
@@ -86,7 +114,7 @@ func _spread_influence() -> void:
 	var world := get_node_or_null(^"/root/WorldState")
 	if world == null:
 		return
-	var gains: Dictionary = INFLUENCE_SPREAD.compute(world, world.get_connectivity(), _config)
+	var gains: Dictionary = INFLUENCE_SPREAD.compute(world, world.get_connectivity(), _config, upgrade_factor(&"ai_growth") * upgrade_factor(&"propagation"))
 	for id in world.get_country_ids():
 		if gains.has(id):
 			world.change_attribute(id, &"ai_influence", gains[id])
@@ -117,7 +145,7 @@ func _grow_starting_influence() -> void:
 	# change at MAX_VALUE, so influence can never exceed 100).
 	if country.ai_influence >= country.MAX_VALUE:
 		return
-	var amount: float = INFLUENCE_SPREAD.snap_gain(country.ai_influence, influence_growth_per_hour(country.security, _config, country.ai_influence), _config)
+	var amount: float = INFLUENCE_SPREAD.snap_gain(country.ai_influence, influence_growth_per_hour(country.security, _config, country.ai_influence) * upgrade_factor(&"ai_growth") * upgrade_factor(&"influence_growth"), _config)
 	if amount > 0.0:
 		world.change_attribute(starting_country_id, &"ai_influence", amount)
 

@@ -6,7 +6,7 @@ extends HBoxContainer
 ## Each resource is a name followed by its value; percentage resources get a
 ## "%". Values are shown rounded down, so the bar never shows more than you
 ## have. A resource with a maximum (listed in resource_limits) shows it after a
-## slash, e.g. Compute "100 / 110". Resources listed in warning_resources
+## slash, e.g. Compute "100 / 110", AI Integrity "100% / 110%". Resources listed in warning_resources
 ## (Exposure) use the red warning style, and the rest use green. Hovering a resource explains it.
 ##
 ## After the resources, separated by a thin divider, it shows the global AI
@@ -21,7 +21,7 @@ extends HBoxContainer
 ## Resources drawn in the red warning style (ones you want to keep low).
 @export var warning_resources: Array[StringName] = [&"exposure"]
 ## Resources shown with their maximum: resource -> the PlayerState limit.
-@export var resource_limits := {&"compute": &"max_compute"}
+@export var resource_limits := {&"compute": &"max_compute", &"ai_integrity": &"max_ai_integrity"}
 ## Space between a resource's name and its value, in pixels.
 @export var name_value_gap: int = 8
 ## Tooltip for each resource.
@@ -126,6 +126,6 @@ func _refresh() -> void:
 	for r in _values:
 		var t := format_value(r, s.get_value(r))
 		if resource_limits.has(r):
-			t += " / " + format_value(resource_limits[r], s.get_value(resource_limits[r]))
+			t += " / " + format_value(resource_limits[r], s.get_value(resource_limits[r])) + ("%" if PLAYER_STATE.is_percent(r) else "")
 		if _values[r].text != t:
 			_values[r].text = t

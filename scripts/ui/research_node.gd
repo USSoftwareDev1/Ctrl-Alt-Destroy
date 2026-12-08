@@ -1,4 +1,4 @@
-﻿extends BaseButton
+extends BaseButton
 ## A clickable hexagonal research node for one upgrade.
 ##
 ## UI only and generic: set upgrade_id and the node reads the name, cost and
@@ -18,12 +18,13 @@
 ##   researching  "RESEARCHING 5h", blue, counting down each hour
 ##   locked       "LOCKED" (a prerequisite isn't owned), grey
 ##   excluded     "EXCLUDED" (a mutually exclusive upgrade is owned), dim red
-## `text` holds the same state as one line, e.g. "Enhanced Processing   10 Data".
+## `text` holds the same state as one line, e.g. "Neural Expansion   8 Data".
 ## The node is `disabled` (can't be bought) whenever it isn't available; it can
 ## still be selected. Hovering shows the full tooltip (effects with exact
 ## results, requirements).
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
+const MODIFIER_CONFIG := "res://config/modifier_config.tres"
 
 ## Emitted when the node is left-clicked (inside the hexagon).
 signal clicked(upgrade_id: String)
@@ -48,6 +49,8 @@ var selected: bool = false:
 @export var requires_format: String = "Requires: %s"
 ## Last tooltip line while prerequisites are missing (%s = their names).
 @export var missing_format: String = "Missing: %s"
+## Tooltip line for an "any one of" prerequisite (%s = "A or B or C").
+@export var requires_any_format: String = "Requires any one of: %s"
 @export var effects_heading: String = "EFFECTS"
 @export var requirements_heading: String = "REQUIREMENTS"
 ## Text before each line in a section.
@@ -57,6 +60,8 @@ var selected: bool = false:
 @export var result_format: String = "%s: %s → %s"
 ## Added to effects that are active (the upgrade is owned).
 @export var active_suffix: String = "  (active)"
+## Added to effects whose game system doesn't exist yet (config/modifier_config.tres inactive_targets).
+@export var inactive_suffix: String = "  (not active yet)"
 ## Cost line (%s = cost, %s = Data you have).
 @export var cost_format: String = "Cost: %s Data (you have %s)"
 @export var not_enough_suffix: String = "  — not enough"
@@ -92,6 +97,8 @@ var selected: bool = false:
 @export var outline_width: float = 2.0
 @export var font_size: int = 14
 @export var status_font_size: int = 12
+## Smallest name font size used when a long word has to shrink to fit.
+@export var min_font_size: int = 10
 @export var fill_color := Color("1b1c1f")
 @export var hover_fill_color := Color("26282d")
 ## Available to buy: amber.
@@ -121,7 +128,7 @@ var selected: bool = false:
 ## Selection ring size, as a share of the hexagon (inside the outline).
 @export_range(0.5, 1.0, 0.01) var selection_scale: float = 0.88
 
-## The node's state as one line, e.g. "Enhanced Processing   10 Data".
+## The node's state as one line, e.g. "Neural Expansion   8 Data".
 var text: String = ""
 ## State shown under the name: "available", "owned", "researching", "locked",
 ## "excluded" or "unknown".
@@ -186,6 +193,10 @@ func _has_point(point: Vector2) -> bool:
 
 ## Re-reads the upgrade's name, cost, description and owned state.
 func refresh() -> void:
+	# A node removed by a tree rebuild (data reload) is freed at the end of the
+	# frame; until then it may still hear upgrade signals: ignore them.
+	if not is_inside_tree():
+		return
 	queue_redraw()
 	var d = _upgrades.get_definition(upgrade_id) if _upgrades else null
 	if d == null:
@@ -222,9 +233,9 @@ func refresh() -> void:
 		state = "locked"
 		status_text = locked_status
 	else:
-		text = text_format % [d.name, _num(d.cost)]
+		text = text_format % [d.name, _num(_upgrades.get_cost(upgrade_id))]
 		state = "available"
-		status_text = cost_status % _num(d.cost)
+		status_text = cost_status % _num(_upgrades.get_cost(upgrade_id))
 	tooltip_text = build_tooltip()
 
 
@@ -244,7 +255,7 @@ func _can_afford() -> bool:
 	var d = _upgrades.get_definition(upgrade_id) if _upgrades else null
 	if player == null or player.get_state() == null or d == null:
 		return true
-	return player.get_state().data >= d.cost
+	return player.get_state().data >= _upgrades.get_cost(upgrade_id)
 
 
 func _draw() -> void:
@@ -286,16 +297,28 @@ func _draw() -> void:
 	# Name (wrapped to fit) and status, centred
 	var font := get_theme_font(&"font", &"Button")
 	var inner_w := size.x * 0.72
-	var lines := _wrap(_name_text, font, font_size, inner_w)
-	var line_h := font.get_height(font_size)
+	var fs := get_name_font_size()
+	var lines := _wrap(_name_text, font, fs, inner_w)
+	var line_h := font.get_height(fs)
 	var status_h := font.get_height(status_font_size)
 	var total_h := line_h * lines.size() + 4.0 + status_h
-	var y := (size.y - total_h) / 2.0 + font.get_ascent(font_size)
+	var y := (size.y - total_h) / 2.0 + font.get_ascent(fs)
 	for line in lines:
-		draw_string(font, Vector2((size.x - inner_w) / 2.0, y), line, HORIZONTAL_ALIGNMENT_CENTER, inner_w, font_size, name_col)
+		draw_string(font, Vector2((size.x - inner_w) / 2.0, y), line, HORIZONTAL_ALIGNMENT_CENTER, inner_w, fs, name_col)
 		y += line_h
-	y += 4.0 + font.get_ascent(status_font_size) - font.get_ascent(font_size)
+	y += 4.0 + font.get_ascent(status_font_size) - font.get_ascent(fs)
 	draw_string(font, Vector2((size.x - inner_w) / 2.0, y), status_text, HORIZONTAL_ALIGNMENT_CENTER, inner_w, status_font_size, status_col)
+
+
+## Font size for the name: font_size, made smaller (down to min_font_size) if
+## a single word is too long to fit inside the hexagon (e.g. "Hyperconnectivity").
+func get_name_font_size() -> int:
+	var font := get_theme_font(&"font", &"Button")
+	var inner_w := size.x * 0.72
+	var fs := font_size
+	while fs > min_font_size and Array(_wrap(_name_text, font, fs, inner_w)).any(func(l): return font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > inner_w):
+		fs -= 1
+	return fs
 
 
 ## Lines of `s` wrapped at word boundaries to fit `width`.
@@ -346,9 +369,11 @@ func build_tooltip() -> String:
 	if d.modifiers.is_empty():
 		lines.append(indent + no_effects_text)
 	var targets := PackedStringArray()
+	var mods_node := get_node_or_null(^"/root/Modifiers")
 	for m in d.modifiers:
-		lines.append(indent + describe_modifier(m) + (active_suffix if level > 0 else ""))
 		var t := String(m.get("target", ""))
+		var live: bool = mods_node.is_active(t) if mods_node else true
+		lines.append(indent + describe_modifier(m) + (inactive_suffix if not live else (active_suffix if level > 0 else "")))
 		if not targets.has(t):
 			targets.append(t)
 	if not maxed and not researching:
@@ -363,18 +388,20 @@ func build_tooltip() -> String:
 	lines.append(requirements_heading)
 	var player := get_node_or_null(^"/root/Player")
 	var have: float = player.get_state().data if player and player.get_state() else 0.0
-	var cost_line := indent + cost_format % [_num(d.cost), _num(floorf(have))]
-	if not maxed and not researching and have < d.cost:
+	var price: float = _upgrades.get_cost(upgrade_id)
+	var cost_line := indent + cost_format % [_num(price), _num(floorf(have))]
+	if not maxed and not researching and have < price:
 		cost_line += not_enough_suffix
 	lines.append(cost_line)
 	for p in d.prerequisites:
-		var pd = _upgrades.get_definition(p)
-		lines.append(indent + requires_format % (pd.name if pd else p) + (owned_suffix if _upgrades.get_level(p) > 0 else not_owned_suffix))
+		var any_of: bool = _upgrades.prerequisite_options(p).size() > 1
+		var fmt := requires_any_format if any_of else requires_format
+		lines.append(indent + fmt % _upgrades.describe_prerequisite(p) + (owned_suffix if _upgrades.is_prerequisite_met(p) else not_owned_suffix))
 	var partners: PackedStringArray = _upgrades.get_exclusive_with(upgrade_id)
 	if not partners.is_empty():
 		lines.append(indent + exclusive_format % ", ".join(_names(partners)))
 	if d.research_time > 0.0:
-		lines.append(indent + research_format % ceili(d.research_time))
+		lines.append(indent + research_format % _upgrades.get_research_hours(upgrade_id))
 	if d.has_upkeep():
 		lines.append(indent + upkeep_format % describe_upkeep(d.upkeep))
 	# State
@@ -392,15 +419,20 @@ func build_tooltip() -> String:
 	return "\n".join(lines)
 
 
+## Display name of an effect target: config/modifier_config.tres target_labels,
+## then the player's resource labels, then the target capitalised.
 static func _label(target: String) -> String:
+	var cfg: Resource = load(MODIFIER_CONFIG) if ResourceLoader.exists(MODIFIER_CONFIG) else null
+	if cfg and cfg.target_labels.has(target):
+		return cfg.target_labels[target]
 	return PLAYER_STATE.LABELS.get(StringName(target), target.capitalize())
 
 
 func _names(ids: PackedStringArray) -> PackedStringArray:
 	var names := PackedStringArray()
 	for p in ids:
-		var pd = _upgrades.get_definition(p)
-		names.append(pd.name if pd else p)
+		# an "a|b" prerequisite entry reads "A or B"
+		names.append(_upgrades.describe_prerequisite(p))
 	return names
 
 
@@ -419,10 +451,12 @@ static func describe_upkeep(upkeep: Dictionary) -> String:
 ## "×0.8 Max Compute".
 static func describe_modifier(m: Dictionary) -> String:
 	var target := String(m.get("target", ""))
-	var label: String = PLAYER_STATE.LABELS.get(StringName(target), target.capitalize())
+	var label: String = _label(target)
 	var v := float(m.get("value", 0.0))
 	var sg := "−" if v < 0.0 else "+"
 	match String(m.get("operation", "")):
+		"unlock":
+			return "Unlocks: %s" % label
 		"percent":
 			return "%s%s%% %s" % [sg, _num(absf(v)), label]
 		"multiply":

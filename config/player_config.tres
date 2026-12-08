@@ -9,6 +9,7 @@ start_compute = 100.0
 start_max_compute = 100.0
 start_energy = 100.0
 start_ai_integrity = 100.0
+start_max_ai_integrity = 100.0
 start_exposure = 0.0
 data_per_hour = 1.0
 history_limit = 1000

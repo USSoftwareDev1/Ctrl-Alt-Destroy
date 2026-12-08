@@ -19,10 +19,11 @@ extends RefCounted
 
 
 ## Influence each country gains this hour: {country_id: amount}, only for
-## countries that gain something and aren't already at 100.
-static func compute(world: Node, graph: RefCounted, config: Resource) -> Dictionary:
+## countries that gain something and aren't already at 100. `growth` scales
+## every amount (1 = normal; the "ai_growth" upgrade effect, see Player).
+static func compute(world: Node, graph: RefCounted, config: Resource, growth: float = 1.0) -> Dictionary:
 	var gains := {}
-	if graph == null or config.spread_per_hour <= 0.0:
+	if graph == null or config.spread_per_hour <= 0.0 or growth <= 0.0:
 		return gains
 	var resistance := clampf(config.security_resistance, 0.0, 1.0)
 	for source_id in world.get_country_ids():
@@ -35,7 +36,7 @@ static func compute(world: Node, graph: RefCounted, config: Resource) -> Diction
 			if target == null or target.ai_influence >= target.MAX_VALUE:
 				continue
 			var security_factor := clampf(1.0 - resistance * clampf(target.security, 0.0, 100.0) / 100.0, 0.0, 1.0)
-			var amount: float = push * link.weight * security_factor * diminishing_factor(target.ai_influence, config)
+			var amount: float = push * link.weight * security_factor * diminishing_factor(target.ai_influence, config) * growth
 			if amount > 0.0:
 				gains[link.id] = gains.get(link.id, 0.0) + amount
 	# Full-influence rule: a total that would take a country to the snap level

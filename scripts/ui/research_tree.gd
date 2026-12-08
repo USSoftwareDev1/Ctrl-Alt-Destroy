@@ -15,16 +15,21 @@ extends Control
 ## them) and are drawn behind the nodes: green (met_color) once the
 ## prerequisite is owned, grey (unmet_color) while it isn't. They update
 ## whenever an upgrade is bought, researched, devolved or a new game starts.
-## Prerequisites naming an upgrade with no node are skipped.
+## Prerequisites naming an upgrade with no node are skipped. Lines to the
+## alternatives of an "any one of" prerequisite are dashed, the node gets an
+## "ANY ONE REQUIRED" caption, and mutually exclusive nodes in the same row get
+## a "MUTUALLY EXCLUSIVE" caption under them.
 ##
 ## Zoom and pan: the nodes and lines sit on a canvas inside this control,
 ## which clips it. The mouse wheel zooms in and out toward the pointer, between
 ## min_zoom and max_zoom, also while over a node. Click-and-drag on empty space
 ## pans; a press only becomes a drag once the mouse moves more than
 ## drag_threshold pixels. The view can't be panned so far that the tree leaves
-## the screen (at least pan_margin pixels of it stay visible). reset_view()
-## returns to zoom 1 at the top-left. Zoom and pan are display only and never
-## affect the simulation.
+## the screen (at least pan_margin pixels of it stay visible). A tree is first
+## shown fitted to the screen (fit_view: zoomed out if it's too big, never in
+## past 1, centred), and refits when the window is resized until the player
+## zooms or pans; reset_view() returns to that fitted view. Zoom and pan are
+## display only and never affect the simulation.
 ##
 ## Categories: the tree shows one category at a time (set_category, chosen by
 ## the category tabs, research_category_tabs.gd); "" shows every upgrade. Each
@@ -33,16 +38,30 @@ extends Control
 ## panel still list them). Switching clears the selection if the selected
 ## upgrade isn't in the new category.
 ##
-## Layout (for now): a honeycomb row of flat-topped hexagons from the top-left,
-## every other node shifted down half a hexagon, wrapping onto a new row when
-## the screen is full. Arranging by tier or category is for a later step.
+## Layout by tier (every tree uses it): each tier from the data is a row,
+## lowest tier at the top, highest at the bottom, labelled "TIER n" on the
+## left. Within a row each node is placed under the average position of its
+## prerequisites from earlier rows (so a node needing two upgrades sits
+## between them and lines don't cross); nodes are kept at least column_gap
+## apart and each group stays centred on where it wants to be. Nodes with no
+## prerequisites in an earlier row keep data order. Tiers with no upgrades
+## leave no empty row.
 
 const RESEARCH_NODE := preload("res://scripts/ui/research_node.gd")
 
 ## Hexagon radius of each node, in pixels.
 @export var node_radius: float = 78.0
-## Space between neighbouring hexagons, in pixels (room for the connection lines).
-@export var gap: float = 40.0
+@export_group("Tier layout")
+## Horizontal space between nodes in the same tier, in pixels.
+@export var column_gap: float = 28.0
+## Vertical space between tiers, in pixels (room for the connection lines).
+@export var row_gap: float = 56.0
+## Width kept on the left for the "TIER n" labels, in pixels.
+@export var tier_label_width: float = 90.0
+## Tier label text (%d = tier).
+@export var tier_label_format: String = "TIER %d"
+@export var tier_label_color := Color("6b6f76")
+@export var tier_label_font_size: int = 14
 @export_group("Zoom and pan")
 ## Smallest zoom (zoomed out).
 @export_range(0.1, 1.0, 0.05) var min_zoom: float = 0.4
@@ -54,6 +73,8 @@ const RESEARCH_NODE := preload("res://scripts/ui/research_node.gd")
 @export_range(0.0, 32.0, 1.0) var drag_threshold: float = 4.0
 ## Pixels of the tree that always stay on screen when panning.
 @export var pan_margin: float = 80.0
+## Space kept around the tree when it is fitted to the screen, in pixels.
+@export var fit_margin: float = 8.0
 @export_group("Connections")
 ## Width of the connection lines, in pixels.
 @export var line_width: float = 3.0
@@ -61,6 +82,16 @@ const RESEARCH_NODE := preload("res://scripts/ui/research_node.gd")
 @export var met_color := Color("4ade80")
 ## Line colour while the prerequisite isn't owned yet.
 @export var unmet_color := Color("5b5f66")
+## Dash length of lines to "any one of" prerequisites, in pixels.
+@export var dash_length: float = 9.0
+## Caption above a node that needs any one of several prerequisites.
+@export var any_caption: String = "ANY ONE REQUIRED"
+## Caption under a row's mutually exclusive nodes.
+@export var exclusive_caption: String = "MUTUALLY EXCLUSIVE"
+@export var caption_color := Color("a78bfa")
+@export var caption_font_size: int = 12
+## Distance between a caption and its node(s), in pixels.
+@export var caption_gap: float = 10.0
 @export_group("")
 
 ## Emitted when the selected node changes ("" = nothing selected).
@@ -82,6 +113,8 @@ var canvas: Control
 var _upgrades: Node
 var _pan := Vector2()          # canvas top-left in this control's coordinates
 var _views := {}               # category -> [zoom, pan] remembered between tabs
+var _tier_rows := []           # [[tier, centre y], ...] for the tier labels
+var _auto_fit := true          # still on the fitted view (no zoom or pan by the player)
 var _pressing := false
 var _dragging := false
 var _press_pos := Vector2()
@@ -105,8 +138,16 @@ func _ready() -> void:
 	_upgrades.level_gained.connect(func(_id, _l, _r): canvas.queue_redraw())
 	_upgrades.level_lost.connect(func(_id, _l, _r): canvas.queue_redraw())
 	_upgrades.owned_reset.connect(canvas.queue_redraw)
-	resized.connect(_layout)
+	resized.connect(_on_resized)
 	rebuild()
+	fit_view()
+
+
+# The window changed size: refit unless the player has zoomed or panned.
+func _on_resized() -> void:
+	_layout()
+	if _auto_fit:
+		fit_view()
 
 
 ## Replaces every node with one per loaded upgrade.
@@ -138,13 +179,18 @@ func rebuild() -> void:
 func set_category(c: String) -> void:
 	if c == category and canvas.get_child_count() > 0:
 		return
-	_views[category] = [zoom, _pan]
+	_views[category] = [zoom, _pan, _auto_fit]
 	category = c
-	var v: Array = _views.get(c, [1.0, Vector2.ZERO])
 	var was := zoom
-	zoom = v[0]
-	_pan = v[1]
-	rebuild()
+	if _views.has(c):
+		var v: Array = _views[c]
+		zoom = v[0]
+		_pan = v[1]
+		_auto_fit = v[2]
+		rebuild()
+	else:
+		rebuild()
+		fit_view()   # first time this tree is shown: fit it to the screen
 	if not is_equal_approx(was, zoom):
 		zoom_changed.emit(zoom)
 
@@ -176,7 +222,7 @@ func get_nodes() -> Array:
 
 
 ## Every connection line: [prerequisite id, upgrade id, met (prerequisite
-## owned), start point, end point] (points in canvas coordinates, i.e. before
+## owned), start point, end point, alternative (part of an "any one of" entry)] (points in canvas coordinates, i.e. before
 ## zoom and pan), in data order.
 func get_connections() -> Array:
 	var out := []
@@ -186,18 +232,61 @@ func get_connections() -> Array:
 		var d = _upgrades.get_definition(n.upgrade_id)
 		if d == null:
 			continue
-		for p in d.prerequisites:
-			var pn := get_node_for(p)
-			if pn == null:
-				continue
-			var ends := _edge_points(pn, n)
-			out.append([p, n.upgrade_id, _upgrades.get_level(p) > 0, ends[0], ends[1]])
+		for entry in d.prerequisites:
+			var opts: PackedStringArray = _upgrades.prerequisite_options(entry)
+			for p in opts:
+				var pn := get_node_for(p)
+				if pn == null:
+					continue
+				var ends := _edge_points(pn, n)
+				out.append([p, n.upgrade_id, _upgrades.get_level(p) > 0, ends[0], ends[1], opts.size() > 1])
 	return out
 
 
 func _draw_connections() -> void:
+	var font := get_theme_font(&"font", &"Label")
+	for row in _tier_rows:
+		var y: float = row[1] + font.get_ascent(tier_label_font_size) / 2.0
+		canvas.draw_string(font, Vector2(0, y), tier_label_format % row[0], HORIZONTAL_ALIGNMENT_LEFT, tier_label_width, tier_label_font_size, tier_label_color)
 	for c in get_connections():
-		canvas.draw_line(c[3], c[4], met_color if c[2] else unmet_color, line_width, true)
+		var col: Color = met_color if c[2] else unmet_color
+		if c[5]:
+			canvas.draw_dashed_line(c[3], c[4], col, line_width, dash_length, true, true)
+		else:
+			canvas.draw_line(c[3], c[4], col, line_width, true)
+	for cap in get_captions():
+		var w := font.get_string_size(cap[0], HORIZONTAL_ALIGNMENT_LEFT, -1, caption_font_size).x
+		canvas.draw_string(font, cap[1] - Vector2(w / 2.0, 0), cap[0], HORIZONTAL_ALIGNMENT_LEFT, -1, caption_font_size, caption_color)
+
+
+## Relationship captions drawn on the tree: [[text, baseline centre], ...].
+## "ANY ONE REQUIRED" above each node with an "any one of" prerequisite;
+## "MUTUALLY EXCLUSIVE" under each row's group of mutually exclusive nodes.
+func get_captions() -> Array:
+	var out := []
+	if _upgrades == null:
+		return out
+	var nodes := get_nodes()
+	for n in nodes:
+		var d = _upgrades.get_definition(n.upgrade_id)
+		if d and Array(d.prerequisites).any(func(e): return _upgrades.prerequisite_options(e).size() > 1):
+			out.append([any_caption, Vector2(n.position.x + n.size.x / 2.0, n.position.y - caption_gap)])
+	var done := {}
+	for n in nodes:
+		if done.has(n):
+			continue
+		var group := [n]
+		for m in nodes:
+			if m != n and m.position.y == n.position.y and _upgrades.are_exclusive(n.upgrade_id, m.upgrade_id):
+				group.append(m)
+		if group.size() < 2:
+			continue
+		var x := 0.0
+		for g in group:
+			done[g] = true
+			x += g.position.x + g.size.x / 2.0
+		out.append([exclusive_caption, Vector2(x / group.size(), n.position.y + n.size.y + caption_gap + caption_font_size)])
+	return out
 
 
 ## The area the nodes cover, in canvas coordinates.
@@ -208,6 +297,8 @@ func get_content_rect() -> Rect2:
 		var nr := Rect2(n.position, n.size)
 		r = nr if first else r.merge(nr)
 		first = false
+	if not first:
+		r = r.merge(Rect2(Vector2(0, r.position.y), Vector2(1, 1)))   # the tier labels' column
 	return r
 
 
@@ -225,6 +316,7 @@ func zoom_at(anchor: Vector2, new_zoom: float) -> void:
 	if is_equal_approx(new_zoom, zoom):
 		return
 	var point := (anchor - _pan) / zoom
+	_auto_fit = false
 	zoom = new_zoom
 	_pan = anchor - point * zoom
 	_apply_view()
@@ -233,15 +325,30 @@ func zoom_at(anchor: Vector2, new_zoom: float) -> void:
 
 ## Moves the view by `delta` pixels (clamped so the tree stays on screen).
 func pan_by(delta: Vector2) -> void:
+	_auto_fit = false
 	_pan += delta
 	_apply_view()
 
 
-## Back to zoom 1 with the tree at the top-left.
+## Back to the starting view: the whole tree fits on screen (zoom at most 1,
+## at least min_zoom), centred horizontally, top-aligned.
 func reset_view() -> void:
+	fit_view()
+
+
+## Zooms and pans so the whole tree fits inside this control (never zooming
+## in past 1), centred horizontally with fit_margin pixels at the top.
+func fit_view() -> void:
 	var was := zoom
-	zoom = 1.0
-	_pan = Vector2.ZERO
+	var c := get_content_rect()
+	var avail := size - Vector2(fit_margin, fit_margin) * 2.0
+	if c.size.x <= 0.0 or c.size.y <= 0.0 or avail.x <= 0.0 or avail.y <= 0.0:
+		zoom = 1.0
+		_pan = Vector2.ZERO
+	else:
+		zoom = clampf(minf(1.0, minf(avail.x / c.size.x, avail.y / c.size.y)), min_zoom, 1.0)
+		_pan = Vector2((size.x - c.size.x * zoom) / 2.0, fit_margin) - c.position * zoom
+	_auto_fit = true
 	_apply_view()
 	if not is_equal_approx(was, zoom):
 		zoom_changed.emit(zoom)
@@ -270,6 +377,7 @@ func _gui_input(event: InputEvent) -> void:
 		if not _dragging and mm.position.distance_to(_press_pos) > drag_threshold:
 			_dragging = true
 		if _dragging:
+			_auto_fit = false
 			_pan = _pan_at_press + (mm.position - _press_pos)
 			_apply_view()
 		accept_event()
@@ -305,18 +413,71 @@ func _exit_point(n: Control, from: Vector2, to: Vector2) -> Vector2:
 	return from
 
 
+## Rows of the current layout: [[tier, centre y], ...], top to bottom.
+func get_tier_rows() -> Array:
+	return _tier_rows.duplicate(true)
+
+
 func _layout() -> void:
 	var hex := RESEARCH_NODE.hex_size(node_radius)
-	var step_x := 1.5 * node_radius + gap
-	var row_h := hex.y * 1.5 + gap
-	var per_row := maxi(1, int(floor((size.x - hex.x) / step_x)) + 1)
+	var step := hex.x + column_gap
+	var row_h := hex.y + row_gap
+	# group nodes by tier, keeping data order inside a tier
+	var by_tier := {}
+	var data_index := {}
 	var i := 0
 	for n in get_nodes():
-		var col := i % per_row
-		var row := i / per_row
-		n.size = hex
-		n.position = Vector2(col * step_x, row * row_h + (hex.y / 2.0 + gap / 2.0 if col % 2 == 1 else 0.0))
+		var d = _upgrades.get_definition(n.upgrade_id) if _upgrades else null
+		var t: int = d.tier if d else 1
+		if not by_tier.has(t):
+			by_tier[t] = []
+		by_tier[t].append(n)
+		data_index[n] = i
 		i += 1
+	var tiers: Array = by_tier.keys()
+	tiers.sort()
+	var x_of := {}   # upgrade id -> centre x (from rows already placed)
+	_tier_rows.clear()
+	for r in tiers.size():
+		var row: Array = by_tier[tiers[r]]
+		# where each node wants to be: under the average of its placed prerequisites
+		var wants := []
+		var rightmost := -INF
+		for n in row:
+			var xs := []
+			var d = _upgrades.get_definition(n.upgrade_id)
+			for entry in d.prerequisites:
+				for p in _upgrades.prerequisite_options(entry):
+					if x_of.has(p):
+						xs.append(x_of[p])
+			if not xs.is_empty():
+				var want: float = xs.reduce(func(a, b): return a + b) / xs.size()
+				wants.append([n, want])
+				rightmost = maxf(rightmost, want)
+		# nodes with no placed prerequisite follow, in data order
+		var next := 0.0 if rightmost == -INF else rightmost + step
+		for n in row:
+			if not wants.any(func(w): return w[0] == n):
+				wants.append([n, next])
+				next += step
+		wants.sort_custom(func(a, b): return a[1] < b[1] or (a[1] == b[1] and data_index[a[0]] < data_index[b[0]]))
+		# keep nodes step apart, then centre the row on where it wanted to be
+		var placed := []
+		for w in wants:
+			placed.append(w[1] if placed.is_empty() else maxf(w[1], placed[-1] + step))
+		var shift: float = (wants.reduce(func(a, w): return a + w[1], 0.0) - placed.reduce(func(a, x): return a + x, 0.0)) / wants.size()
+		for k in wants.size():
+			x_of[wants[k][0].upgrade_id] = placed[k] + shift
+		_tier_rows.append([tiers[r], r * row_h + hex.y / 2.0])
+	# move everything right of the tier labels
+	var min_x := INF
+	for id in x_of:
+		min_x = minf(min_x, x_of[id])
+	var offset := tier_label_width + hex.x / 2.0 - (min_x if min_x != INF else 0.0)
+	for n in get_nodes():
+		var t: int = _upgrades.get_definition(n.upgrade_id).tier
+		n.size = hex
+		n.position = Vector2(x_of[n.upgrade_id] + offset - hex.x / 2.0, tiers.find(t) * row_h)
 	canvas.size = get_content_rect().end
 	canvas.queue_redraw()
 	_apply_view()
