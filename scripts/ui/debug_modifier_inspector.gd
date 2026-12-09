@@ -1,0 +1,186 @@
+extends PanelContainer
+## Debug tool: lists every modifier the Modifiers engine currently holds, by
+## statistic, with where each one comes from.
+##
+## UI only: everything shown comes from Modifiers.get_inspection(). For each
+## statistic: its name and id, the combined flat (A), percentage (M) and
+## multiplier (Q) of V = clamp((B + A)(1 + M)Q, L, U), and its limits; then
+## one row per modifier: its value (as it counts now), its source (an upgrade,
+## an ability, an AI status effect or a world event, by name), and, where
+## they apply, its country, the hours left on a temporary one and its
+## condition. A conditional modifier whose condition isn't met is listed as
+## "(not met)" and doesn't count in the sums. The list updates whenever the
+## modifiers change or simulated time passes. Hidden until the
+## "DEBUG Modifiers" button opens it.
+
+## Shown when nothing is registered.
+@export var empty_text: String = "No active modifiers."
+## Font size of the rows.
+@export var row_font_size: int = 13
+
+var title_label: Label
+var summary_label: Label
+var rows: VBoxContainer
+
+var _mods: Node
+var _dirty := true
+
+
+func _ready() -> void:
+	theme_type_variation = &"DebugPanel"
+	_mods = get_node_or_null(^"/root/Modifiers")
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 8)
+	add_child(box)
+	title_label = Label.new()
+	title_label.name = "Title"
+	title_label.text = "Modifier inspector"
+	title_label.theme_type_variation = &"DebugLabel"
+	box.add_child(title_label)
+	summary_label = Label.new()
+	summary_label.name = "Summary"
+	summary_label.theme_type_variation = &"AttributeName"
+	box.add_child(summary_label)
+	var scroll := ScrollContainer.new()
+	scroll.name = "Scroll"
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	rows = VBoxContainer.new()
+	rows.name = "Rows"
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override(&"separation", 1)
+	scroll.add_child(rows)
+	if _mods:
+		_mods.modifiers_changed.connect(func(): _dirty = true)
+	var clock := get_node_or_null(^"/root/SimClock")
+	if clock:
+		clock.time_changed.connect(func(_d, _h): _dirty = true)   # hours left
+	visibility_changed.connect(func(): _dirty = true)
+
+
+func _process(_delta: float) -> void:
+	if visible and _dirty:
+		refresh()
+
+
+## Rebuilds the list from the engine.
+func refresh() -> void:
+	_dirty = false
+	for r in rows.get_children():
+		rows.remove_child(r)
+		r.queue_free()
+	var stats: Array = _mods.get_inspection() if _mods else []
+	var n := 0
+	for s in stats:
+		n += s.modifiers.size()
+	summary_label.text = "%d modifier%s on %d statistic%s" % [n, "" if n == 1 else "s", stats.size(), "" if stats.size() == 1 else "s"]
+	if stats.is_empty():
+		rows.add_child(_row(empty_text, true))
+		return
+	for s in stats:
+		rows.add_child(_row(describe_stat(s) + pending_suffix(s.stat), false))
+		for m in s.modifiers:
+			rows.add_child(_row("    " + describe_modifier(m), not m.active))
+
+
+## The heading row of one statistic, e.g.
+## "Max Compute (max_compute)   A +0   M +55%   Q ×1   [0–1000]".
+static func describe_stat(s: Dictionary) -> String:
+	var lim := "[%s–%s]" % ["−∞" if s.min == null else _num(s.min), "∞" if s.max == null else _num(s.max)]
+	var line := "%s (%s)   A %s   M %s%%   Q ×%s   %s" % [s.name, s.stat, _signed(s.add), _signed(s.percent), _num(s.factor), lim]
+	if s.unlocked:
+		line += "   unlocked"
+	return line
+
+
+## One modifier row, e.g. "+20%   Upgrade: Neural Expansion",
+## "×2   Ability: Resonance Burst   9 h left",
+## "×0   Ability: Collective Mind   in South Asia   20 h left",
+## "+50%   Upgrade: Risky Boost   while Exposure < 30% (not met)".
+static func describe_modifier(m: Dictionary) -> String:
+	var v: String
+	match String(m.kind):
+		"percent": v = _signed(m.value) + "%"
+		"multiplier": v = "×" + _num(m.value)
+		"bonus_scale": v = "bonus ×" + _num(m.value)
+		"unlock": v = "unlocks"
+		_: v = _signed(m.value)
+	if m.count > 1:
+		v += " (×%d)" % m.count
+	var parts := PackedStringArray([v, source_name(String(m.source))])
+	if m.country != "":
+		parts.append("in " + _country_name(m.country))
+	if m.temporary and m.hours_left > 0:
+		parts.append("%d h left" % m.hours_left)
+	if not m.condition.is_empty():
+		parts.append(load("res://scripts/simulation/modifier_condition.gd").describe(m.condition) + ("" if m.active else " (not met)"))
+	return "   ".join(parts)
+
+
+## " (not active yet; pending: AI malfunction system)" for a stat no system
+## reads yet (with the pending system if the registry names one); "" otherwise.
+static func pending_suffix(stat: String) -> String:
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var mods: Node = root.get_node_or_null(^"Modifiers") if root else null
+	if mods == null or mods.is_active(stat):
+		return ""
+	var pend: String = mods.registry.get_pending_system(stat) if mods.registry else ""
+	return " (not active yet%s)" % ("; pending: " + pend if pend != "" else "")
+
+
+## A source id as a readable name: "Upgrade: Neural Expansion",
+## "Ability: Resonance Burst", "AI status: Overheating",
+## "World event: Market Panic", "Synergy: …"; anything else as it is.
+static func source_name(source: String) -> String:
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var up: Node = root.get_node_or_null(^"Upgrades") if root else null
+	var ab: Node = root.get_node_or_null(^"Abilities") if root else null
+	if up and up.has_upgrade(source):
+		return "Upgrade: " + up.get_definition(source).name
+	var p := source.split(":")
+	if p.size() >= 2 and ab:
+		match p[0]:
+			"ability":
+				var d = ab.get_definition(p[1])
+				return "Ability: " + (d.name if d else p[1])
+			"ai_status":
+				return "AI status: " + ab.get_ai_status_definition(p[1]).get("name", p[1])
+			"world_event":
+				return "World event: " + ab.get_world_event_definition(p[1]).get("name", p[1])
+	if p.size() >= 2 and p[0] == "anti":
+		var anti: Node = root.get_node_or_null(^"AntiSynergies") if root else null
+		return "Conflict: " + (anti.get_definition(p[1]).get("name", p[1]) if anti else p[1])
+	if p.size() >= 2 and p[0] == "synergy":
+		var syn: Node = root.get_node_or_null(^"Synergies") if root else null
+		return "Synergy: " + (syn.get_definition(p[1]).get("name", p[1]) if syn else p[1])
+	return source
+
+
+static func _country_name(id: String) -> String:
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var intel: Node = root.get_node_or_null(^"Intel") if root else null
+	return intel.country_name(id) if intel else id
+
+
+## The rows' texts, in order (for tests and tools).
+func get_row_texts() -> Array:
+	return rows.get_children().map(func(l): return l.text)
+
+
+func _row(text: String, dim: bool) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = &"AttributeName" if dim else &"AttributeValue"
+	l.add_theme_font_size_override(&"font_size", row_font_size)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+static func _signed(v: float) -> String:
+	return ("−" if v < 0.0 else "+") + _num(absf(v))
+
+
+static func _num(v) -> String:
+	var f := snappedf(float(v), 0.001)
+	return str(int(f)) if f == roundf(f) else str(f)

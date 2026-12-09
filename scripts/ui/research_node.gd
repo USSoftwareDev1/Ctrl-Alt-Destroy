@@ -24,7 +24,6 @@ extends BaseButton
 ## results, requirements).
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
-const MODIFIER_CONFIG := "res://config/modifier_config.tres"
 
 ## Emitted when the node is left-clicked (inside the hexagon).
 signal clicked(upgrade_id: String)
@@ -53,6 +52,10 @@ var selected: bool = false:
 @export var requires_any_format: String = "Requires any one of: %s"
 @export var effects_heading: String = "EFFECTS"
 @export var requirements_heading: String = "REQUIREMENTS"
+## Heading of the synergies this upgrade is part of (data/rules/synergies.json).
+@export var synergies_heading: String = "SYNERGIES"
+## Heading of the conflicts (anti-synergies) this upgrade is part of.
+@export var conflicts_heading: String = "CONFLICTS"
 ## Text before each line in a section.
 @export var indent: String = "  "
 @export var no_effects_text: String = "None"
@@ -383,6 +386,19 @@ func build_tooltip() -> String:
 			var p: Dictionary = mods_root.preview(t, same) if mods_root else {}
 			if not p.is_empty():
 				lines.append(indent + result_format % [_label(t), _num(p.current), _num(p.after)])
+	# Synergies this upgrade is part of
+	for l in synergy_lines(upgrade_id, indent):
+		if l == "":
+			lines.append("")
+			lines.append(synergies_heading)
+		else:
+			lines.append(l)
+	# Conflicts this upgrade is part of
+	var conflicts := conflict_lines(upgrade_id, indent)
+	if not conflicts.is_empty():
+		lines.append("")
+		lines.append(conflicts_heading)
+		lines.append_array(conflicts)
 	# Requirements
 	lines.append("")
 	lines.append(requirements_heading)
@@ -419,12 +435,14 @@ func build_tooltip() -> String:
 	return "\n".join(lines)
 
 
-## Display name of an effect target: config/modifier_config.tres target_labels,
-## then the player's resource labels, then the target capitalised.
+## Display name of an effect target: its name in the stat registry
+## (data/rules/stat_registry.json), then the player's resource labels, then
+## the target capitalised.
 static func _label(target: String) -> String:
-	var cfg: Resource = load(MODIFIER_CONFIG) if ResourceLoader.exists(MODIFIER_CONFIG) else null
-	if cfg and cfg.target_labels.has(target):
-		return cfg.target_labels[target]
+	var mods = Engine.get_main_loop().root.get_node_or_null(^"Modifiers") if Engine.get_main_loop() is SceneTree else null
+	var n: String = mods.registry.get_stat_name(target) if mods and mods.registry else ""
+	if n != "":
+		return n
 	return PLAYER_STATE.LABELS.get(StringName(target), target.capitalize())
 
 
@@ -449,7 +467,64 @@ static func describe_upkeep(upkeep: Dictionary) -> String:
 
 ## One effect as signed text, e.g. "+10% Max Compute", "−5 Max Compute",
 ## "×0.8 Max Compute".
+## Lines describing the synergies an upgrade is part of (first an empty line,
+## for the heading), e.g.
+##   "  Swarm Logic (with Parallel Thought): +15% Passive Data generation"
+##   "    ACTIVE"   or   "    needs Parallel Thought (not owned)"
+## [] if it is part of none.
+static func synergy_lines(upgrade_id: String, ind: String = "  ") -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var syn: Node = root.get_node_or_null(^"Synergies") if root else null
+	var up: Node = root.get_node_or_null(^"Upgrades") if root else null
+	if syn == null or up == null:
+		return out
+	var ids: PackedStringArray = syn.get_synergies_for(upgrade_id)
+	if ids.is_empty():
+		return out
+	out.append("")
+	for sid in ids:
+		var d: Dictionary = syn.get_definition(sid)
+		var others: Array = d.requires.filter(func(r): return r != upgrade_id).map(func(r): return up.get_definition(r).name if up.has_upgrade(r) else r)
+		out.append(ind + "%s (with %s): %s" % [d.name, ", ".join(others), syn.describe_effects(sid)])
+		if syn.is_active(sid):
+			out.append(ind + ind + "ACTIVE")
+		else:
+			out.append(ind + ind + "needs " + ", ".join(syn.get_missing(sid).map(func(m): return "%s (%s)" % [m.name, m.why])))
+	return out
+
+
+## Lines for the conflicts (anti-synergies) an upgrade is part of, e.g.
+##   "  Quiet Mode + Hyperconnectivity: Combined propagation bonus reduced by 25%"
+##   "    in force"   or   "    with Hyperconnectivity (not owned)"
+static func conflict_lines(upgrade_id: String, ind: String = "  ") -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var anti: Node = root.get_node_or_null(^"AntiSynergies") if root else null
+	if anti == null:
+		return out
+	for cid in anti.get_conflicts_for_upgrade(upgrade_id):
+		var c: Dictionary = anti.get_definition(cid)
+		out.append(ind + "%s: %s" % [c.name, c.result])
+		if c.exclusive_group != "":
+			out.append(ind + ind + "enforced")
+		elif anti.is_active(cid):
+			out.append(ind + ind + "in force")
+		else:
+			var unmet: Array = anti.describe_requirements(cid).filter(func(r): return not r[1])
+			out.append(ind + ind + "not in force: needs " + ", ".join(unmet.map(func(r): return r[0])))
+	return out
+
+
 static func describe_modifier(m: Dictionary) -> String:
+	var text := _describe_effect(m)
+	var cond = m.get("condition", {})
+	if typeof(cond) == TYPE_DICTIONARY and not cond.is_empty():
+		text += " " + load("res://scripts/simulation/modifier_condition.gd").describe(cond)   # e.g. "while Exposure ≥ 50%"
+	return text
+
+
+static func _describe_effect(m: Dictionary) -> String:
 	var target := String(m.get("target", ""))
 	var label: String = _label(target)
 	var v := float(m.get("value", 0.0))

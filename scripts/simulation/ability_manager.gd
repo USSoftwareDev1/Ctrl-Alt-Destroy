@@ -315,7 +315,7 @@ func get_problems(id: String, target_country: String = "", target: Variant = nul
 	# Resource costs
 	var player := get_node_or_null(^"/root/Player")
 	var state = player.get_state() if player else null
-	var costs: Dictionary = d.get_costs()
+	var costs: Dictionary = get_costs(d.id)
 	for r in costs:
 		var need: float = costs[r]
 		if need <= 0.0:
@@ -359,6 +359,24 @@ func get_resettable_ids(except: String = "") -> PackedStringArray:
 	for id in _order:
 		if id != except and is_unlocked(id) and get_cooldown_remaining(id) > 0:
 			out.append(id)
+	return out
+
+
+# --- Costs ------------------------------------------------------------------------
+
+## What the ability costs now: its Data, Compute and Energy costs from the
+## data, times the "ability_cost" modifier (Ã—1 normally; Ã—0.9 with the
+## Efficient Destruction synergy). Used for every check, preview and spend.
+## {} if unknown.
+func get_costs(id: String) -> Dictionary:
+	var d = _defs.get(id)
+	if d == null:
+		return {}
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var f: float = maxf(0.0, mods.get_value("ability_cost", 1.0)) if mods else 1.0
+	var out: Dictionary = d.get_costs()
+	for r in out:
+		out[r] = out[r] * f
 	return out
 
 
@@ -413,6 +431,11 @@ func load_world_events(path: String) -> int:
 	return _world_event_defs.size()
 
 
+## Every world event id.
+func get_world_event_ids() -> Array:
+	return _world_event_defs.keys()
+
+
 ## A world event's definition (a copy), or {}.
 func get_world_event_definition(event_id: String) -> Dictionary:
 	return _world_event_defs.get(event_id, {}).duplicate(true)
@@ -429,10 +452,12 @@ func start_world_event(event_id: String, source: String = "") -> bool:
 	for e in _effects:
 		if e.kind == "world_event" and e.effect_id == event_id:
 			e.remaining = def.duration_ticks
+			_register_effect(e)   # restart its modifiers' duration too
 			found = true
 	if not found:
 		_effects.append({"kind": "world_event", "ability_id": source, "effect_id": event_id, "name": def.name, "country": "",
 			"modifiers": def.modifiers.duplicate(true), "remaining": def.duration_ticks, "negative": false})
+		_register_effect(_effects.back())
 		_refresh_modifiers(def.name)
 	effects_changed.emit()
 	var intel := get_node_or_null(^"/root/Intel")
@@ -477,6 +502,11 @@ func load_ai_status_effects(path: String) -> int:
 	return _ai_status_defs.size()
 
 
+## Every AI status effect id.
+func get_ai_status_ids() -> Array:
+	return _ai_status_defs.keys()
+
+
 ## An AI status effect's definition (a copy), or {} if unknown.
 func get_ai_status_definition(effect_id: String) -> Dictionary:
 	return _ai_status_defs.get(effect_id, {}).duplicate(true)
@@ -493,10 +523,12 @@ func apply_ai_status_effect(effect_id: String, duration: int = -1, source: Strin
 	for e in _effects:
 		if e.kind == "ai_status" and e.effect_id == effect_id:
 			e.remaining = hours
+			_register_effect(e)   # restart its modifiers' duration too
 			effects_changed.emit()
 			return true
 	_effects.append({"kind": "ai_status", "ability_id": source, "effect_id": effect_id, "name": def.name, "country": "",
 		"modifiers": def.modifiers.duplicate(true), "remaining": hours, "negative": def.negative})
+	_register_effect(_effects.back())
 	_refresh_modifiers(def.name)
 	effects_changed.emit()
 	return true
@@ -520,6 +552,7 @@ func get_negative_ai_effects() -> Array:
 func remove_ai_status_effect(effect_id: String) -> bool:
 	for i in _effects.size():
 		if _effects[i].kind == "ai_status" and _effects[i].effect_id == effect_id:
+			_unregister_effect(_effects[i])
 			_effects.remove_at(i)
 			_refresh_modifiers("AI status effect removed")
 			effects_changed.emit()
@@ -621,15 +654,34 @@ func advance_effects() -> void:
 		e.remaining -= 1
 		ended = ended or e.remaining <= 0
 	if ended:
+		# Their temporary modifiers were registered with the same duration, so
+		# the Modifiers engine has already removed them this tick.
 		_effects = _effects.filter(func(e): return e.remaining > 0)
-		_refresh_modifiers("Ability effect ended")
 	effects_changed.emit()
+
+
+## Ends an ability's timed effect early (for everywhere, or one country):
+## its temporary modifiers are removed and everything recalculates at once.
+## `reason` is recorded for any stat that changes. Returns false if it isn't
+## active.
+func end_effect(id: String, country_id: String = "", reason: String = "") -> bool:
+	for i in _effects.size():
+		var e: Dictionary = _effects[i]
+		if e.kind == "ability" and e.ability_id == id and e.country == country_id:
+			_unregister_effect(e)
+			_effects.remove_at(i)
+			_refresh_modifiers(reason if reason != "" else "%s ended" % e.name)
+			effects_changed.emit()
+			return true
+	return false
 
 
 ## Ends every timed effect (a new game).
 func clear_effects() -> void:
 	if _effects.is_empty():
 		return
+	for e in _effects:
+		_unregister_effect(e)
 	_effects.clear()
 	_refresh_modifiers("New game")
 	effects_changed.emit()
@@ -639,11 +691,44 @@ func _start_effect(d, country_id: String) -> void:
 	for e in _effects:
 		if e.kind == "ability" and e.ability_id == d.id and e.country == country_id:
 			e.remaining = d.duration   # restart, don't stack
+			_register_effect(e)       # restart its modifiers' duration too
 			effects_changed.emit()
 			return
 	_effects.append({"kind": "ability", "ability_id": d.id, "effect_id": "", "name": d.name, "country": country_id, "modifiers": d.modifiers.duplicate(true), "remaining": d.duration, "negative": false})
+	_register_effect(_effects.back())
 	_refresh_modifiers(EXPOSURE_REASON % d.name)
 	effects_changed.emit()
+
+
+## The source name a timed effect registers its temporary modifiers under,
+## e.g. "ability:resonance_burst", "ability:collective_mind:SOUTHASIA",
+## "ai_status:overheating", "world_event:market_panic".
+static func effect_source(e: Dictionary) -> String:
+	match e.kind:
+		"ability":
+			return "ability:%s%s" % [e.ability_id, "" if e.country == "" else ":" + e.country]
+		"ai_status":
+			return "ai_status:" + e.effect_id
+	return "world_event:" + e.effect_id
+
+
+# Registers a timed effect's modifiers with the Modifiers engine as temporary
+# modifiers (global, or for its country) with its remaining duration, so the
+# engine removes them by itself when it expires.
+func _register_effect(e: Dictionary) -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return
+	var source := effect_source(e)
+	mods.unregister_source(source)
+	for m in e.modifiers:
+		mods.register_temporary(source, m.target, m.operation, m.value, e.country, e.remaining)
+
+
+func _unregister_effect(e: Dictionary) -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.unregister_source(effect_source(e))
 
 
 func _refresh_modifiers(reason: String) -> void:
@@ -848,7 +933,7 @@ func preview(id: String, country_id: String, target: Variant = &"") -> Dictionar
 			var s = c.get_sector(sid)
 			var adjusted := get_adjusted_damage(id, country_id, sid, target)
 			out.sectors.append({"id": sid, "before": s.health, "after": maxf(0.0, s.health - adjusted), "base": base, "adjusted": adjusted, "strength": get_strength_factor()})
-	var costs: Dictionary = d.get_costs()
+	var costs: Dictionary = get_costs(d.id)
 	for r in costs:
 		if costs[r] > 0.0:
 			var have: float = state.get_value(StringName(r)) if state else 0.0
@@ -933,6 +1018,10 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 	# 2. Costs: a normal use spends the ability's Data, Compute and Energy,
 	# all or nothing, recorded as "Used <ability>". Debug use (force) spends
 	# nothing.
+	# The ability's strength is fixed at the moment it is activated, before
+	# its own costs are paid (paying them can never weaken the ability itself,
+	# e.g. by tipping Compute into Compute Exhaustion).
+	var strength := get_strength_factor()
 	if not force and not _spend_costs(d):
 		return false
 	# 3. Effect: every target sector (one, several chosen, or all of a
@@ -943,7 +1032,6 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 	var rng := _rng()
 	if d.target_type == "random_sector":
 		targets = [targets[rng.randi() % targets.size()]]   # seeded: same state, same pick
-	var strength := get_strength_factor()
 	var share := get_base_damage_per_sector(id, country_id, target) * strength
 	var landed := 0.0
 	var stress_landed := 0.0
@@ -967,7 +1055,7 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 	# WorldState, so it is announced, capped at 100 and snapped at 99.95).
 	if d.gives_influence():
 		var i0: float = c.ai_influence
-		world.change_attribute(country_id, &"ai_influence", get_adjusted_influence(id, country_id))
+		world.change_attribute(country_id, &"ai_influence", d.influence_gain * strength * get_security_factor(country_id))
 		influence_landed = c.ai_influence - i0
 	# Timed modifiers: active for the ability's duration (global, or only for
 	# the target country).
@@ -1078,7 +1166,7 @@ func _record(d, country_id: String, targets: Array, landed: float, stress_landed
 # already taken is restored exactly, so it either all succeeds or nothing
 # changes. Returns true if spent (or there was nothing to spend).
 func _spend_costs(d) -> bool:
-	var costs: Dictionary = d.get_costs()
+	var costs: Dictionary = get_costs(d.id)
 	var due := {}
 	for r in costs:
 		if costs[r] > 0.0:

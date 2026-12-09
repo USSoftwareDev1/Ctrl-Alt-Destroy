@@ -160,6 +160,8 @@ func refresh() -> void:
 		lines.append("Resets the chosen ability's cooldown (must be unlocked and cooling down)")
 	for l in catastrophe_lines(_abilities, _world, d):
 		lines.append(l)
+	for l in conflict_lines(ability_id):
+		lines.append(l)
 	if d.gives_influence():
 		lines.append(influence_text(_abilities, _world, ability_id, cid if reasons.is_empty() else ""))
 	for m in d.modifiers:
@@ -300,6 +302,23 @@ static func catastrophe_lines(abilities: Node, world: Node, d: RefCounted) -> Pa
 static func modifier_label(target: String) -> String:
 	var mods = Engine.get_main_loop().root.get_node_or_null(^"Modifiers") if Engine.get_main_loop() else null
 	return mods.get_label(target) if mods else target.capitalize()
+
+
+## Lines for the conflicts (anti-synergies) an ability is part of, e.g.
+##   "Conflict: Leviathan + Hibernation: Hibernation's upkeep reduction
+##    becomes 50% instead of 100% (needs Leviathan)"
+static func conflict_lines(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var anti: Node = root.get_node_or_null(^"AntiSynergies") if root else null
+	if anti == null:
+		return out
+	for cid in anti.get_conflicts_for_ability(id):
+		var c: Dictionary = anti.get_definition(cid)
+		var unmet: Array = anti.describe_requirements(cid).filter(func(r): return not r[1] and not String(r[0]).ends_with(" running"))
+		var state := "in force" if anti.is_active(cid) else ("applies while this runs" if unmet.is_empty() else "needs " + ", ".join(unmet.map(func(r): return r[0])))
+		out.append("Conflict: %s: %s (%s)" % [c.name, c.result, state])
+	return out
 
 
 ## One timed modifier as text: "AI growth ×2", "Spread threshold ×0",

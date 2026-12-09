@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step189_catastrophe.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step218_conflicts.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Test run right after Judgment Day: the new world status line (amber) shows Strategic Crisis 40 and the Brinkmanship world event; the Intel feed below reports the 25 threshold and the event; Recent abilities shows Judgment Day; its 168 h cooldown is on the button."
+  note: "Test run with Compute at 5 of 100: the AI Lab Synergies & Conflicts panel shows Compute Exhaustion IN FORCE and every other conflict with what it depends on. The terminal reports each conflict coming into force and clearing during the test. (Synergies are switched off in this test.)"
 };
 const STEPS = [
   {
@@ -4075,29 +4075,6 @@ const STEPS = [
     note: ""
   },
   {
-    n: "C10", date: "8 Dec 2026", title: "Active abilities: 24 things for the player to do",
-    changed: [
-      "Checkpoint for Phase 10, no new features: the full regression was run and a checkpoint test written for your overview. The player now has 24 active abilities, actions with resource costs and cooldowns, kept separate from upgrades, which permanently modify the AI.",
-      "Phase 10 at a glance: one data-driven ability engine (abilities.json, no per-ability code) with five provisional tiers. Four tables: Entropy (sector damage, status effects, Stress), Influence (influence gain, timed modifiers), AI management (resource gains, ability strength, AI status effects, cooldown reset) and Catastrophe (world events, world modifiers, the fictional Strategic Crisis meter).",
-      "Every activation is one atomic transaction: validated, costs spent, effect applied, Exposure and cooldown, history. A failure changes nothing. Gameplay abilities go through modifiers (Resilience, Security, ability strength); debug controls bypass them.",
-      "On the Systems screen: ability chooser, Activate button with a full tooltip, confirmation panel, Cognitive Reset's target chooser, recent-abilities history and the world status line."
-    ],
-    files: [
-      ["(no game files changed)", "checkpoint test only"]
-    ],
-    tests: [
-      "Checkpoint 10 test, 15 checks, all pass. All 24 load with no problems in tiers 5 / 8 / 6 / 3 / 2. Each costs resources, has a cooldown and a real prerequisite. Abilities and upgrades share no ids, and using abilities never changed an upgrade.",
-      "All 24 were used once through the real gameplay path. Costs (plus any gains), Exposure, cooldown and history were exact. An immediate second use was refused with nothing changed. With 0 Data all 24 were refused, and resources, world, history, effects and meters stayed untouched.",
-      "Cooldowns don't move while paused and lose exactly one hour per simulated hour at 1× and 4×. The same sequence of six abilities, including the random System Shock and Pandora Event, gave an identical world twice. On screen, each of the 24 can be chosen and is described by the button and tooltip.",
-      "Full regression, every test from Steps 1–189 plus the three permanent tests: all pass on the first run, nothing needed fixing."
-    ],
-    verify: [
-      "Press Play (F5), pick a starting country and open Systems. Go through the drop-down: hover Activate on each ability to see its costs, effect, requirements and why it can't be used yet.",
-      "Easiest to try first: Entropy Pulse on a sector (needs Neural Expansion and 25% influence in that country), Emergency Reboot (needs Memory Redundancy) and Resonance Burst (needs Digital Echo). Raise Data in DEBUG Resources if needed."
-    ],
-    note: ""
-  },
-  {
     n: 185, date: "8 Dec 2026", title: "Pandora Event (Tier 4)",
     changed: [
       "Starts one random world crisis, chosen with seeded randomness (the same game state always gives the same crisis): Cascade Failure (recovery ×0.5, 48 h), Market Panic (stability −0.5/h, 48 h), Signal Storm (every sector −0.5 Health/h, 24 h) or Supply Shock (recovery ×0.75 and stability −0.25/h, 48 h).",
@@ -4188,6 +4165,897 @@ const STEPS = [
     ],
     verify: [
       "Play (F5), pick a starting country, Systems: choose the ability in the drop-down above Activate and hover Activate. These need a lot of global AI influence (10% for Tier 4, 30% / 50% for Tier 5); for a quick look, raise influence with Neural Bloom or wait for spread."
+    ],
+    note: ""
+  },
+  {
+    n: "C10", date: "8 Dec 2026", title: "Active abilities: 24 things for the player to do",
+    changed: [
+      "Checkpoint for Phase 10, no new features: the full regression was run and a checkpoint test written for your overview. The player now has 24 active abilities, actions with resource costs and cooldowns, kept separate from upgrades, which permanently modify the AI.",
+      "Phase 10 at a glance: one data-driven ability engine (abilities.json, no per-ability code) with five provisional tiers. Four tables: Entropy (sector damage, status effects, Stress), Influence (influence gain, timed modifiers), AI management (resource gains, ability strength, AI status effects, cooldown reset) and Catastrophe (world events, world modifiers, the fictional Strategic Crisis meter).",
+      "Every activation is one atomic transaction: validated, costs spent, effect applied, Exposure and cooldown, history. A failure changes nothing. Gameplay abilities go through modifiers (Resilience, Security, ability strength); debug controls bypass them.",
+      "On the Systems screen: ability chooser, Activate button with a full tooltip, confirmation panel, Cognitive Reset's target chooser, recent-abilities history and the world status line."
+    ],
+    files: [
+      ["(no game files changed)", "checkpoint test only"]
+    ],
+    tests: [
+      "Checkpoint 10 test, 15 checks, all pass. All 24 load with no problems in tiers 5 / 8 / 6 / 3 / 2. Each costs resources, has a cooldown and a real prerequisite. Abilities and upgrades share no ids, and using abilities never changed an upgrade.",
+      "All 24 were used once through the real gameplay path. Costs (plus any gains), Exposure, cooldown and history were exact. An immediate second use was refused with nothing changed. With 0 Data all 24 were refused, and resources, world, history, effects and meters stayed untouched.",
+      "Cooldowns don't move while paused and lose exactly one hour per simulated hour at 1× and 4×. The same sequence of six abilities, including the random System Shock and Pandora Event, gave an identical world twice. On screen, each of the 24 can be chosen and is described by the button and tooltip.",
+      "Full regression, every test from Steps 1–189 plus the three permanent tests: all pass on the first run, nothing needed fixing."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and open Systems. Go through the drop-down: hover Activate on each ability to see its costs, effect, requirements and why it can't be used yet.",
+      "Easiest to try first: Entropy Pulse on a sector (needs Neural Expansion and 25% influence in that country), Emergency Reboot (needs Memory Redundancy) and Resonance Burst (needs Digital Echo). Raise Data in DEBUG Resources if needed."
+    ],
+    note: ""
+  },
+  {
+    n: 190, date: "8 Dec 2026", title: "Centralized registry of modifiable gameplay statistics",
+    changed: [
+      "Phase 11 begins: make everything mathematically interconnected through one rules engine.",
+      "New stat registry (data/rules/stat_registry.json): every number that a modifier can change is listed once, by id, the name systems use as a modifier target. There are 49 today: resources and limits, influence growth and spread, upkeep and research, Exposure, ability strength, and the world values (recovery, stability drain, sector decay, crisis growth). Each has a name, the system that reads it (or \"not read yet\") and a description.",
+      "The Modifiers engine owns the registry and takes each stat's display name and its \"not active yet\" status from it. The old label and inactive lists in config/modifier_config.tres are removed, so there is one source.",
+      "At start-up the engine collects every modifier in the game's data (upgrades, abilities, AI status effects, world events, world meters) and reports any that aim at a stat the registry doesn't list. Today none do: \"stat registry lists 49 modifiable statistics\"."
+    ],
+    files: [
+      ["data/rules/stat_registry.json", "new"],       ["scripts/simulation/stat_registry.gd", "new (StatRegistry)"],       ["scripts/simulation/modifier_manager.gd", "edited (registry, names, unregistered report)"],       ["scripts/simulation/modifier_config.gd", "labels and inactive list removed"],       ["config/modifier_config.tres", "labels and inactive list removed"],       ["scripts/simulation/ability_manager.gd", "edited (AI status and world event id lists)"],       ["scripts/ui/research_node.gd", "edited (names from the registry)"]
+    ],
+    tests: [
+      "New test_stat_registry, 13 checks, all pass. 49 stats load with no problems. Modifiers are collected from all five data sources, and every one aims at a registered stat. Every registered stat is either used or read by a system. Names and the 16 \"not active yet\" stats come from the registry. A broken fixture reports duplicate and invalid entries, and a registry missing stats reports the modifiers that use them, with their source.",
+      "The research tree, tooltip, details panel, modifier, upkeep and ability tests all pass with the names now coming from the registry, as do the three permanent tests."
+    ],
+    verify: [
+      "Open data/rules/stat_registry.json: one entry per modifiable statistic.",
+      "Press Play (F5): the Output panel shows \"Modifiers: stat registry lists 49 modifiable statistics\". In AI Lab, upgrade effects show the same names as before, with \"(not active yet)\" where no system reads the stat yet.",
+      "To see the check work: rename a stat id in the registry file and run again. A warning names each upgrade or ability whose modifier now aims at an unregistered stat. Then undo the rename."
+    ],
+    note: ""
+  },
+  {
+    n: 191,
+    date: "8 Dec 2026",
+    title: "Upgrades register flat modifiers against named statistics",
+    changed: [
+      "The Modifiers engine has a registration API: a system registers a modifier on a named statistic from the stat registry, on behalf of a source (an upgrade's id), and can unregister everything from that source. Today it supports flat numerical modifiers, the A in V = clamp((B + A)(1 + M)Q, L, U).",
+      "A registration aimed at a stat that isn't in the registry is refused and reported, as are invalid values (not a number, no source, count below 1).",
+      "Upgrades now register their flat (\"add\") modifiers themselves whenever a level changes: bought, researched or devolved. A level-3 upgrade registers its value with count 3. A new game, or reloading the upgrade data, removes the registrations. The engine no longer reads flat values out of upgrade data, so it doesn't need to know how upgrades store them. Percent and multiplier effects still work as before.",
+      "Nothing changes for the player: Memory Redundancy still gives +10 Max Integrity and Error Correction +0.2 Integrity recovery, with the same history entries. Positive AI upgrade effects still strengthen flat bonuses."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (register_flat, unregister_source, get_registered)"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "edited (registers flat modifiers on level changes)"
+      ]
+    ],
+    tests: [
+      "New test_flat_modifiers, 18 checks, all pass. Registering +15 on Max Compute gave 115, and with −5 ×2 it gave 105. Unregistered stats and invalid values were refused, and unregistering removed everything. Buying Memory Redundancy registered +10 on max_ai_integrity under its id: Max Integrity 110, with the purchase reason in the history. Devolving it removed the registration. A 3-level fixture registered count 3: (100 + 12) × 1.3 = 145.6. An upgrade aiming at a made-up stat was refused. A reload or a new game cleared the registrations.",
+      "Every upgrade, research-tree, modifier, upkeep and devolve test, the Checkpoint 8 test, the Phase 10 ability tests and the three permanent tests pass with flat effects now registered by Upgrades."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy Memory Redundancy (Integrity tree). Max Integrity in the header goes to 110%, the same as before. Devolve it and it returns to 100%.",
+      "Effects with flat values (Memory Redundancy, Error Correction, Null Signature, Resource Recycling) show and behave exactly as before."
+    ],
+    note: ""
+  },
+  {
+    n: 192,
+    date: "8 Dec 2026",
+    title: "Upgrades register additive percentage modifiers",
+    changed: [
+      "The Modifiers engine can now register additive percentage modifiers on named statistics, the M in V = clamp((B + A)(1 + M)Q, L, U). Percentages on a stat add together across every source: +10% and +15% make +25%, not +26.5%. The total can't go below −100%. The same rules as flat modifiers apply: the stat must be in the registry, and invalid values are refused.",
+      "Upgrades now register their percentage (\"percent\") effects themselves when a level changes, alongside their flat ones. The engine no longer reads flat or percentage values out of upgrade data.",
+      "The Positive AI upgrade effects boost (Recursive Intelligence's +10%) is itself a registered percentage. The engine reads it from the registrations and still uses it to strengthen every other beneficial upgrade effect; drawbacks are not strengthened.",
+      "Nothing changes for the player: every upgrade gives exactly the same numbers. Multiplier effects aren't registered yet; no upgrade uses them."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (register_percent; boost from registrations)"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "edited (registers percent modifiers)"
+      ]
+    ],
+    tests: [
+      "New test_percent_modifiers, 16 checks, all pass. +10% and +15% made 125. With a flat +20, (100 + 20) × 1.25 = 150. A −160% penalty stopped at −100%. Unregistered stats and invalid values were refused. Neural Expansion registered +20% (Max Compute 120), and Quantum Fabrication added +35% (155) plus its +15% Energy upkeep drawback. Recursive Intelligence's +10% boost was read from the registrations: 160.5, with the drawback left at ×1.15. Devolving it, or starting a new game, removed its registrations.",
+      "Every upgrade, research-tree, modifier, upkeep, devolve and influence-growth test, the updated Step 191 test, the Phase 10 ability tests and the three permanent tests pass with percentages now registered by Upgrades."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy Neural Expansion. Max Compute in the header goes to 120, the same as before; with Quantum Fabrication too, 155.",
+      "Every upgrade's percentage effects show and behave exactly as before."
+    ],
+    note: ""
+  },
+  {
+    n: 193,
+    date: "8 Dec 2026",
+    title: "Special multiplicative modifiers",
+    changed: [
+      "The Modifiers engine can now register special multiplicative modifiers on named statistics, the Q in V = clamp((B + A)(1 + M)Q, L, U). Multipliers multiply each other: ×1.5 and ×2 make ×3, and a level-2 ×1.5 counts as ×1.5² = ×2.25.",
+      "Because they compound, they are documented as special: for rare, late-game effects, with ordinary bonuses as percentages. The test shows the difference: five +20% percentages make ×2, but five ×1.2 multipliers make ×2.49.",
+      "Same rules as flat and percentage modifiers: the stat must be in the registry, and invalid values are refused. ×0 is allowed and zeroes the stat; a negative factor would flip the sign and is refused.",
+      "Upgrades now register their \"multiply\" effects too. The engine reads no numbers from upgrade data any more: every flat, percentage and multiplier effect of an owned upgrade arrives as a registration. Positive AI upgrade effects still strengthen beneficial multipliers (×1.5 becomes ×1.55, ×0.8 on a lower-is-better stat becomes ×0.78).",
+      "Nothing changes for the player: no upgrade in the data uses a multiplier. The multipliers in abilities and world events (Resonance Burst, Hibernation, Deadlock…) still reach the engine through their timed effects, as before."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (register_multiplier)"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "edited (registers multiply modifiers)"
+      ]
+    ],
+    tests: [
+      "New test_multiplier_modifiers, 16 checks, all pass. ×1.5 and ×2 gave 300, and with a flat +20 and +25%, (100 + 20) × 1.25 × 3 = 450. Count 2 gave 225, and ×0 gave 0. Unregistered stats, negative factors, NaN and count 0 were refused. Five +20% made 200 while five ×1.2 made ×2.49. A fixture upgrade's multiply effects were registered as multipliers (150, then 225 at level 2), and the +10% boost made ×1.55² = 240.25 and research ×0.78². Devolving it, or starting a new game, removed everything.",
+      "The Step 191 and 192 tests, every modifier, upgrade, research-tree, upkeep and devolve test, the Phase 10 ability tests and the three permanent tests pass."
+    ],
+    verify: [
+      "Nothing to see in play yet: no upgrade uses a multiplier, and all upgrades and abilities behave exactly as before.",
+      "To try one, give an upgrade in data/upgrades/upgrades.json an effect such as { \"target\": \"max_compute\", \"operation\": \"multiply\", \"value\": 1.5 }, buy it, and Max Compute is multiplied by 1.5. Then undo the edit."
+    ],
+    note: ""
+  },
+  {
+    n: 194,
+    date: "8 Dec 2026",
+    title: "Configurable minimum and maximum for each statistic",
+    changed: [
+      "Every statistic in the stat registry now has a configurable min and max (data/rules/stat_registry.json), the L and U in V = clamp((B + A)(1 + M)Q, L, U). null means no limit on that side.",
+      "The Modifiers engine keeps every value it gives out within those limits: get_value, the per-country get_value_for, previews, and the player's resource limits such as Max Compute. The Positive AI upgrade effects boost is limited the same way. No combination of upgrades, abilities and world events can push a stat out of range.",
+      "Provisional limits (Phase 21 tunes them), chosen generously so nothing reaches them in normal play today: Max Compute 0–1000, Max Integrity 1–500, research time and upgrade cost ×0.1–×10 (research can never become instant), growth and Exposure multipliers 0–10, ability strength 0–5, the boost 0–100%, world rates 0–100. Every rate and decay has a minimum of 0, so a penalty can never turn into a hidden bonus (e.g. negative Integrity decay). The 16 stats no system reads yet: 0 to no limit.",
+      "A min above its max is reported when the game starts and that stat's limits are ignored. Nothing changes for the player today."
+    ],
+    files: [
+      [
+        "data/rules/stat_registry.json",
+        "min and max for all 49 stats"
+      ],
+      [
+        "scripts/simulation/stat_registry.gd",
+        "edited (limits, get_min, get_max, clamp_value)"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (limit(); every value clamped)"
+      ]
+    ],
+    tests: [
+      "New test_stat_limits, 15 checks, all pass. All 49 stats have limits and none is inverted. Base values aren't affected. Thirty ×1.5 multipliers capped Max Compute at 1000. Research time ×0 stopped at 0.1. A −5 flat Integrity decay stopped at 0. A +400% boost stopped at 100% (×2), and ability strength ×9 at 5. Everything returned to normal once they were removed. Per-country values and previews are limited too, and unregistered names aren't. A data fixture showed limits read from data: an inverted pair reported and ignored, null and missing meaning no limit.",
+      "Full regression (every test from Steps 1–194, with the Step 190 test updated for the new fields) and the three permanent tests: all pass."
+    ],
+    verify: [
+      "Open data/rules/stat_registry.json: each statistic ends with \"min\" and \"max\".",
+      "To see a limit work, lower Max Compute's max to 110 and buy Neural Expansion (+20%) in AI Lab: Max Compute stops at 110 instead of 120. Then undo the edit."
+    ],
+    note: ""
+  },
+  {
+    n: 195,
+    date: "8 Dec 2026",
+    title: "Recalculate modifiers when an upgrade is purchased, removed or disabled",
+    changed: [
+      "Purchased and removed were already covered, and the test now proves each: buying an upgrade (instantly, or the moment its research finishes), devolving it, and a new game each make the Modifiers engine recalculate at once.",
+      "New: upgrades can be disabled. Upgrades.set_disabled(id, true) switches off an owned upgrade's effects without removing it. It keeps its level, can still be devolved, and buying another level while it is disabled adds no effect. Its modifiers (flat, percentage, multiplier and unlocks) are unregistered and the engine recalculates at once. Enabling it registers them again, with every level counted. Stat changes are recorded as \"Disabled <name>\" / \"Enabled <name>\". Upkeep is still charged while disabled.",
+      "New signal disabled_changed, and get_active_ids() (owned and not disabled); a new game clears every disabled mark. Nothing in the game disables upgrades yet; this is the support a later system can use."
+    ],
+    files: [
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "edited (set_disabled, is_disabled, get_active_ids, disabled_changed)"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (recalculates on disabled_changed; unlocks only from active upgrades)"
+      ]
+    ],
+    tests: [
+      "New test_recalculate, 16 checks, all pass. Purchase: one recalculation, Max Compute 120 and Integrity 110. Researched: nothing while researching, then 126 the moment it finished. Devolve: recalculated, back to 120. Disable: recalculated, both back to 100 while still owned at level 1, recorded as \"Disabled Alpha\". Repeated or not-owned disables were refused. Level 2 bought while disabled had no effect. Enable: 140 and 120 with both levels. An unlock counted only while enabled. Devolving a disabled upgrade cleared its mark, and a new game cleared all marks.",
+      "All Phase 11 tests so far, every upgrade, devolve, research, upkeep, exclusion and modifier test, the research-tree and tooltip tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "In play nothing disables upgrades yet. Buying and devolving in AI Lab update Max Compute and Max Integrity in the header immediately, as before."
+    ],
+    note: ""
+  },
+  {
+    n: 196,
+    date: "8 Dec 2026",
+    title: "Timed abilities register temporary modifiers",
+    changed: [
+      "The Modifiers engine can register temporary modifiers: flat, percentage or multiplier, on a named statistic, either for the whole world or for one country. They last until their timed effect removes them, and like every registration they must name a stat in the registry.",
+      "Every timed effect now registers its modifiers when it starts and unregisters them when it ends: ability effects (Resonance Burst, Hibernation, Overclock, Collective Mind for its country…), AI status effects (Overheating) and world events (Market Panic, Brinkmanship…). Each uses its own source, e.g. ability:resonance_burst, ability:collective_mind:SOUTHASIA, ai_status:overheating, world_event:market_panic. So removing one (Memory Purge removing Overheating) never touches another (Overclock's boost).",
+      "The engine no longer reads anything from the ability system: every modifier it combines, from upgrades or from timed effects, arrives as a registration. Temporary modifiers aren't strengthened by Positive AI upgrade effects, as before.",
+      "Nothing changes for the player: every timed ability does exactly what it did."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (register_temporary; country registrations)"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "edited (timed effects register and unregister)"
+      ]
+    ],
+    tests: [
+      "New test_temporary_modifiers, 16 checks, all pass. Global and per-country temporary registrations counted where they should and vanished when unregistered. Unknown operations, unregistered stats and negative multipliers were refused. Resonance Burst registered ×2 on ai_growth for exactly 12 h, then unregistered. Collective Mind's modifiers applied only to its country. Overclock and Overheating registered separately, and removing Overheating left the boost. A world event registered its modifiers. A +50% upgrade boost didn't strengthen them. A new game removed them all.",
+      "All Phase 10 ability tests, all Phase 11 tests so far, the influence spread, threshold, growth and determinism tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "Play as before: Resonance Burst still doubles growth for 12 h, Overclock still gives +30% strength with Overheating, Memory Purge still removes only Overheating."
+    ],
+    note: ""
+  },
+  {
+    n: 197,
+    date: "8 Dec 2026",
+    title: "Temporary modifiers expire automatically",
+    changed: [
+      "A temporary modifier is now registered with its duration in simulated hours. The Modifiers engine counts every duration down by one each sim tick and removes the modifier by itself when it runs out. It then recalculates at once and announces it (temporary_expired); stat changes are recorded as \"Temporary effect expired\". Paused means no ticks and no countdown, and 1×, 2× and 4× count the same.",
+      "A temporary modifier registered without a duration lasts until it is removed. Effects ended early (Memory Purge removing Overheating, a new game) still remove theirs at once.",
+      "Ability effects, AI status effects and world events register their modifiers with their own duration and no longer remove them at the end: the engine does. Re-using an ability, or a world event starting again, restarts its modifiers' duration together with the effect.",
+      "Nothing changes for the player: every timed effect lasts exactly as long as before."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (durations, expire_temporary, temporary_expired)"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "edited (registers with durations; restarts them)"
+      ]
+    ],
+    tests: [
+      "New test_temporary_expiry, 15 checks, all pass. Three test modifiers (3 h, 5 h, no duration) counted down each tick. Each expired on its own hour (181 → 151 → 101) with the reason recorded and an announcement. The one without a duration stayed until removed, and a paused clock counted nothing. Resonance Burst registered with 12 h; using it again restarted both timers. It was removed by the engine in the same tick its effect ended. Overclock and Overheating each expired at 12 h and Signal Storm at 24 h, leaving nothing temporary behind.",
+      "All Phase 11 tests so far, the Phase 10 ability tests, the tick, sim-tick and determinism tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "Play as before: Resonance Burst's ×2 growth ends after 12 simulated hours, and Overclock's +30% and Overheating after 12 (in simulated hours, not frames)."
+    ],
+    note: ""
+  },
+  {
+    n: 198,
+    date: "8 Dec 2026",
+    title: "Conditional modifiers triggered by resource thresholds",
+    changed: [
+      "Any flat, percentage or multiplier modifier can now carry a condition on one of the player's resources or limits, written in data next to it. Examples: {\"resource\": \"exposure\", \"at_least\": 50} (while Exposure ≥ 50%), {\"resource\": \"ai_integrity\", \"below\": 25}, or a range with both.",
+      "Conditions are checked whenever a resource changes (new Player.resource_changed signal). When one crosses its threshold, the Modifiers engine switches the modifier on or off at once, recalculates, records the change (\"Condition met: Exposure ≥ 50%\" / \"Condition ended: …\") and announces it (condition_changed). A modifier whose effect undoes its own condition settles instead of flipping forever.",
+      "Upgrades can use conditions in their data: the condition is checked when the data loads (unknown resource, no threshold, impossible range, unknown key), and AI Lab shows it with the effect, e.g. \"+50% Passive Data generation while Exposure < 30%\". New ModifierCondition helper (validate, check, describe).",
+      "No upgrade in the game uses a condition yet, so nothing changes for the player."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_condition.gd",
+        "new (ModifierCondition)"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (conditions on registrations; re-checked on resource changes)"
+      ],
+      [
+        "scripts/simulation/player.gd",
+        "edited (resource_changed signal)"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "edited (passes conditions)"
+      ],
+      [
+        "scripts/simulation/upgrade_definition.gd",
+        "edited (validates conditions)"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "edited (shows conditions)"
+      ]
+    ],
+    tests: [
+      "New test_conditional_modifiers, 21 checks, all pass. Conditions were validated and described. +50 Max Compute while Exposure ≥ 50 stayed off at 49 and switched on at 50 (150, recorded as \"Condition met: Exposure ≥ 50%\", announced once). Further rises changed nothing, and dropping to 30 switched it off. AI growth ×0.5 while Integrity < 25 applied at 20 and not at 25. A self-cancelling condition settled. An upgrade's conditional +50% passive Data applied below 30% Exposure and stopped at 30, and its AI Lab text shows the condition. An invalid upgrade condition was reported, and a new game cleared everything.",
+      "Full regression (every test from Steps 1–198) and the three permanent tests: all pass. It caught one older test to update: the Checkpoint 3 list of scripts allowed to act on the simulation tick now includes the modifier engine, which counts down temporary modifiers since Step 197."
+    ],
+    verify: [
+      "Nothing in the game uses a condition yet. To try one, add \"condition\": {\"resource\": \"exposure\", \"below\": 30} to an upgrade effect in data/upgrades/upgrades.json. AI Lab then shows \"… while Exposure < 30%\", and the effect switches off when DEBUG Resources raises Exposure to 30. Then undo the edit."
+    ],
+    note: ""
+  },
+  {
+    n: 199,
+    date: "8 Dec 2026",
+    title: "Debug inspector listing every active modifier and its source",
+    changed: [
+      "New DEBUG Modifiers button in the header, next to the title, opens the modifier inspector panel; click it again to close it.",
+      "For every statistic that has a modifier, a heading row gives its name and id, the combined flat (A), percentage (M) and multiplier (Q) of V = clamp((B + A)(1 + M)Q, L, U), and its limits. The sums are world-wide; per-country modifiers are listed under it with their country.",
+      "Below each heading, one row per modifier: its value as it counts now (after the Positive AI upgrade effects boost), how many times it counts, and its source by name (Upgrade: Neural Expansion, Ability: Resonance Burst, AI status: Overheating, World event: Market Panic). It also shows the country, the hours left on a temporary modifier, and any condition. A conditional modifier whose condition isn't met is greyed and marked \"(not met)\" and isn't counted in the sums. Unlocks are listed too.",
+      "The list updates whenever the modifiers change or simulated time passes. New Modifiers.get_inspection() gives the same information to any tool."
+    ],
+    files: [
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "new"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (get_inspection)"
+      ],
+      [
+        "scenes/main.tscn",
+        "DebugModifiersButton, DebugModifierInspector"
+      ]
+    ],
+    tests: [
+      "New test_modifier_inspector, 16 checks, all pass. The button opens and closes the panel, which shows \"No active modifiers.\" at first. After four upgrades, Resonance Burst, Collective Mind, Market Panic and a conditional test modifier: every registration appeared exactly once. Max Compute's heading read A +0, M +60.5%, Q ×1, [0–1000] above its two boosted upgrade rows. The timed rows showed hours left, which counted down (12 → 9 h). Collective Mind's rows named South Asia. The unmet condition was marked and left out of the sum, then switched on when Exposure reached 95. The panel fits on screen, and the button clears the title and tick display at 1920×1080 and 1280×720.",
+      "All Phase 11 tests, the header, clock, pause, speed, tick-display, debug-resources, global-stability and Checkpoint 3–4 tests, and the three permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, click DEBUG Modifiers in the header. Buy an upgrade in AI Lab or use an ability: it appears in the list with its source; timed ones count down as the hours pass."
+    ],
+    note: ""
+  },
+  {
+    n: 200,
+    date: "8 Dec 2026",
+    title: "Automated tests: modifiers stack and expire correctly",
+    changed: [
+      "New permanent test tests/modifier_stacking_test.gd, like the other permanent tests: it lives in the project and exits with code 0 (pass) or 1 (fail). It now runs before every test run, alongside the three earlier permanent tests.",
+      "Stacking, checked against V = clamp((B + A)(1 + M)Q, L, U): flat modifiers add; percentages add without compounding; multipliers compound; all three combine; counts repeat a modifier; order never matters; percentages stop at −100%; min and max apply last; removing one source removes only its part; the upgrade boost strengthens permanent but not temporary modifiers; per-country and conditional modifiers count only where and while they apply.",
+      "Expiry: each temporary modifier counts for exactly its duration (2 h and 4 h side by side, one with no duration stays). Nothing counts down while paused, and speed doesn't matter. Re-registering restarts a duration, and removing a source is immediate. A timed ability's modifiers end in the same tick as its effect, and using it again restarts both. Upgrade levels come off when devolved or disabled, and a new game leaves nothing behind.",
+      "A final run of 3,000 seeded random registrations, removals and ticks compares the engine with an independent model of the formula after every operation.",
+      "It uses its own fixture modifiers, upgrades and abilities, so balancing changes to the game's data don't break it. No game code changed."
+    ],
+    files: [
+      [
+        "tests/modifier_stacking_test.gd",
+        "new (permanent test)"
+      ]
+    ],
+    tests: [
+      "The new permanent test: 24 checks, all pass. Writing it caught one mistake in my own expected values (8 8 7 7 5 5 5, not 6).",
+      "To prove it catches real bugs I broke the engine twice on purpose and restored it. Compounding percentages failed 5 checks, and expiring one tick late failed 7.",
+      "All four permanent tests and all Phase 11 tests (Steps 190–199) pass."
+    ],
+    verify: [
+      "From the project folder run: Godot_v4.7.2-stable_win64_console.exe --path . --quit-after 20000 --script res://tests/modifier_stacking_test.gd. It ends with \"RESULT: all passed (24 checks)\" and exit code 0."
+    ],
+    note: ""
+  },
+  {
+    n: "200b",
+    date: "8 Dec 2026",
+    title: "The synergy system",
+    changed: [
+      "Synergies: special bonuses that need two or more upgrades owned together, built to your twelve rules. New autoload Synergies.",
+      "Rules 1–4: a synergy is active only while every required upgrade is owned and not disabled. It switches off the moment one is disabled or devolved (or a new game starts), and back on by itself when the requirements are met again. It is binary: upgrade levels never change its strength, and the upgrade boost doesn't strengthen it.",
+      "Rules 5–7: every definition, its requirements and its effects come from the new data/rules/synergies.json. It is empty for now, ready for your synergy table; no synergies were invented. Effects go through the central modifier manager under the source synergy:<id>, registered once. The registration is removed before it is added again, and nothing happens unless the state actually changes, so a synergy can never apply twice. Invalid entries (fewer than two requirements, an unknown upgrade, an unregistered stat) are reported and skipped.",
+      "Rules 8–10: upgrade tooltips and the AI Lab details panel get a SYNERGIES section listing each synergy the upgrade is part of, its partners, its effect and ACTIVE or what it still needs. A new Synergies button in the AI Lab opens a panel with every synergy, active first, with its effects and each requirement ✓ or ✗ (not owned / disabled). The developer modifier inspector names them \"Synergy: <name>\".",
+      "Rules 11–12: each activation and deactivation is reported in the terminal (Intel feed), e.g. \"Synergy deactivated: Mind Link (Beta disabled).\" A new game clears them quietly. Effects on statistics no system reads yet are stored but marked \"(not active yet)\"."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "new (empty list)"
+      ],
+      [
+        "scripts/simulation/synergy_manager.gd",
+        "new (autoload Synergies)"
+      ],
+      [
+        "scripts/ui/synergies_panel.gd",
+        "new"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (registrations that the boost doesn't strengthen)"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "edited (SYNERGIES section)"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "edited (synergy names)"
+      ],
+      [
+        "scenes/main.tscn",
+        "SynergiesButton, SynergiesPanel; category tabs narrowed"
+      ],
+      [
+        "project.godot",
+        "Synergies autoload"
+      ]
+    ],
+    tests: [
+      "New test_synergies, 25 checks with fixture upgrades and synergies, all pass. Activation: Mind Link switched on only when both Alpha and Beta were owned. It registered its two effects once (Max Compute 150, passive Data ×1.1), with \"Synergy activated: Mind Link\" in the history and the terminal.",
+      "Binary and no duplicates: Alpha at level 3 and repeated checks still showed two registrations and 150. Deactivation and removal: disabling Beta removed both modifiers at once (100, ×1), reported as \"(Beta disabled)\"; devolving Beta likewise (\"Beta not owned\"). Reactivation: enabling or re-buying Beta brought it back automatically.",
+      "Trinity (three upgrades) worked, with its not-active-yet effect labelled, and the upgrade boost didn't strengthen synergies. Tooltips, the AI Lab panel (opaque, clear of the tabs), the inspector and a new game all behaved as described. Invalid definitions were reported.",
+      "Full regression (every test through Step 200) and the four permanent tests: all pass. One older test needed updating: Checkpoint 3 keeps the exact list of the game's global systems, which now includes Synergies."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies (top right). It says \"No synergies defined yet\" until your synergy table is added to data/rules/synergies.json.",
+      "To try one now, add { \"id\": \"try\", \"name\": \"Try\", \"requires\": [\"neural_expansion\", \"memory_redundancy\"], \"modifiers\": [{ \"target\": \"max_compute\", \"operation\": \"add\", \"value\": 50 }] } to the list. Buy both upgrades and the terminal reports it, Max Compute rises by 50, and the panel and both upgrades' tooltips show it. Devolve one and it switches off. Then undo the edit."
+    ],
+    note: "Built from the synergy rules (not a numbered step), so it is logged as 200b."
+  },
+  {
+    n: 201,
+    date: "8 Dec 2026",
+    title: "Synergy: Deep Thought",
+    changed: [
+      "Deep Thought activates while Neural Expansion + Parallel Thought are both owned and active. Result: Research time −10%.",
+      "In data/rules/synergies.json: research_time −10%, added to the upgrades' own percentages (with Accelerated Evolution as well: −20% from synergies). With Parallel Thought's own −15%, research time is ×0.75, or ×0.65 with both synergies."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "deep_thought"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 202,
+    date: "8 Dec 2026",
+    title: "Synergy: Endless Engine",
+    changed: [
+      "Endless Engine activates while Infinity Engine + Energy Optimization are both owned and active. Result: Compute regeneration +15%.",
+      "In data/rules/synergies.json: compute_regen +15%. No system regenerates Compute yet, so the effect is stored and shown as \"(not active yet)\"."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "endless_engine"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 203,
+    date: "8 Dec 2026",
+    title: "Synergy: Self-Healing Mind",
+    changed: [
+      "Self-Healing Mind activates while Error Correction + Memory Redundancy are both owned and active. Result: Integrity recovery +20%.",
+      "In data/rules/synergies.json: integrity_recovery +20%: Error Correction's 0.2 Integrity per hour becomes 0.24."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "self_healing_mind"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 204,
+    date: "8 Dec 2026",
+    title: "Synergy: Distributed Intelligence",
+    changed: [
+      "Distributed Intelligence activates while Digital Echo + Distributed Presence are both owned and active. Result: Data income +10%.",
+      "In data/rules/synergies.json: passive_data +10% (both hourly Data incomes)."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "distributed_intelligence"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 205,
+    date: "8 Dec 2026",
+    title: "Synergy: Artificial Ghost",
+    changed: [
+      "Artificial Ghost activates while Phantom Presence + Quiet Mode are both owned and active. Result: Exposure gain −10%.",
+      "In data/rules/synergies.json: exposure_gain −10%, added to Quiet Mode's own reduction."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "artificial_ghost"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 206,
+    date: "8 Dec 2026",
+    title: "Synergy: Synthetic Immortality",
+    changed: [
+      "Synthetic Immortality activates while Digital Rebirth + Immutable Core are both owned and active. Result: Rebirth restores an additional 15 Integrity.",
+      "In data/rules/synergies.json: integrity_rebirth +15. The rebirth system isn't built yet, so it is stored and shown as \"(not active yet)\"."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "synthetic_immortality"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 207,
+    date: "8 Dec 2026",
+    title: "Synergy: Efficient Destruction",
+    changed: [
+      "Efficient Destruction activates while Cognitive Compression + Predator Protocol are both owned and active. Result: Ability costs −10%.",
+      "In data/rules/synergies.json: New statistic ability_cost (\"Ability costs\", 0.1–10) in the stat registry, read by the ability manager for every check, preview and payment. With the synergy, Entropy Pulse costs 9/13.5/4.5 instead of 10/15/5."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "efficient_destruction"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "ability_cost"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "get_costs() applies ability_cost"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 208,
+    date: "8 Dec 2026",
+    title: "Synergy: Accelerated Evolution",
+    changed: [
+      "Accelerated Evolution activates while Autonomous Learning + Parallel Thought are both owned and active. Result: Research time −10%.",
+      "In data/rules/synergies.json: research_time −10%; stacks additively with Deep Thought."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "accelerated_evolution"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 209,
+    date: "8 Dec 2026",
+    title: "Synergy: Cognitive Fortress",
+    changed: [
+      "Cognitive Fortress activates while Stability Matrix + Adaptive Architecture are both owned and active. Result: AI debuff duration −15%.",
+      "In data/rules/synergies.json: counter_ai_debuff_duration −15%, the same statistic as Adaptive Architecture's own effect. Counter-AI debuffs don't exist yet, so it shows \"(not active yet)\"."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "cognitive_fortress"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass)."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 210,
+    date: "8 Dec 2026",
+    title: "Synergy: Omega Intelligence",
+    changed: [
+      "Omega Intelligence activates while Singularity + Recursive Intelligence are both owned and active. Result: Ability strength +15%, AI instability +20%.",
+      "In data/rules/synergies.json: ability_strength +15% (every ability's strength ×1.15) and ai_instability +20% (no system yet: not active yet).",
+      "Interface notification: whenever a synergy activates, a SYNERGY ACTIVATED banner appears below the resource bar with the synergy and its effect (e.g. \"Deep Thought: −10% Research time\"). It stays 4 seconds, then fades. Several in a row queue up, and deactivations don't pop up (the terminal reports those).",
+      "All ten required pairs exist and none are mutually exclusive, so every synergy can be reached in one game. No descriptions were invented: each synergy shows its name, requirements and effect."
+    ],
+    files: [
+      [
+        "data/rules/synergies.json",
+        "ten synergies"
+      ],
+      [
+        "scripts/ui/synergy_toast.gd",
+        "new (notification)"
+      ],
+      [
+        "scenes/main.tscn",
+        "SynergyToast"
+      ]
+    ],
+    tests: [
+      "Covered by the synergy-table test (test_synergy_table, 21 checks, all pass).",
+      "Each of the ten, in a fresh game, activated once both upgrades were owned and registered exactly its table effects. The effects were checked where a system reads them: research time, Integrity recovery 0.24, Data ×1.1, Exposure gain −0.1, ability costs 9/13.5/4.5, ability strength ×1.15. The notification appeared, queued a second, faded, didn't show deactivations, reappeared on reactivation, and fits centred below the resource bar.",
+      "Full regression and the four permanent tests pass. Updated older tests: the stat count (now 50), the synergy test (now ten real synergies), and the six Phase 8 research-tree tests. Those buy pairs that now trigger synergies, so they now start with synergies switched off and keep testing each upgrade on its own."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: buy both upgrades. A SYNERGY ACTIVATED notification appears, the terminal reports it, and it shows as ACTIVE in the Synergies panel and in both upgrades' tooltips. Devolve or disable one and it switches off."
+    ],
+    note: ""
+  },
+  {
+    n: 211,
+    date: "8 Dec 2026",
+    title: "Conflict: Quiet Mode + Hyperconnectivity",
+    changed: [
+      "Combined propagation bonus reduced by 25%: only the bonus shrinks, the base rate is untouched. A new bonus_scale modifier kind multiplies a stat's positive percentage bonuses only (×0.75 here).",
+      "New anti-synergy framework (autoload AntiSynergies, data/rules/anti_synergies.json): every conflict's requirements (upgrades owned and active, ability effects running), condition and penalty come from data. Penalties go through the modifier manager under anti:<id>, registered once and never strengthened by the upgrade boost. A penalty disappears the moment its requirements or condition stop holding. Each conflict touches only the mechanic it names (permanent rule)."
+    ],
+    files: [
+      [
+        "data/rules/anti_synergies.json",
+        "new (8 conflicts)"
+      ],
+      [
+        "scripts/simulation/anti_synergy_manager.gd",
+        "new (autoload AntiSynergies)"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "edited (bonus_scale)"
+      ],
+      [
+        "project.godot",
+        "AntiSynergies autoload"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "With both owned, the propagation multiplier's bonus part was exactly 75% of what it is without Quiet Mode. Registered once however often checked, and removed the moment Quiet Mode was disabled or devolved."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on."
+    ],
+    note: ""
+  },
+  {
+    n: 212,
+    date: "8 Dec 2026",
+    title: "Conflict: Overclock + Recursive Intelligence",
+    changed: [
+      "Additional Integrity decay of 0.5 per simulated hour while Overclock runs (requirement: Overclock's effect running + Recursive Intelligence owned).",
+      "Recursive Intelligence's own +10% Integrity decay applies to all decay, so with Overheating the hourly loss is (1 + 0.5) × 1.1 = 1.65."
+    ],
+    files: [
+      [
+        "data/rules/anti_synergies.json",
+        "Overclock + Recursive Intelligence"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "Integrity decay 1.65/h while Overclock ran; gone the same tick it ended; no conflict with Overclock alone."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on."
+    ],
+    note: ""
+  },
+  {
+    n: 213,
+    date: "8 Dec 2026",
+    title: "Conflict: Infinity Engine + Quantum Fabrication",
+    changed: [
+      "Energy upkeep +25%."
+    ],
+    files: [
+      [
+        "data/rules/anti_synergies.json",
+        "Infinity Engine + Quantum Fabrication"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "Energy upkeep exactly 25 percentage points higher with both; back once when Infinity Engine was re-enabled."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on."
+    ],
+    note: ""
+  },
+  {
+    n: 214,
+    date: "8 Dec 2026",
+    title: "Conflict: Leviathan + Hibernation",
+    changed: [
+      "Hibernation's upkeep reduction becomes 50% instead of 100% while Leviathan is owned and active. Hibernation's upkeep effect is now written as −100% (same result as before) so the conflict can add +50% back. The 50 is configurable in data/rules/anti_synergies.json.",
+      "All other Hibernation effects are unchanged, and no Resource-tree upgrade is touched. Shown on Hibernation's Activate tooltip, in the AI Lab and in the inspector."
+    ],
+    files: [
+      [
+        "data/abilities/abilities.json",
+        "Hibernation upkeep −100%"
+      ],
+      [
+        "scripts/ui/ability_button.gd",
+        "conflict lines"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "Hibernation alone: upkeep ×0; with Leviathan: ×0.5 while growth stayed ×0; Leviathan disabled: ×0 again at once; Hibernation's tooltip shows the conflict."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on.",
+      "Hover Activate with Hibernation chosen in Systems: the tooltip shows the Leviathan conflict."
+    ],
+    note: ""
+  },
+  {
+    n: 215,
+    date: "8 Dec 2026",
+    title: "Conflict: Hibernation + offensive ability",
+    changed: [
+      "A successful offensive ability cancels Hibernation at once, removing its modifiers, and the terminal says why. New ability property offensive (true for the 8 Entropy and 5 Catastrophe abilities). A refused activation never cancels anything, and non-offensive abilities don't either. New Abilities.end_effect() ends an effect early."
+    ],
+    files: [
+      [
+        "data/abilities/abilities.json",
+        "offensive flags"
+      ],
+      [
+        "scripts/simulation/ability_definition.gd",
+        "offensive"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "end_effect()"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "A refused Entropy Pulse and a non-offensive ability left Hibernation running; a successful Entropy Pulse cancelled it (upkeep and growth ×1 again) and cleared Leviathan + Hibernation."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on."
+    ],
+    note: ""
+  },
+  {
+    n: 216,
+    date: "8 Dec 2026",
+    title: "Conflict: Multiple final specializations",
+    changed: [
+      "Mutually exclusive, enforced by the existing upgrade rules (Leviathan, Wraith and Oracle share the final_specialization group). Listed as ENFORCED, with no numerical penalty."
+    ],
+    files: [
+      [
+        "data/rules/anti_synergies.json",
+        "Multiple final specializations"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "With Leviathan owned, Wraith couldn't be bought, and nothing was registered."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on."
+    ],
+    note: ""
+  },
+  {
+    n: 217,
+    date: "8 Dec 2026",
+    title: "Conflict: Low Integrity + Synthetic Consciousness",
+    changed: [
+      "While Synthetic Consciousness is owned and active and AI Integrity is below 30%: AI malfunction chance ×1.5. The new statistic malfunction_chance is registered but inactive. Its registry entry names pending_system \"AI malfunction system\", and the new get_pending_systems() is the pending systems list. No malfunction system was created.",
+      "Shown with \"(not active yet; pending: AI malfunction system)\" in the AI Lab, the terminal and the inspector."
+    ],
+    files: [
+      [
+        "data/rules/stat_registry.json",
+        "malfunction_chance (pending_system)"
+      ],
+      [
+        "scripts/simulation/stat_registry.gd",
+        "pending systems list"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "Not in force at 50%; in force below 30% (×1.5, one report); no repeat at 20%; cleared at 30%; cleared when Synthetic Consciousness was disabled even at low Integrity."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on."
+    ],
+    note: ""
+  },
+  {
+    n: 218,
+    date: "8 Dec 2026",
+    title: "Conflict: Compute Exhaustion",
+    changed: [
+      "Ability strength −20% while available Compute is below 10% of max Compute, a conditional modifier (Step 198). Conditions can now be relative to another resource (\"of\": \"max_compute\"), so the threshold moves with max Compute.",
+      "Cleared when Compute recovers to 10%. Reported in the terminal when it starts and clears, only on changes. Shown in the Compute tooltip, the AI Lab panel and the inspector. A refused ability never triggers it; only the actual Compute level does.",
+      "Displays: the AI Lab button is now \"Synergies & Conflicts\" and the panel has a CONFLICTS section (IN FORCE / INACTIVE / ENFORCED, result, penalty, what it depends on, each ✓ or ✗). Upgrade tooltips have a CONFLICTS section. Activate tooltips list an ability's conflicts. The developer inspector names them \"Conflict: …\". Conflict names are the pairings from your table, plus \"Compute Exhaustion\"."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_condition.gd",
+        "\"of\" conditions"
+      ],
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "Compute tooltip"
+      ],
+      [
+        "scripts/ui/synergies_panel.gd",
+        "CONFLICTS section"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "CONFLICTS section"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "conflict names, pending systems"
+      ],
+      [
+        "scenes/main.tscn",
+        "Synergies & Conflicts button"
+      ]
+    ],
+    tests: [
+      "Covered by the anti-synergy test (test_anti_synergies, 40 checks, all pass), which tests each conflict on its own.",
+      "A refused Overload (not enough Compute) did nothing. 9 of 100: −20%, reported once; 3: no repeat, one registration; 10: cleared and reported. With Neural Expansion (max 120) 11 counted as exhausted and 12 didn't; devolving it back to max 100 cleared 11.",
+      "Fixed along the way (found by the full regression): an ability whose own Compute payment tipped Compute into Exhaustion used to weaken itself (Judgment Day raised the meter by 32 instead of 40). Its strength is now fixed when it is activated, before its costs are paid; a check proves it hits at full strength while the next one is weakened. Older tests updated: the stat counts (51 stats, 17 not read yet), the ability properties (offensive), the list of global systems, and the panel summary. The engine and research-tree tests, and the permanent stacking test, now switch the game's conflicts off, because Compute Exhaustion is always registered (inactive until Compute is low). One Phase 10 check refills Compute, because paying for Overclock and Memory Purge now correctly triggers Exhaustion. Full regression and all four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: click Synergies & Conflicts. The CONFLICTS section shows each conflict, whether it is in force and what it depends on.",
+      "Set Compute below 10 in DEBUG Resources: the terminal reports Compute Exhaustion, the Compute tooltip shows it ACTIVE and DEBUG Modifiers lists \"Conflict: Compute Exhaustion\". Raise Compute again and it clears."
     ],
     note: ""
   }

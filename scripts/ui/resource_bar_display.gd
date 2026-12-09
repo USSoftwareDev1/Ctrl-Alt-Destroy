@@ -115,7 +115,25 @@ static func format_influence(value: float) -> String:
 	return "%.1f%%" % (floorf(clampf(value, 0.0, 100.0) * 10.0 + 1e-9) / 10.0)
 
 
+## A resource's tooltip: its description, plus any conflict whose condition
+## watches it (e.g. Compute: "Compute Exhaustion: inactive. Ability strength
+## −20% while Compute is below 10% of max Compute").
+func tooltip_for(r: StringName) -> String:
+	var tip: String = descriptions.get(r, "")
+	var anti := get_node_or_null(^"/root/AntiSynergies")
+	if anti:
+		for cid in anti.get_conflicts_for_resource(String(r)):
+			var c: Dictionary = anti.get_definition(cid)
+			tip += "\n%s: %s. %s" % [c.name, "ACTIVE" if anti.is_active(cid) else "inactive", c.result]
+	return tip
+
+
 func _refresh() -> void:
+	for r in _values:
+		var item: Control = _values[r].get_parent()
+		var tip := tooltip_for(r)
+		if item.tooltip_text != tip:
+			item.tooltip_text = tip
 	if _influence_value and _world.get_country_count() > 0:
 		var ti := format_influence(_world.get_global_ai_influence())
 		if _influence_value.text != ti:

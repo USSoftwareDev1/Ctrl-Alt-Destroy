@@ -53,6 +53,10 @@ const CRISIS_EXPOSURE_REASON := "World crisis"
 
 ## Emitted after reset() replaces the state with fresh starting values.
 signal player_reset()
+## Emitted whenever a resource or limit changes, whatever changed it (after
+## it is recorded in the history). Systems that react to resource levels
+## (e.g. conditional modifiers) listen to this.
+signal resource_changed(resource: StringName, old_value: float, new_value: float, reason: String)
 ## Emitted once the player has chosen a starting country and the simulation
 ## has begun.
 signal starting_country_chosen(country_id: String)
@@ -233,3 +237,4 @@ func _record(resource: StringName, old_value: float, new_value: float, reason: S
 	var e: Dictionary = _history.add(total, day, hour, resource, old_value, new_value, reason)
 	if _config and _config.print_history:
 		print("Player: " + RESOURCE_HISTORY.describe(e))
+	resource_changed.emit(resource, old_value, new_value, reason)

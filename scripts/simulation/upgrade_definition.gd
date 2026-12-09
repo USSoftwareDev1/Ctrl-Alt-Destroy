@@ -178,6 +178,12 @@ func validate() -> PackedStringArray:
 			problems.append("%s: modifier %d multiplies by a negative number (use 0–1 to lower a value)" % [_label(), i + 1])
 		if not OPERATIONS.has(String(m.get("operation", ""))):
 			problems.append("%s: modifier %d has unknown operation '%s' (use %s)" % [_label(), i + 1, String(m.get("operation", "")), ", ".join(OPERATIONS)])
+		if m.has("condition"):
+			if typeof(m.condition) != TYPE_DICTIONARY:
+				problems.append("%s: modifier %d condition must be an object" % [_label(), i + 1])
+			else:
+				for cp in load("res://scripts/simulation/modifier_condition.gd").validate(m.condition):
+					problems.append("%s: modifier %d %s" % [_label(), i + 1, cp])
 	for r in upkeep:
 		if not UPKEEP_RESOURCES.has(StringName(r)):
 			problems.append("%s: upkeep names unknown resource '%s'" % [_label(), r])

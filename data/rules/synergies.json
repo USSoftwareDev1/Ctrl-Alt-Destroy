@@ -1,0 +1,15 @@
+{
+  "about": "Synergies (Phase 11): special bonuses that need two or more upgrades owned together. Each entry in \"synergies\": id (unique, letters/digits/_), name, description (optional), requires (two or more upgrade ids from data/upgrades/upgrades.json; every one must be owned and not disabled), modifiers (the bonus, upgrade format [{target, operation add|percent|multiply, value}]; targets from data/rules/stat_registry.json). A synergy is binary: it is active while all its requirements are met and inactive otherwise; its strength never scales with upgrade levels. Effects aimed at statistics no system reads yet are stored but marked not active yet. All values are provisional balancing values (Phase 21).",
+  "synergies": [
+    { "id": "deep_thought", "name": "Deep Thought", "requires": ["neural_expansion", "parallel_thought"], "modifiers": [{"target": "research_time", "operation": "percent", "value": -10}] },
+    { "id": "endless_engine", "name": "Endless Engine", "requires": ["infinity_engine", "energy_optimization"], "modifiers": [{"target": "compute_regen", "operation": "percent", "value": 15}] },
+    { "id": "self_healing_mind", "name": "Self-Healing Mind", "requires": ["error_correction", "memory_redundancy"], "modifiers": [{"target": "integrity_recovery", "operation": "percent", "value": 20}] },
+    { "id": "distributed_intelligence", "name": "Distributed Intelligence", "requires": ["digital_echo", "distributed_presence"], "modifiers": [{"target": "passive_data", "operation": "percent", "value": 10}] },
+    { "id": "artificial_ghost", "name": "Artificial Ghost", "requires": ["phantom_presence", "quiet_mode"], "modifiers": [{"target": "exposure_gain", "operation": "percent", "value": -10}] },
+    { "id": "synthetic_immortality", "name": "Synthetic Immortality", "requires": ["digital_rebirth", "immutable_core"], "modifiers": [{"target": "integrity_rebirth", "operation": "add", "value": 15}] },
+    { "id": "efficient_destruction", "name": "Efficient Destruction", "requires": ["cognitive_compression", "predator_protocol"], "modifiers": [{"target": "ability_cost", "operation": "percent", "value": -10}] },
+    { "id": "accelerated_evolution", "name": "Accelerated Evolution", "requires": ["autonomous_learning", "parallel_thought"], "modifiers": [{"target": "research_time", "operation": "percent", "value": -10}] },
+    { "id": "cognitive_fortress", "name": "Cognitive Fortress", "requires": ["stability_matrix", "adaptive_architecture"], "modifiers": [{"target": "counter_ai_debuff_duration", "operation": "percent", "value": -15}] },
+    { "id": "omega_intelligence", "name": "Omega Intelligence", "requires": ["singularity", "recursive_intelligence"], "modifiers": [{"target": "ability_strength", "operation": "percent", "value": 15},{"target": "ai_instability", "operation": "percent", "value": 20}] }
+  ]
+}

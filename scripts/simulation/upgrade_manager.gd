@@ -90,6 +90,13 @@ signal level_gained(upgrade_id: String, level: int, reason: String)
 signal level_lost(upgrade_id: String, level: int, reason: String)
 ## Emitted when owned upgrades are cleared for a new game.
 signal owned_reset()
+## Emitted when an owned upgrade is disabled (its effects switched off) or
+## enabled again; `reason` is e.g. "Disabled <name>".
+signal disabled_changed(upgrade_id: String, disabled: bool, reason: String)
+
+## Reasons recorded when an upgrade is disabled / enabled ("%s" = name).
+const DISABLED_REASON := "Disabled %s"
+const ENABLED_REASON := "Enabled %s"
 
 ## Reason recorded when research finishes ("%s" = upgrade name).
 const RESEARCHED_REASON := "Researched %s"
@@ -108,6 +115,8 @@ var _problems := PackedStringArray()
 var _levels := {}                     # id -> owned level (only ids above 0)
 var _research := {}                   # id -> simulated hours left (only ids researching)
 var _paid := {}                       # id -> Data paid for each owned/researching level, oldest first
+var _registered_ids := {}             # ids whose modifiers are registered with Modifiers
+var _disabled := {}                   # owned ids whose effects are switched off
 
 
 func _ready() -> void:
@@ -205,6 +214,15 @@ func load_entries(entries: Array) -> int:
 	for id in _paid.keys():
 		if not _defs.has(id):
 			_paid.erase(id)
+	for id in _disabled.keys():
+		if not _levels.has(id):
+			_disabled.erase(id)
+	# Re-register every source from scratch: removed upgrades lose theirs,
+	# changed definitions register their new values.
+	for id in _registered_ids.keys():
+		_unregister_modifiers(id)
+	for id in _levels.keys():
+		_register_modifiers(id)
 	upgrades_loaded.emit(_order.size())
 	return _order.size()
 
@@ -396,6 +414,7 @@ func purchase(id: String) -> bool:
 		research_started.emit(id, _research[id])
 		return true
 	_levels[id] = get_level(id) + 1
+	_register_modifiers(id)
 	upgrade_purchased.emit(id, _levels[id])
 	level_gained.emit(id, _levels[id], reason)
 	return true
@@ -475,8 +494,10 @@ func devolve(id: String) -> bool:
 	_levels[id] = get_level(id) - 1
 	if _levels[id] <= 0:
 		_levels.erase(id)
+		_disabled.erase(id)   # no longer owned
 	if _paid.has(id) and not _paid[id].is_empty():
 		_paid[id].pop_back()
+	_register_modifiers(id)
 	level_lost.emit(id, get_level(id), reason)
 	return true
 
@@ -498,6 +519,7 @@ func advance_research() -> void:
 		if _research[id] <= 0:
 			_research.erase(id)
 			_levels[id] = get_level(id) + 1
+			_register_modifiers(id)
 			research_completed.emit(id, _levels[id])
 			level_gained.emit(id, _levels[id], RESEARCHED_REASON % _defs[id].name)
 	research_progressed.emit()
@@ -567,10 +589,78 @@ func get_owned_ids() -> PackedStringArray:
 	return out
 
 
+## Disables (true) or re-enables (false) an owned upgrade (Phase 11). A
+## disabled upgrade stays owned, keeps its level and can still be devolved,
+## but none of its effects count: its modifiers are unregistered and the
+## Modifiers engine recalculates at once (disabled_changed). Enabling it
+## registers them again. Returns false (and changes nothing) if the upgrade
+## isn't owned, or is already in that state. Upkeep is still charged while
+## disabled. Disabled upgrades are cleared on a new game.
+func set_disabled(id: String, disabled: bool) -> bool:
+	if get_level(id) < 1 or is_disabled(id) == disabled:
+		return false
+	if disabled:
+		_disabled[id] = true
+	else:
+		_disabled.erase(id)
+	_register_modifiers(id)
+	disabled_changed.emit(id, disabled, (DISABLED_REASON if disabled else ENABLED_REASON) % _defs[id].name)
+	return true
+
+
+## True if the upgrade is owned but disabled (its effects switched off).
+func is_disabled(id: String) -> bool:
+	return _disabled.has(id)
+
+
+## Ids of owned upgrades whose effects count (owned and not disabled), in
+## file order.
+func get_active_ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in get_owned_ids():
+		if not is_disabled(id):
+			out.append(id)
+	return out
+
+
+# Registers an owned upgrade's flat ("add"), additive percentage ("percent")
+# and special multiplicative ("multiply") modifiers with the Modifiers engine
+# against named statistics, counted once per level (Phase 11); an
+# upgrade no longer owned has its registrations removed. Called whenever a
+# level changes, before the level_gained / level_lost signal that makes the
+# engine recalculate.
+func _register_modifiers(id: String) -> void:
+	_unregister_modifiers(id)
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var level := get_level(id)
+	if mods == null or level < 1 or not _defs.has(id) or is_disabled(id):
+		return   # not owned, or disabled: no effects
+	for m in _defs[id].modifiers:
+		var cond: Dictionary = m.get("condition", {}) if typeof(m.get("condition")) == TYPE_DICTIONARY else {}
+		match String(m.get("operation", "")):
+			"add":
+				mods.register_flat(id, String(m.get("target", "")), float(m.get("value", 0.0)), level, cond)
+			"percent":
+				mods.register_percent(id, String(m.get("target", "")), float(m.get("value", 0.0)), level, cond)
+			"multiply":
+				mods.register_multiplier(id, String(m.get("target", "")), float(m.get("value", 0.0)), level, cond)
+	_registered_ids[id] = true
+
+
+func _unregister_modifiers(id: String) -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.unregister_source(id)
+	_registered_ids.erase(id)
+
+
 ## Forgets every owned upgrade and cancels research in progress (a new game). Doesn't undo their effects:
 ## the Player reset that triggers this has already restored the starting stats.
 func clear_owned() -> void:
+	for id in _levels.keys():
+		_unregister_modifiers(id)
 	_levels.clear()
+	_disabled.clear()
 	_research.clear()
 	_paid.clear()
 	owned_reset.emit()
