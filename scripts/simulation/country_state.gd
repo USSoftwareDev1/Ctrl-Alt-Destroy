@@ -27,6 +27,12 @@ extends RefCounted
 ##   alert_level                local awareness of the player
 ##   adaptation                 resistance to repeated player actions
 ##   offline_resilience         ability to remain functional without digital systems
+##
+## Besides the fourteen attributes, each country has its Crisis Pressure
+## (crisis_pressure, 0–100, Phase 14): how much fictional crisis stress the
+## country is under. It is not one of the generated attributes; it starts at
+## start_crisis_pressure (config/crisis_config.tres) in every new world and is
+## saved, copied and compared with the country.
 
 const MIN_VALUE := 0.0
 ## Attributes whose value is worked out from other simulation state instead
@@ -104,6 +110,44 @@ var adaptation: float = 0.0:
 var offline_resilience: float = 0.0:
 	set(v): offline_resilience = _clamp(v)
 
+## Crisis Pressure, 0–100 (clamped; see the header).
+var crisis_pressure: float = 0.0:
+	set(v): crisis_pressure = _clamp(v)
+## Regional crisis stage (0 Stable … 5 Collapsed, data/world/crisis_stages.json),
+## set by WorldState from the Crisis Pressure; saved with the country.
+var crisis_stage: int = 0:
+	set(v): crisis_stage = maxi(0, v)
+## Simulated hours in a row its Crisis Pressure has been at or above the
+## sustained-crisis threshold (0 below it); saved with the country.
+var crisis_hours: int = 0:
+	set(v): crisis_hours = maxi(0, v)
+## The stability (social stability) the country was generated with: what it
+## recovers toward when its Crisis Pressure is low; saved with the country.
+var stability_baseline: float = 0.0:
+	set(v): stability_baseline = _clamp(v)
+## Simulated hours in a row the country has been in the Collapsed stage (0 when
+## it isn't); saved with the country.
+var collapse_hours: int = 0:
+	set(v): collapse_hours = maxi(0, v)
+## True once the country has stayed Collapsed for permanent_collapse_hours
+## (config/crisis_config.tres): it is considered permanently collapsed. Set by
+## WorldState only; never cleared during a campaign; saved with the country.
+var permanently_collapsed: bool = false
+## Simulated hours since any of its sectors last lost Health; saved.
+var quiet_hours: int = 0:
+	set(v): quiet_hours = maxi(0, v)
+## The Recovering status (Step 283): set and cleared by WorldState. A status
+## alongside crisis_stage, not a crisis stage of its own; saved.
+var recovering: bool = false
+## Gameplay statuses from data/rules/status_interactions.json (Step 286:
+## "volatile"), set and cleared by WorldState.set_country_status, each at most
+## once, kept sorted. Statuses sit alongside the crisis stage; saved.
+var statuses := PackedStringArray()
+## Hours left on each instance of each status (status id -> Array of int,
+## one per stacked instance, at least 1 while active; Step 292). An instance
+## expires when its hours run out, the status when its last instance does; saved.
+var status_hours := {}
+
 
 ## This country's fictional infrastructure sectors: sector id -> SectorState.
 ## Each country owns its own SectorState objects (never shared). Filled by
@@ -163,6 +207,16 @@ func to_dict() -> Dictionary:
 	var d := {"country_id": country_id}
 	for a in ATTRIBUTES:
 		d[String(a)] = get(a)
+	d["crisis_pressure"] = crisis_pressure
+	d["crisis_stage"] = crisis_stage
+	d["crisis_hours"] = crisis_hours
+	d["stability_baseline"] = stability_baseline
+	d["collapse_hours"] = collapse_hours
+	d["permanently_collapsed"] = permanently_collapsed
+	d["quiet_hours"] = quiet_hours
+	d["recovering"] = recovering
+	d["statuses"] = Array(statuses)
+	d["status_hours"] = status_hours.duplicate(true)
 	if not sectors.is_empty():
 		d["sectors"] = sectors.values().map(func(s): return s.to_dict())
 	return d
@@ -175,6 +229,37 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	for a in ATTRIBUTES:
 		if d.has(String(a)):
 			s.set(a, float(d[String(a)]))
+	if d.has("crisis_pressure"):
+		s.crisis_pressure = float(d.crisis_pressure)
+	if d.has("crisis_stage"):
+		s.crisis_stage = int(d.crisis_stage)
+	if d.has("crisis_hours"):
+		s.crisis_hours = int(d.crisis_hours)
+	if d.has("stability_baseline"):
+		s.stability_baseline = float(d.stability_baseline)
+	if d.has("collapse_hours"):
+		s.collapse_hours = int(d.collapse_hours)
+	if d.has("permanently_collapsed"):
+		s.permanently_collapsed = bool(d.permanently_collapsed)
+	if d.has("quiet_hours"):
+		s.quiet_hours = int(d.quiet_hours)
+	if d.has("recovering"):
+		s.recovering = bool(d.recovering)
+	if typeof(d.get("statuses")) == TYPE_ARRAY:
+		var st := PackedStringArray()
+		for x in d.statuses:
+			if not str(x) in st:
+				st.append(str(x))
+		st.sort()
+		s.statuses = st
+	if typeof(d.get("status_hours")) == TYPE_DICTIONARY:
+		for k in d.status_hours:
+			if str(k) in s.statuses:
+				var v = d.status_hours[k]
+				var inst := []
+				for h in (v if v is Array else [v]):   # a single number = one instance (saves before Step 292)
+					inst.append(maxi(1, int(h)))
+				s.status_hours[str(k)] = inst if not inst.is_empty() else [1]
 	if typeof(d.get("sectors")) == TYPE_ARRAY:
 		var sector_script = load("res://scripts/simulation/sector_state.gd")
 		for sd in d.sectors:
@@ -194,6 +279,8 @@ func equals(other: RefCounted) -> bool:
 	for a in ATTRIBUTES:
 		if get(a) != other.get(a):
 			return false
+	if crisis_pressure != other.crisis_pressure or crisis_stage != other.crisis_stage or crisis_hours != other.crisis_hours or stability_baseline != other.stability_baseline or collapse_hours != other.collapse_hours or permanently_collapsed != other.permanently_collapsed or quiet_hours != other.quiet_hours or recovering != other.recovering or statuses != other.statuses or status_hours != other.status_hours:
+		return false
 	if sectors.keys() != other.sectors.keys():
 		return false
 	for k in sectors:

@@ -34,6 +34,47 @@ const SECTOR_STATE := preload("res://scripts/simulation/sector_state.gd")
 
 ## Where the list of map countries comes from.
 const REGIONS_PATH := "res://data/world/regions.json"
+## The six regional crisis stages and their modifiers (Phase 14).
+const CRISIS_STAGES_PATH := "res://data/world/crisis_stages.json"
+## Modifiers sources: one per country for its stage modifiers, one per stage
+## for its proportional world-wide penalty.
+const CRISIS_SOURCE_PREFIX := "crisis:"
+const CRISIS_SHARE_PREFIX := "crisis_share:"
+const RECOVERY_SOURCE_PREFIX := "recovery:"
+## Modifiers source of a country's gameplay statuses (Step 286), and of the
+## world-wide share modifiers of each global_share effect.
+const STATUS_SOURCE_PREFIX := "status:"
+## Stacking group of the per-country status modifiers (Step 291): their
+## combined multiplier per statistic is limited by the modifier manager.
+const STATUS_GROUP := "status"
+const STATUS_SHARE_PREFIX := "status_share:"
+
+## Emitted when a country's crisis stage changes (old, new).
+signal crisis_stage_changed(country_id: String, old_stage: int, new_stage: int)
+## Emitted once when a country enters the (temporary) Collapsed state, and
+## once when it leaves it. Neither ends the game.
+signal country_collapsed(country_id: String)
+signal country_collapse_ended(country_id: String)
+## A country has stayed Collapsed for permanent_collapse_hours in a row and is
+## now considered permanently collapsed (emitted once per country per campaign).
+signal country_permanently_collapsed(country_id: String)
+## The Recovering status began / ended. reason: "recovered" (pressure fell
+## below recovery_end_pressure), "damage" (new sector damage) or "permanent"
+## (it collapsed permanently).
+signal recovery_started(country_id: String)
+signal recovery_ended(country_id: String, reason: String)
+## Emitted when a country gains (true) or loses (false) a gameplay status
+## (Step 286: Volatile).
+signal country_status_changed(country_id: String, status_id: String, active: bool)
+## Emitted when a status gains or loses a stacked instance while staying
+## active (Step 292).
+signal status_stacks_changed(country_id: String, status_id: String, stacks: int)
+
+## Countries whose sectors lost Health since the last hour (cleared hourly).
+var _damaged := {}
+
+var _crisis_stages := []                # [{stage, id, name, min_pressure, description, modifiers, share_modifiers, collapse}]
+var _crisis_problems := PackedStringArray()
 ## Where the list of infrastructure sectors comes from.
 const SECTORS_PATH := "res://data/world/sectors.json"
 ## Where the timed status effect definitions come from.
@@ -105,6 +146,86 @@ func get_global_ai_influence() -> float:
 	return GLOBAL_STATS.global_ai_influence(get_all())
 
 
+## A country's collapse score (0–100): an even blend (weights in
+## config/crisis_config.tres) of its instability (100 − stability) and its
+## Crisis Pressure; a country in the Collapsed state counts as
+## collapsed_country_score (100). -1 if the country is unknown.
+func get_country_collapse_score(country_id: String, cfg: Resource = null) -> float:
+	var c = get_country(country_id)
+	if c == null:
+		return -1.0
+	if cfg == null:
+		cfg = load_crisis_config()
+	if is_collapse_stage(c.crisis_stage):
+		return clampf(cfg.collapsed_country_score, 0.0, 100.0)
+	var wi: float = maxf(0.0, cfg.collapse_instability_weight)
+	var wp: float = maxf(0.0, cfg.collapse_pressure_weight)
+	if wi + wp <= 0.0:
+		return 0.0
+	var instability: float = 100.0 - float(c.get(stability_attribute()))
+	return clampf((wi * instability + wp * c.crisis_pressure) / (wi + wp), 0.0, 100.0)
+
+
+## The raw global collapse (0–100): every country's collapse score averaged,
+## weighted by its population weight (the weight global stability uses).
+## Calculated fresh each time. A calm world is not 0 here (about 20, half its
+## average instability); see get_global_collapse() for the normalised value.
+func get_raw_global_collapse() -> float:
+	var cfg: Resource = load_crisis_config()
+	var weight_attr: StringName = load(GLOBAL_STATS.CONFIG_PATH).weight_attribute
+	var total := 0.0
+	var weights := 0.0
+	var plain := 0.0
+	for id in _ids:
+		var score := get_country_collapse_score(id, cfg)
+		var w: float = _states[id].get_value(weight_attr)
+		total += score * w
+		weights += w
+		plain += score
+	if _ids.is_empty():
+		return 0.0
+	return total / weights if weights > 0.0 else plain / _ids.size()
+
+
+## The raw global collapse when this campaign began (captured once by reset(),
+## never recalculated during the campaign). Part of the saved game when saving
+## exists (pending_dependencies.json).
+var _initial_raw_collapse: float = 0.0
+
+
+func get_initial_raw_collapse() -> float:
+	return _initial_raw_collapse
+
+
+## Restores the campaign's starting raw collapse (for loading a saved game
+## only; a running campaign never recalculates it).
+func restore_initial_raw_collapse(value: float) -> void:
+	_initial_raw_collapse = clampf(value, 0.0, 100.0)
+
+
+## Global Collapse (0–100%), normalised against the campaign's start:
+## 100 × (raw − initial raw) ÷ (100 − initial raw), within 0–100. A calm
+## starting world is 0%; complete collapse is still 100%. This is the value
+## shown to the player and the one endgame and victory thresholds use (e.g.
+## 75% → the endgame phase, Step 344); it never ends the game by itself.
+func get_global_collapse() -> float:
+	return normalize_collapse(get_raw_global_collapse(), _initial_raw_collapse)
+
+
+## The normalisation on its own (raw and starting raw collapse, 0–100).
+static func normalize_collapse(raw: float, initial: float) -> float:
+	if initial >= 100.0:
+		return 100.0 if raw >= 100.0 else 0.0
+	return clampf(100.0 * (raw - initial) / (100.0 - initial), 0.0, 100.0)
+
+
+## Global crisis pressure (0–100): every country's Crisis Pressure averaged,
+## weighted by its population weight (see GlobalStats). Calculated fresh from
+## the current values each time.
+func get_global_crisis_pressure() -> float:
+	return GLOBAL_STATS.global_crisis_pressure(get_all())
+
+
 func _announce_global_stability() -> void:
 	var g := get_global_stability()
 	if g != _last_global_stability:
@@ -129,6 +250,9 @@ func reset(seed_override: Variant = null) -> void:
 	_meters.clear()
 	for m in _meter_defs:
 		_meters[m.id] = 0.0
+	var crisis_start: float = load_crisis_config().start_crisis_pressure
+	_unregister_crisis_modifiers()
+	load_crisis_stages(CRISIS_STAGES_PATH)
 	for id in _ids:
 		var s = COUNTRY_STATE.new(id)
 		GENERATOR.generate(s, config)
@@ -139,9 +263,14 @@ func reset(seed_override: Variant = null) -> void:
 			ss.status_thresholds = _status_thresholds
 			s.add_sector(ss)
 		_states[id] = s
+		s.crisis_pressure = crisis_start
+		s.stability_baseline = s.get(stability_attribute())
+		s.crisis_stage = crisis_stage_for(crisis_start)
 		# Derived: the old generated value is gone; it follows the sectors.
 		s.infrastructure_health = get_infrastructure_health(id)
 	_graph = CONNECTIVITY_GRAPH.build(_ids, world_seed)
+	_register_all_crisis_modifiers()
+	_initial_raw_collapse = get_raw_global_collapse()   # the campaign's starting point, captured once
 	world_reset.emit()
 	_announce_global_stability()
 
@@ -192,7 +321,12 @@ func change_sector_health(country_id: String, sector_id: StringName, amount: flo
 	if s == null:
 		push_error("WorldState: can't change sector %s of %s" % [sector_id, country_id])
 		return -1.0
+	var before: float = s.health
+	if amount < 0.0 and not ignore_resilience:
+		amount *= get_incoming_damage_factor(country_id)
 	s.health += amount if ignore_resilience else s.apply_resilience(amount)
+	if s.health < before:
+		_damaged[country_id] = true   # new damage: interrupts / delays regional recovery
 	sector_changed.emit(country_id, sector_id, s.health)
 	_sync_infrastructure(country_id)
 	return s.health
@@ -202,7 +336,8 @@ func change_sector_health(country_id: String, sector_id: StringName, amount: flo
 ## Hourly sector work, in a fixed order: status effects change Health, then
 ## recovery (using the recovery modifiers of every effect still active this
 ## tick), then Adaptation fades on sectors left alone, then effects count down
-## and the finished ones expire. So an effect
+## and the finished ones expire, then every country's Crisis Pressure moves
+## toward its target. So an effect
 ## lasting N ticks acts on Health and on recovery for exactly N ticks.
 func _on_sim_tick() -> void:
 	update_meters()
@@ -212,6 +347,8 @@ func _on_sim_tick() -> void:
 	decay_adaptation()
 	decay_stress()
 	count_down_status_effects()
+	count_down_country_statuses()
+	update_crisis_pressure()
 
 
 ## Adaptation decay, run once per simulated hour after recovery: every sector
@@ -478,7 +615,14 @@ func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
 		return 0.0   # a disabled sector doesn't recover
 	# Stress slows recovery: × (1 − Stress/100).
 	# World events (Deadlock, Cascade Failure…) scale every sector's recovery.
-	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0) * (1.0 - s.stress / SECTOR_STATE.MAX_VALUE) * get_world_recovery_factor())
+	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0) * (1.0 - s.stress / SECTOR_STATE.MAX_VALUE) * get_world_recovery_factor() * get_country_recovery_factor(country_id))
+
+
+## The country's own recovery multiplier: the per-country "country_recovery"
+## statistic (×1 normally; Unstable or worse crisis stage −25%), never below 0.
+func get_country_recovery_factor(country_id: String) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value_for("country_recovery", country_id, 1.0)) if mods else 1.0
 
 
 ## The world-wide sector recovery multiplier: the "world_recovery" modifier (1 =
@@ -498,7 +642,8 @@ func get_world_recovery_factor() -> float:
 ## recovery calculation: sector recovery now (inside
 ## get_world_recovery_factor), and Phase 14's world stability recovery when it
 ## exists (pending, data/rules/pending_dependencies.json). Never applied to
-## the player's resource regeneration or AI Integrity recovery.
+## the player's resource regeneration or AI Integrity recovery. World
+## stability recovery (Step 277, get_stability_recovery) applies it once too.
 func get_general_recovery_factor() -> float:
 	var mods := get_node_or_null(^"/root/Modifiers")
 	return maxf(0.0, mods.get_value("general_recovery", 1.0)) if mods else 1.0
@@ -542,9 +687,18 @@ func get_world_value(target: String, base: float = 0.0) -> float:
 ## and meters (see get_world_value); nothing happens while they are 0.
 func apply_world_pressure() -> void:
 	var drain := get_world_value("stability_drain", 0.0)
-	if drain > 0.0:
-		for id in _ids:
-			apply_stability_loss(id, drain)
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var crisis_cfg: Resource = load_crisis_config()   # once per hour, not once per country
+	for id in _ids:
+		# world-wide drain + the country's own regional drain (Systemic crisis),
+		# added up first: the stability-loss multiplier is applied once
+		var regional: float = maxf(0.0, mods.get_value_for("regional_stability_drain", id, 0.0)) if mods else 0.0
+		var sustained := get_sustained_crisis_loss(id, crisis_cfg)
+		if drain + regional + sustained > 0.0:
+			apply_stability_loss(id, drain + regional + sustained)
+		var regain := get_stability_recovery(id, crisis_cfg)
+		if regain > 0.0:
+			change_attribute(id, stability_attribute(), regain)   # a gain: the stability-loss multiplier never touches it
 	var decay := get_world_value("sector_decay", 0.0)
 	if decay > 0.0:
 		for id in _ids:
@@ -569,7 +723,7 @@ func apply_stability_loss(country_id: String, total_loss: float) -> float:
 	if total_loss <= 0.0:
 		return 0.0
 	var loss := total_loss * get_stability_loss_factor()
-	var attr: StringName = load(GLOBAL_STATS.CONFIG_PATH).stability_attribute
+	var attr: StringName = stability_attribute()
 	change_attribute(country_id, attr, -loss)
 	return loss
 
@@ -859,6 +1013,762 @@ static func load_country_ids(path: String) -> PackedStringArray:
 			continue
 		ids.append(id)
 	return ids
+
+
+## The country's combined sector condition (0–100): its infrastructure health,
+## the weighted average of its sectors' Health (infrastructure_weight in
+## data/world/sectors.json; a disabled sector counts as 0). -1 if unknown.
+func get_sector_condition(country_id: String) -> float:
+	return get_infrastructure_health(country_id)
+
+
+## The target Crisis Pressure the country's sectors point to (0–100): the
+## missing combined sector condition × sector_pressure_scale
+## (config/crisis_config.tres), i.e. (100 − condition) × scale, within 0–100.
+## Sectors at full Health → 0. Only a calculation: it doesn't change the
+## country's Crisis Pressure. 0 if the country is unknown.
+func get_target_crisis_pressure(country_id: String) -> float:
+	var condition := get_sector_condition(country_id)
+	if condition < 0.0:
+		return 0.0
+	var scale: float = maxf(0.0, load_crisis_config().sector_pressure_scale)
+	return clampf((100.0 - condition) * scale, 0.0, 100.0)
+
+
+## One simulated hour of Crisis Pressure, the last sector work of the tick
+## (so it sees this hour's sector condition): every country's pressure moves
+## toward its target (get_target_crisis_pressure) by at most
+## pressure_rise_per_hour up or pressure_fall_per_hour down
+## (config/crisis_config.tres), stopping exactly at the target. It builds and
+## recedes gradually and never jumps. Only simulated hours count.
+func update_crisis_pressure() -> void:
+	var cfg: Resource = load_crisis_config()
+	var up: float = maxf(0.0, cfg.pressure_rise_per_hour)
+	var down: float = maxf(0.0, cfg.pressure_fall_per_hour)
+	var changed := []
+	var became_permanent := []
+	var perm_hours: int = maxi(1, cfg.permanent_collapse_hours)
+	var mods_p := get_node_or_null(^"/root/Modifiers")
+	for id in _ids:
+		var c = _states[id]
+		var target := get_target_crisis_pressure(id)
+		# crisis_pressure_fall: per-country fall rate (e.g. +100% while Recovering)
+		var fall: float = maxf(0.0, mods_p.get_value_for("crisis_pressure_fall", id, down)) if mods_p else down
+		c.crisis_pressure = c.crisis_pressure + clampf(target - c.crisis_pressure, -fall, up)
+		c.crisis_hours = c.crisis_hours + 1 if c.crisis_pressure >= maxf(0.0, cfg.stability_loss_threshold) else 0
+		var new_stage := crisis_stage_for(c.crisis_pressure)
+		if new_stage != c.crisis_stage:
+			changed.append([id, c.crisis_stage, new_stage])
+			c.crisis_stage = new_stage
+			_register_country_crisis_modifiers(id)
+		# Permanent collapse: hours in a row spent Collapsed; leaving resets it.
+		c.collapse_hours = c.collapse_hours + 1 if is_collapse_stage(c.crisis_stage) else 0
+		if not c.permanently_collapsed and c.collapse_hours >= perm_hours:
+			c.permanently_collapsed = true
+			became_permanent.append(id)
+	for id in became_permanent:
+		_post_crisis("%s has collapsed permanently (Collapsed for %d hours)." % [_country_label(id), _states[id].collapse_hours])
+		country_permanently_collapsed.emit(id)
+	_update_recovery(cfg)
+	if changed.is_empty():
+		return
+	_register_share_modifiers()
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.refresh("Regional crisis stages")
+	for ch in changed:
+		crisis_stage_changed.emit(ch[0], ch[1], ch[2])
+		var was: bool = is_collapse_stage(ch[1])
+		var now: bool = is_collapse_stage(ch[2])
+		if now and not was:
+			_post_crisis("%s has collapsed (Crisis Pressure %d)." % [_country_label(ch[0]), int(_states[ch[0]].crisis_pressure)])
+			country_collapsed.emit(ch[0])
+		elif was and not now:
+			_post_crisis("%s is no longer collapsed (Crisis Pressure %d)." % [_country_label(ch[0]), int(_states[ch[0]].crisis_pressure)])
+			country_collapse_ended.emit(ch[0])
+		elif cfg.notify_stage_changes:
+			_post_crisis(stage_change_text(ch[0], ch[1], ch[2]))
+
+
+## The terminal line for a crisis stage change other than entering or leaving
+## Collapsed (those have their own), one line per change:
+## rising  "Ruritania has entered Emergency (Crisis Pressure 60), up from Unstable."
+## falling "Ruritania has left Emergency and is now Unstable (Crisis Pressure 59)."
+func stage_change_text(country_id: String, old_stage: int, new_stage: int) -> String:
+	var p := int(_states[country_id].crisis_pressure) if _states.has(country_id) else 0
+	if new_stage > old_stage:
+		return "%s has entered %s (Crisis Pressure %d), up from %s." % [_country_label(country_id), get_crisis_stage_name(new_stage), p, get_crisis_stage_name(old_stage)]
+	return "%s has left %s and is now %s (Crisis Pressure %d)." % [_country_label(country_id), get_crisis_stage_name(old_stage), get_crisis_stage_name(new_stage), p]
+
+
+## Stability the country loses this hour from sustained crisis (before the
+## stability-loss multiplier): 0 until its Crisis Pressure has stayed at or
+## above stability_loss_threshold for stability_loss_sustain_hours hours in a
+## row; then stability_loss_per_hour_at_max × (pressure − threshold) ÷
+## (100 − threshold) (config/crisis_config.tres).
+func get_sustained_crisis_loss(country_id: String, cfg: Resource = null) -> float:
+	var c = get_country(country_id)
+	if c == null:
+		return 0.0
+	if cfg == null:
+		cfg = load_crisis_config()
+	var th: float = clampf(cfg.stability_loss_threshold, 0.0, 99.9)
+	if c.crisis_hours < maxi(0, cfg.stability_loss_sustain_hours) or c.crisis_pressure < th:
+		return 0.0
+	return maxf(0.0, cfg.stability_loss_per_hour_at_max) * (c.crisis_pressure - th) / (100.0 - th)
+
+
+## The country attribute global stability averages (social_stability, from
+## config/global_stats_config.tres), read once and remembered: it is used
+## for every country every hour.
+var _stability_attr: StringName = &""
+
+
+func stability_attribute() -> StringName:
+	if _stability_attr == &"":
+		_stability_attr = load(GLOBAL_STATS.CONFIG_PATH).stability_attribute
+	return _stability_attr
+
+
+## Stability the country regains this hour (after this hour's losses): while
+## its Crisis Pressure is below stability_recovery_threshold and its stability
+## is below its starting stability, stability_recovery_per_hour × (threshold −
+## pressure) ÷ threshold × the general recovery multiplier (applied once),
+## never past its starting stability. 0 otherwise.
+func get_stability_recovery(country_id: String, cfg: Resource = null) -> float:
+	var c = get_country(country_id)
+	if c == null:
+		return 0.0
+	if cfg == null:
+		cfg = load_crisis_config()
+	var th: float = maxf(0.0, cfg.stability_recovery_threshold)
+	var current: float = c.get(stability_attribute())
+	if th <= 0.0 or c.crisis_pressure >= th or current >= c.stability_baseline:
+		return 0.0
+	var amount: float = maxf(0.0, cfg.stability_recovery_per_hour) * (th - c.crisis_pressure) / th * get_general_recovery_factor()
+	return minf(amount, c.stability_baseline - current)
+
+
+# --- Regional crisis stages ---------------------------------------------------------
+
+## Loads the crisis stages from `path`. Thresholds must start at 0 and rise;
+## problems are reported. Returns the number of stages.
+func load_crisis_stages(path: String) -> int:
+	_crisis_problems.clear()
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	if typeof(parsed) != TYPE_DICTIONARY or typeof(parsed.get("stages")) != TYPE_ARRAY:
+		_crisis_problems.append("cannot read \"stages\" from %s" % path)
+		return _crisis_stages.size()
+	return load_crisis_stage_entries(parsed.stages)
+
+
+## Replaces the crisis stages with these (the file's "stages" shape).
+func load_crisis_stage_entries(entries: Array) -> int:
+	_crisis_problems.clear()
+	var list := []
+	var last := -1.0
+	for i in entries.size():
+		var e = entries[i]
+		if typeof(e) != TYPE_DICTIONARY or not e.has("min_pressure") or String(e.get("name", "")) == "":
+			_crisis_problems.append("stage %d: needs a name and a min_pressure" % i)
+			continue
+		var th := float(e.min_pressure)
+		if (i == 0 and th != 0.0) or (i > 0 and th <= last) or th > 100.0:
+			_crisis_problems.append("stage %d: min_pressure %s must start at 0 and rise" % [i, th])
+		last = th
+		list.append({"stage": i, "id": String(e.get("id", "stage_%d" % i)), "name": String(e.name), "min_pressure": th, "description": String(e.get("description", "")),
+			"modifiers": e.get("modifiers", []).duplicate(true), "share_modifiers": e.get("share_modifiers", []).duplicate(true), "collapse": bool(e.get("collapse", false))})
+	if _crisis_problems.is_empty():
+		_crisis_stages = list
+	return _crisis_stages.size()
+
+
+func get_crisis_stages() -> Array:
+	return _crisis_stages.duplicate(true)
+
+
+func get_crisis_stage_problems() -> PackedStringArray:
+	return _crisis_problems.duplicate()
+
+
+## The stage a Crisis Pressure gives: the highest whose min_pressure it has
+## reached.
+func crisis_stage_for(pressure: float) -> int:
+	var s := 0
+	for st in _crisis_stages:
+		if pressure >= st.min_pressure:
+			s = st.stage
+	return s
+
+
+func get_crisis_stage_name(stage: int) -> String:
+	return _crisis_stages[stage].name if stage >= 0 and stage < _crisis_stages.size() else ""
+
+
+## True if this stage is the (temporary) Collapsed state.
+func is_collapse_stage(stage: int) -> bool:
+	return stage >= 0 and stage < _crisis_stages.size() and _crisis_stages[stage].collapse
+
+
+## True if the country is in the Collapsed state now.
+## True once the country has been considered permanently collapsed (it stayed
+## Collapsed for permanent_collapse_hours in a row). Distinct from is_collapsed(),
+## the temporary Collapsed stage. What permanent collapse changes is not built
+## yet (pending_dependencies.json).
+func is_permanently_collapsed(country_id: String) -> bool:
+	var c = get_country(country_id)
+	return c != null and c.permanently_collapsed
+
+
+## Simulated hours in a row the country has been Collapsed (0 if it isn't).
+func get_collapse_hours(country_id: String) -> int:
+	var c = get_country(country_id)
+	return c.collapse_hours if c != null else 0
+
+
+## Hours of continued collapse left before the country becomes permanently
+## collapsed: 0 once it is, -1 if it isn't Collapsed now.
+func get_hours_to_permanent_collapse(country_id: String) -> int:
+	var c = get_country(country_id)
+	if c == null:
+		return -1
+	if c.permanently_collapsed:
+		return 0
+	if not is_collapse_stage(c.crisis_stage):
+		return -1
+	return maxi(0, maxi(1, load_crisis_config().permanent_collapse_hours) - c.collapse_hours)
+
+
+## One simulated hour of regional recovery (end of update_crisis_pressure):
+## counts hours without new sector damage, ends Recovering when the country has
+## recovered (pressure below recovery_end_pressure), took new damage or
+## collapsed permanently, and starts it for eligible countries.
+func _update_recovery(cfg: Resource) -> void:
+	var changed := false
+	for id in _ids:
+		var c = _states[id]
+		var hit: bool = _damaged.has(id)
+		c.quiet_hours = 0 if hit else c.quiet_hours + 1
+		if c.recovering:
+			var reason := ""
+			if c.permanently_collapsed:
+				reason = "permanent"
+			elif hit:
+				reason = "damage"
+			elif c.crisis_pressure < cfg.recovery_end_pressure:
+				reason = "recovered"
+			if reason != "":
+				_end_recovery(id, reason)
+				changed = true
+		elif is_recovery_eligible(id, cfg):
+			_start_recovery(id, cfg)
+			changed = true
+	_damaged.clear()
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if changed and mods:
+		mods.refresh("Regional recovery")
+
+
+## Eligible to begin Recovering: temporarily Collapsed (never permanently), not
+## already Recovering, and recovery_quiet_hours without new sector damage.
+func is_recovery_eligible(country_id: String, cfg: Resource = null) -> bool:
+	var c = get_country(country_id)
+	if c == null or c.recovering or c.permanently_collapsed or not is_collapse_stage(c.crisis_stage):
+		return false
+	if cfg == null:
+		cfg = load_crisis_config()
+	return c.quiet_hours >= maxi(1, cfg.recovery_quiet_hours)
+
+
+func is_recovering(country_id: String) -> bool:
+	var c = get_country(country_id)
+	return c != null and c.recovering
+
+
+## Hours without new sector damage (0 right after damage).
+func get_quiet_hours(country_id: String) -> int:
+	var c = get_country(country_id)
+	return c.quiet_hours if c != null else 0
+
+
+## The Recovering modifiers (per country, from config/crisis_config.tres):
+## [{target, operation, value}].
+func get_recovery_modifier_list(cfg: Resource = null) -> Array:
+	if cfg == null:
+		cfg = load_crisis_config()
+	return [
+		{"target": &"country_recovery", "operation": &"percent", "value": maxf(0.0, cfg.recovery_sector_bonus)},
+		{"target": &"crisis_pressure_fall", "operation": &"percent", "value": maxf(0.0, cfg.recovery_pressure_fall_bonus)},
+	]
+
+
+func _start_recovery(country_id: String, cfg: Resource) -> void:
+	_states[country_id].recovering = true
+	_register_recovery_modifiers(country_id, cfg)
+	_post_crisis("%s has begun recovering (no new damage for %d hours)." % [_country_label(country_id), _states[country_id].quiet_hours])
+	recovery_started.emit(country_id)
+
+
+func _end_recovery(country_id: String, reason: String) -> void:
+	_states[country_id].recovering = false
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.unregister_source(RECOVERY_SOURCE_PREFIX + country_id)
+	match reason:
+		"recovered":
+			_post_crisis("%s has recovered (Crisis Pressure %d)." % [_country_label(country_id), int(_states[country_id].crisis_pressure)])
+		"damage":
+			_post_crisis("%s's recovery was interrupted by new damage." % _country_label(country_id))
+		_:
+			_post_crisis("%s's recovery has ended (permanent collapse)." % _country_label(country_id))
+	recovery_ended.emit(country_id, reason)
+
+
+## One source per country, replaced, never added twice: recovery can't stack
+## with itself. It does stack with other recovery modifiers (opposition
+## research, crisis stages) through the modifier manager.
+func _register_recovery_modifiers(country_id: String, cfg: Resource = null) -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return
+	var source: String = RECOVERY_SOURCE_PREFIX + country_id
+	mods.unregister_source(source)
+	for m in get_recovery_modifier_list(cfg):
+		mods.register_temporary(source, String(m.target), String(m.operation), float(m.value), country_id, 0)
+
+
+func is_collapsed(country_id: String) -> bool:
+	var c = get_country(country_id)
+	return c != null and is_collapse_stage(c.crisis_stage)
+
+
+## The share of countries (0–1) in this stage or worse.
+func get_crisis_share(stage: int) -> float:
+	if _ids.is_empty():
+		return 0.0
+	var n := 0
+	for id in _ids:
+		if _states[id].crisis_stage >= stage:
+			n += 1
+	return float(n) / _ids.size()
+
+
+## Every modifier the country's stage gives it (its stage's and every lower
+## stage's, once each).
+func get_country_crisis_modifiers(country_id: String) -> Array:
+	var c = get_country(country_id)
+	var out := []
+	if c == null:
+		return out
+	for st in _crisis_stages:
+		if st.stage <= c.crisis_stage:
+			out.append_array(st.modifiers)
+	return out
+
+
+## An eligible regional event's chance in this country (for Phase 15's random
+## regional events, pending): `base` × the country's "event_probability"
+## (×1.5 at Emergency or worse), at most 1 (100%).
+func get_event_probability(country_id: String, base: float) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var f: float = maxf(0.0, mods.get_value_for("event_probability", country_id, 1.0)) if mods else 1.0
+	return clampf(base * f, 0.0, 1.0)
+
+
+func _register_country_crisis_modifiers(country_id: String) -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return
+	var source: String = CRISIS_SOURCE_PREFIX + country_id
+	mods.unregister_source(source)   # never twice
+	for m in get_country_crisis_modifiers(country_id):
+		mods.register_temporary(source, String(m.target), String(m.operation), float(m.value), country_id, 0)
+
+
+## The proportional world-wide penalties: for each stage with share_modifiers,
+## max_value × (share of countries in that stage or worse), one global
+## modifier per stage, recalculated whenever stages change.
+func _register_share_modifiers() -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return
+	for st in _crisis_stages:
+		var source: String = CRISIS_SHARE_PREFIX + st.id
+		mods.unregister_source(source)
+		var share := get_crisis_share(st.stage)
+		if share <= 0.0:
+			continue
+		for m in st.share_modifiers:
+			var v: float = float(m.max_value) * share
+			match String(m.operation):
+				"percent": mods.register_percent(source, String(m.target), v, 1, {}, false)
+				"add": mods.register_flat(source, String(m.target), v, 1, {}, false)
+
+
+## The world-wide penalty from a stage now, as {"target", "value", "share",
+## "max"} (empty if none), e.g. Data income −6.25% at 25% Strained or worse.
+func get_crisis_share_penalty(stage_id: String) -> Dictionary:
+	for st in _crisis_stages:
+		if st.id == stage_id and not st.share_modifiers.is_empty():
+			var m: Dictionary = st.share_modifiers[0]
+			var share := get_crisis_share(st.stage)
+			return {"target": String(m.target), "value": float(m.max_value) * share, "share": share, "max": float(m.max_value), "stage": st.name}
+	return {}
+
+
+func _register_all_crisis_modifiers() -> void:
+	for id in _ids:
+		_register_country_crisis_modifiers(id)
+		if _states[id].recovering:
+			_register_recovery_modifiers(id)
+		_register_status_modifiers(id)
+	_register_share_modifiers()
+	_register_status_share_modifiers()
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.refresh("New world")
+
+
+func _unregister_crisis_modifiers() -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return
+	_damaged.clear()
+	for id in _ids:
+		mods.unregister_source(CRISIS_SOURCE_PREFIX + id)
+		mods.unregister_source(RECOVERY_SOURCE_PREFIX + id)
+		mods.unregister_source(STATUS_SOURCE_PREFIX + id)
+		var si0 := _status_matrix()
+		if si0:
+			for sid in si0.get_status_ids():
+				for n in range(1, _status_sources_to_clear(si0, sid) + 1):
+					mods.unregister_source(status_source(id, sid, n))
+	for st in _crisis_stages:
+		mods.unregister_source(CRISIS_SHARE_PREFIX + st.id)
+	var si := _status_matrix()
+	if si:
+		for eid in si.get_effect_ids():
+			mods.unregister_source(STATUS_SHARE_PREFIX + eid)
+
+
+# ---- gameplay statuses (Step 286) -----------------------------------------
+# A country's statuses (CountryState.statuses) scale game effects through the
+# status interaction matrix (StatusInteractions, data/rules/status_interactions.json).
+# They are a separate layer next to the crisis stage and Recovering. Every
+# effect goes through the central modifier manager:
+#   scope "country": each status registers its own source,
+#     "status:<country>:<status>", with one multiplier per effect (its matrix
+#     cell). They share the stacking group "status": the modifier manager
+#     multiplies them and keeps their combined multiplier within the matrix's
+#     combine limits (0.5–2.0), touching no other modifier (Step 291);
+#   scope "global_share": one world-wide percent modifier per effect, the sum of
+#     each country's (combined multiplier − 1) ÷ number of countries, under
+#     "status_share:<effect>": share-based, capped at the matrix value.
+# Effects whose target is empty, and neutral (×1) cells, register nothing.
+
+func _status_matrix() -> Node:
+	return get_node_or_null(^"/root/StatusInteractions")
+
+
+## Gives (on = true) or removes a gameplay status. Only statuses marked
+## available in the matrix data can be given. Returns true if anything changed.
+## Statuses are temporary and independent of the crisis stage: nothing ties
+## one to a stage. Giving a status lasts its duration_hours (from
+## data/rules/status_interactions.json) unless `hours` is given; giving it
+## again while active never stacks: it only renews the time left to the full
+## duration (if that is longer). Removing it (or expiry) unregisters all its
+## modifiers. Returns true if anything changed.
+## Natural activation during play is pending (Phase 15 event system); for now
+## only this call and the DEBUG controls give statuses.
+func set_country_status(country_id: String, status_id: String, on: bool, hours: int = -1) -> bool:
+	var c = get_country(country_id)
+	var si := _status_matrix()
+	if c == null or si == null or (on and not si.is_available(status_id)):
+		return false
+	if not on:
+		return _remove_country_status(country_id, status_id, false)
+	var dur: int = maxi(1, hours if hours > 0 else si.get_status_duration(status_id))
+	var nm: String = si.get_status_name(status_id)
+	if status_id in c.statuses:
+		var inst: Array = c.status_hours.get(status_id, [])
+		var cap: int = si.get_max_stacks(status_id)
+		if inst.size() < cap:
+			# another instance, with its own source, duration and timer
+			inst.append(dur)
+			c.status_hours[status_id] = inst
+			_refresh_status_modifiers(country_id, nm)
+			_post_crisis("%s's %s status stacks: %d of %d (new instance %d h)." % [_country_label(country_id), nm, inst.size(), cap, dur])
+			status_stacks_changed.emit(country_id, status_id, inst.size())
+			return true
+		# at the cap: refresh the instance with the shortest time left
+		var low := 0
+		for i in inst.size():
+			if int(inst[i]) < int(inst[low]):
+				low = i
+		if int(inst[low]) >= dur:
+			return false
+		inst[low] = dur
+		c.status_hours[status_id] = inst
+		if cap == 1:
+			_post_crisis("%s's %s status was renewed (%d h left)." % [_country_label(country_id), nm, dur])
+		else:
+			_post_crisis("%s's %s status was renewed: instance %d of %d refreshed to %d h." % [_country_label(country_id), nm, low + 1, cap, dur])
+		return true
+	var st: PackedStringArray = c.statuses.duplicate()
+	st.append(status_id)
+	st.sort()
+	c.statuses = st
+	c.status_hours[status_id] = [dur]
+	_refresh_status_modifiers(country_id, si.get_status_name(status_id))
+	_post_crisis("%s has become %s (for %d h)." % [_country_label(country_id), si.get_status_name(status_id), dur])
+	country_status_changed.emit(country_id, status_id, true)
+	return true
+
+
+func _remove_country_status(country_id: String, status_id: String, expired: bool) -> bool:
+	var c = get_country(country_id)
+	if c == null or not status_id in c.statuses:
+		return false
+	var si := _status_matrix()
+	var st: PackedStringArray = c.statuses.duplicate()
+	st.remove_at(st.find(status_id))
+	c.statuses = st
+	c.status_hours.erase(status_id)
+	var nm: String = si.get_status_name(status_id) if si else status_id
+	_refresh_status_modifiers(country_id, nm)
+	_post_crisis(("%s is no longer %s (expired)." if expired else "%s is no longer %s.") % [_country_label(country_id), nm])
+	country_status_changed.emit(country_id, status_id, false)
+	return true
+
+
+func _refresh_status_modifiers(country_id: String, status_name: String) -> void:
+	_register_status_modifiers(country_id)
+	_register_status_share_modifiers()
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.refresh("Status " + status_name)
+
+
+## Hourly, after the hour's effects have used the modifiers: every instance
+## of every status counts down one hour and the ones that run out expire on
+## their own, removing their modifiers (so an N-hour instance acts for exactly
+## N hours); the status ends when its last instance does. Paused time never
+## counts.
+func count_down_country_statuses() -> void:
+	var si := _status_matrix()
+	for id in _ids:
+		var c = _states[id]
+		if c.statuses.is_empty():
+			continue
+		var gone := []
+		var shrunk := []
+		for sid in c.statuses:
+			var inst: Array = []
+			for h in c.status_hours.get(sid, [1]):
+				if int(h) - 1 > 0:
+					inst.append(int(h) - 1)
+			var before: int = c.status_hours.get(sid, [1]).size()
+			c.status_hours[sid] = inst
+			if inst.is_empty():
+				gone.append(sid)
+			elif inst.size() < before:
+				shrunk.append(sid)
+		for sid in shrunk:
+			var nm: String = si.get_status_name(sid) if si else sid
+			_refresh_status_modifiers(id, nm)
+			_post_crisis("A %s instance on %s expired (%d of %d left)." % [nm, _country_label(id), c.status_hours[sid].size(), si.get_max_stacks(sid) if si else 1])
+			status_stacks_changed.emit(id, sid, c.status_hours[sid].size())
+		for sid in gone:
+			_remove_country_status(id, sid, true)
+
+
+## Hours a status has left in a country: until its last instance ends (0 if
+## it doesn't have it).
+func get_status_hours_left(country_id: String, status_id: String) -> int:
+	var h := get_status_instance_hours(country_id, status_id)
+	return h.max() if not h.is_empty() else 0
+
+
+## Hours left on each instance of a status, in instance order ([] if none).
+func get_status_instance_hours(country_id: String, status_id: String) -> Array:
+	var c = get_country(country_id)
+	if c == null or not status_id in c.statuses:
+		return []
+	return c.status_hours.get(status_id, []).duplicate()
+
+
+## How many instances of a status a country carries (0 if none).
+func get_status_stacks(country_id: String, status_id: String) -> int:
+	return get_status_instance_hours(country_id, status_id).size()
+
+
+## "31 h" for one instance, "31 h, 12 h" for several.
+func describe_status_hours(country_id: String, status_id: String) -> String:
+	return ", ".join(get_status_instance_hours(country_id, status_id).map(func(h): return "%d h" % h))
+
+
+func has_country_status(country_id: String, status_id: String) -> bool:
+	var c = get_country(country_id)
+	return c != null and status_id in c.statuses
+
+
+func get_country_statuses(country_id: String) -> PackedStringArray:
+	var c = get_country(country_id)
+	return c.statuses.duplicate() if c else PackedStringArray()
+
+
+## The share of countries (0–1) with this status.
+func get_status_share(status_id: String) -> float:
+	if _ids.is_empty():
+		return 0.0
+	var n := 0
+	for id in _ids:
+		if status_id in _states[id].statuses:
+			n += 1
+	return float(n) / _ids.size()
+
+
+## The modifiers a country's statuses give it on its own (scope country):
+## [{effect, target, operation "multiply", value}], neutral cells and
+## unconnected effects left out.
+func get_status_modifier_list(country_id: String) -> Array:
+	var out := []
+	var c = get_country(country_id)
+	var si := _status_matrix()
+	if c == null or si == null or c.statuses.is_empty():
+		return out
+	for sid in c.statuses:
+		for n in c.status_hours.get(sid, [1]).size():
+			for eid in si.get_effect_ids():
+				var target: String = si.get_effect_target(eid)
+				if target == "" or si.get_effect_scope(eid) != "country":
+					continue
+				var m: float = si.get_multiplier(sid, eid)
+				if not is_equal_approx(m, 1.0):
+					out.append({"status": sid, "instance": n + 1, "source": status_source(country_id, sid, n + 1), "effect": eid, "target": StringName(target), "operation": &"multiply", "value": m})
+	return out
+
+
+## The modifier source of one status instance in one country:
+## "status:<country>:<status>" for the first instance,
+## "status:<country>:<status>:<n>" for stacked instance n (Step 292).
+static func status_source(country_id: String, status_id: String, instance: int = 1) -> String:
+	return STATUS_SOURCE_PREFIX + country_id + ":" + status_id + ("" if instance <= 1 else ":%d" % instance)
+
+
+func _status_sources_to_clear(si: Node, status_id: String) -> int:
+	return maxi(si.get_max_stacks(status_id), 1) + 4   # a few beyond the cap, in case max_stacks was lowered
+
+
+## Everything a country's statuses have registered (each status's own
+## source, in status order): [{stat, kind, value, …, source}].
+func get_status_registrations(country_id: String) -> Array:
+	var out := []
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var si := _status_matrix()
+	if mods == null or si == null:
+		return out
+	for sid in si.get_status_ids():
+		for n in range(1, _status_sources_to_clear(si, sid) + 1):
+			out.append_array(mods.get_registered(status_source(country_id, sid, n)))
+	return out
+
+
+## The world-wide modifiers from statuses (scope global_share):
+## [{effect, target, operation "percent", value}], value = 100 × Σ(combined
+## multiplier − 1) ÷ countries, e.g. Upkeep +5% with a quarter of the world
+## Volatile (+20% at most).
+func get_status_share_modifier_list() -> Array:
+	var out := []
+	var si := _status_matrix()
+	if si == null or _ids.is_empty():
+		return out
+	for eid in si.get_effect_ids():
+		var target: String = si.get_effect_target(eid)
+		if target == "" or si.get_effect_scope(eid) != "global_share":
+			continue
+		var sum := 0.0
+		for id in _ids:
+			if not _states[id].statuses.is_empty():
+				var counts := {}
+				for sid in _states[id].statuses:
+					counts[sid] = _states[id].status_hours.get(sid, [1]).size()
+				sum += si.get_stacked_multiplier(counts, eid) - 1.0
+		var v := 100.0 * sum / _ids.size()
+		if not is_zero_approx(v):
+			out.append({"effect": eid, "target": StringName(target), "operation": &"percent", "value": v})
+	return out
+
+
+## Every effect a status has in play, for display: [{effect, name, value,
+## target, scope}] with value the matrix multiplier (neutral ones included,
+## target "" when not connected yet).
+func describe_status(status_id: String) -> Array:
+	var out := []
+	var si := _status_matrix()
+	if si == null:
+		return out
+	for eid in si.get_effect_ids():
+		out.append({"effect": eid, "name": si.get_effect_name(eid), "value": si.get_multiplier(status_id, eid), "target": si.get_effect_target(eid), "scope": si.get_effect_scope(eid)})
+	return out
+
+
+## The country's multiplier on incoming harm to its sectors ("incoming_damage",
+## ×1.25 while Volatile). Applied in change_sector_health before Resilience.
+func get_incoming_damage_factor(country_id: String) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value_for("incoming_damage", country_id, 1.0)) if mods else 1.0
+
+
+## One source per country, replaced, never added twice.
+## Every status of a country registers its own source, replaced each time
+## (never registered twice); sources of statuses it no longer has are removed.
+## The old single combined source ("status:<country>") is removed too, so
+## nothing applies twice.
+func _register_status_modifiers(country_id: String) -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var si := _status_matrix()
+	if mods == null:
+		return
+	mods.unregister_source(STATUS_SOURCE_PREFIX + country_id)   # pre-Step 291 combined source
+	if si:
+		for sid in si.get_status_ids():
+			for n in range(1, _status_sources_to_clear(si, sid) + 1):
+				mods.unregister_source(status_source(country_id, sid, n))
+	for m in get_status_modifier_list(country_id):
+		mods.register_temporary(String(m.source), String(m.target), "multiply", float(m.value), country_id, 0, STATUS_GROUP)
+
+
+func _register_status_share_modifiers() -> void:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var si := _status_matrix()
+	if mods == null or si == null:
+		return
+	for eid in si.get_effect_ids():
+		mods.unregister_source(STATUS_SHARE_PREFIX + eid)
+	for m in get_status_share_modifier_list():
+		mods.register_percent(STATUS_SHARE_PREFIX + String(m.effect), String(m.target), float(m.value), 1, {}, false)
+
+
+func _country_label(country_id: String) -> String:
+	var intel := get_node_or_null(^"/root/Intel")
+	return intel.country_name(country_id) if intel else country_id
+
+
+func _post_crisis(text: String) -> void:
+	var intel := get_node_or_null(^"/root/Intel")
+	if intel and intel.has_method("post"):
+		intel.post("crisis", text)
+
+
+## The crisis engine's editable settings (config/crisis_config.tres), or the
+## defaults built into crisis_config.gd if the file is missing.
+static func load_crisis_config() -> Resource:
+	const PATH := "res://config/crisis_config.tres"
+	if ResourceLoader.exists(PATH):
+		return load(PATH)
+	push_error("WorldState: cannot open %s; using built-in crisis settings" % PATH)
+	return load("res://scripts/simulation/crisis_config.gd").new()
 
 
 ## Number of countries with a state.

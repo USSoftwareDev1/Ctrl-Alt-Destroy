@@ -7,3 +7,4 @@ script = ExtResource("1_gs")
 stability_attribute = &"social_stability"
 weight_attribute = &"population_weight"
 influence_attribute = &"ai_influence"
+crisis_attribute = &"crisis_pressure"

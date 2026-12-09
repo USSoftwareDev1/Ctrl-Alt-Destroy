@@ -8,6 +8,7 @@ extends VBoxContainer
 ## country" section. Buttons are named "Debug<SectorName>Button".
 
 const DEBUG_SECTOR_BUTTON := preload("res://scripts/ui/debug_sector_button.gd")
+const DEBUG_STATUS_BUTTON := preload("res://scripts/ui/debug_status_button.gd")
 
 ## The world map whose selected country the buttons act on (WorldMap node).
 @export var map: Control
@@ -32,3 +33,14 @@ func _ready() -> void:
 		b.sector_id = sector.id
 		b.amount = amount
 		add_child(b)
+	# Step 286: one toggle per playable gameplay status (Volatile).
+	var si := get_node_or_null(^"/root/StatusInteractions")
+	if si:
+		for sid in si.get_status_ids():
+			if si.is_available(sid):
+				var t = DEBUG_STATUS_BUTTON.new()
+				t.name = "Debug%sStatusButton" % si.get_status_name(sid).replace(" ", "")
+				t.theme_type_variation = &"DebugButton"
+				t.map = map
+				t.status_id = sid
+				add_child(t)

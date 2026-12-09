@@ -129,7 +129,22 @@ func tooltip_for(r: StringName) -> String:
 		tip += integrity_drain_text()
 	if r == &"compute":
 		tip += max_compute_effects_text()
+	if r == &"data":
+		tip += crisis_data_text()
 	return tip
+
+
+## The regional crisis penalty on Data income, e.g. "\nRegional crises: Data
+## income −6.25% (25% of countries Strained or worse; at most −25%)"; "" if
+## none.
+func crisis_data_text() -> String:
+	var world := get_node_or_null(^"/root/WorldState")
+	if world == null:
+		return ""
+	var p: Dictionary = world.get_crisis_share_penalty("strained")
+	if p.is_empty() or p.value == 0.0:
+		return ""
+	return "\nRegional crises: Data income −%s%% (%s%% of countries %s or worse; at most −%s%%)" % [str(snappedf(absf(p.value), 0.01)).trim_suffix(".0"), str(snappedf(p.share * 100.0, 0.1)).trim_suffix(".0"), p.stage, str(absf(p.max)).trim_suffix(".0")]
 
 
 ## The opposition's temporary effects on your max Compute, one line each,

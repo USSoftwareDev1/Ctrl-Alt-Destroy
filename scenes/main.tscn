@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=38 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -36,6 +36,7 @@
 [ext_resource type="Script" path="res://scripts/ui/opposition_meter.gd" id="36_awareness"]
 [ext_resource type="Script" path="res://scripts/ui/alert_stage_toast.gd" id="37_alerttoast"]
 [ext_resource type="Script" path="res://scripts/ui/opposition_intel_report.gd" id="38_intelreport"]
+[ext_resource type="Script" path="res://scripts/ui/global_collapse_display.gd" id="39_globcollapse"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -437,6 +438,22 @@ mouse_filter = 2
 theme_override_constants/separation = 10
 script = ExtResource("12_attrs")
 map = NodePath("../../DisplayArea/WorldView/WorldMap")
+
+[node name="GlobalCollapse" type="Label" parent="Header"]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -850.0
+offset_right = -640.0
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"HeaderClock"
+text = "Global collapse  0.0%"
+horizontal_alignment = 2
+vertical_alignment = 1
+script = ExtResource("39_globcollapse")
 
 [node name="GlobalStability" type="Label" parent="Header"]
 layout_mode = 1

@@ -87,7 +87,22 @@ func refresh() -> void:
 		rows.add_child(_row(describe_stat(s) + pending_suffix(s.stat), false))
 		for m in s.modifiers:
 			rows.add_child(_row("    " + describe_modifier(m), not m.active))
+		for g in _mods.get_group_combinations():
+			if g.stat == s.stat:
+				rows.add_child(_row("    " + describe_group(g), false))
 	_add_opposition_rows()
+
+
+## A stacking group's combined multiplier, before and after its limit, e.g.
+## "= status group in United States: ×0.459 combined → ×0.5 after limit
+## [0.5–2] (3 sources)".
+static func describe_group(g: Dictionary) -> String:
+	var where: String = (" in " + _country_name(g.country)) if g.country != "" else " world-wide"
+	var lim: String = "no limit" if g.min == null else "limit [%s–%s]" % [_num(g.min), _num(g.max)]
+	var after: String = "→ ×%s after %s" % [_num(snappedf(g.clamped, 0.001)), lim]
+	if is_equal_approx(g.raw, g.clamped):
+		after = "(within %s)" % lim
+	return "= %s group%s: ×%s combined %s (%d source%s)" % [g.group, where, _num(snappedf(g.raw, 0.001)), after, g.sources.size(), "" if g.sources.size() == 1 else "s"]
 
 
 ## The opposition's decision log and latest Defense Budget changes (newest
@@ -96,6 +111,11 @@ func _add_opposition_rows() -> void:
 	var opp: Node = get_node_or_null(^"/root/Opposition")
 	if opp == null or opp.get_state() == null:
 		return
+	var world: Node = get_node_or_null(^"/root/WorldState")
+	if world and world.has_method("get_raw_global_collapse"):
+		rows.add_child(_row("", true))
+		rows.add_child(_row("GLOBAL COLLAPSE", false))
+		rows.add_child(_row("    " + describe_collapse(world.get_raw_global_collapse(), world.get_initial_raw_collapse(), world.get_global_collapse()), false))
 	rows.add_child(_row("", true))
 	rows.add_child(_row("OPPOSITION DECISIONS (newest first)", false))
 	var log: Array = opp.get_decision_log()
@@ -110,6 +130,12 @@ func _add_opposition_rows() -> void:
 		rows.add_child(_row("    none yet", true))
 	for h in hist.slice(0, decision_rows):
 		rows.add_child(_row("    [%s]  %s  %s  → %s" % [h.time, _signed(h.change), h.reason, _num(h.balance)], false))
+
+
+## The collapse row, e.g. "normalised 12.5%   raw 30.0%   campaign start (raw)
+## 20.0%".
+static func describe_collapse(raw: float, initial: float, normalised: float) -> String:
+	return "normalised %s%%   raw %s%%   campaign start (raw) %s%%" % [_num(snappedf(normalised, 0.1)), _num(snappedf(raw, 0.1)), _num(snappedf(initial, 0.1))]
 
 
 ## One decision log line, e.g. "[Day 3, Hour 01]  ability  Trace Surge
@@ -184,6 +210,32 @@ static func source_name(source: String) -> String:
 				return "AI status: " + ab.get_ai_status_definition(p[1]).get("name", p[1])
 			"world_event":
 				return "World event: " + ab.get_world_event_definition(p[1]).get("name", p[1])
+	if p.size() >= 2 and p[0] == "crisis":
+		var w: Node = root.get_node_or_null(^"WorldState") if root else null
+		var c = w.get_country(p[1]) if w else null
+		return "Crisis: %s (%s)" % [_country_name(p[1]), w.get_crisis_stage_name(c.crisis_stage) if c else "?"]
+	if p.size() >= 2 and p[0] == "recovery":
+		return "Recovering: " + _country_name(p[1])
+	if p.size() >= 3 and p[0] == "status":
+		var si: Node = root.get_node_or_null(^"StatusInteractions") if root else null
+		var w4: Node = root.get_node_or_null(^"WorldState") if root else null
+		var n: int = int(p[3]) if p.size() >= 4 else 1
+		var nm: String = "Status: %s (%s)" % [si.get_status_name(p[2]) if si else p[2], _country_name(p[1])]
+		if si and w4:
+			var hrs: Array = w4.get_status_instance_hours(p[1], p[2])
+			nm += "   instance %d of %d (max %d)" % [n, hrs.size(), si.get_max_stacks(p[2])]
+			if n - 1 < hrs.size():
+				nm += "   %d h left" % hrs[n - 1]
+		return nm
+	if p.size() >= 2 and p[0] == "status_share":
+		var si2: Node = root.get_node_or_null(^"StatusInteractions") if root else null
+		return "Statuses world-wide: " + (si2.get_effect_name(p[1]) if si2 else p[1])
+	if p.size() >= 2 and p[0] == "crisis_share":
+		var w2: Node = root.get_node_or_null(^"WorldState") if root else null
+		for st in (w2.get_crisis_stages() if w2 else []):
+			if st.id == p[1]:
+				return "Regional crises: %s%% of countries %s or worse" % [str(snappedf(w2.get_crisis_share(st.stage) * 100.0, 0.1)).trim_suffix(".0"), st.name]
+		return "Regional crises"
 	if p.size() >= 2 and p[0] == "opposition_ability":
 		var opp_a: Node = root.get_node_or_null(^"Opposition") if root else null
 		return "Opposition ability: " + (opp_a.get_ability_definition(p[1]).get("name", p[1]) if opp_a else p[1])

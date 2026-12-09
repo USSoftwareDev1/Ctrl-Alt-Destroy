@@ -2345,5 +2345,909 @@ window.STEPS = (window.STEPS || []).concat([
       "Try a new game with Exposure kept low: the opposition stays quiet and saves its Defense Budget."
     ],
     note: ""
+  },
+  {
+    n: 272,
+    date: "9 Dec 2026",
+    title: "Crisis Pressure on every country",
+    changed: [
+      "Phase 14 begins: the global stability and crisis engine. The world should feel like a living organism rather than a collection of health bars, through a fictional shared stress model.",
+      "Every CountryState now has a Crisis Pressure variable (crisis_pressure, 0–100, clamped): how much fictional crisis stress the country is under. It is its own variable, not one of the fourteen generated attributes, so the country generator and the attribute panel are unchanged.",
+      "It starts at start_crisis_pressure (0) in every new world, set in the new config/crisis_config.tres (the crisis engine's settings). It is saved, copied and compared with the country, and an older save without it loads with 0.",
+      "Nothing changes it yet: later steps will derive it from the sectors' condition, crisis effects, recovery modifiers and scripted events, and give its bands (Stable … Collapsed) their effects."
+    ],
+    files: [
+      [
+        "scripts/simulation/country_state.gd",
+        "crisis_pressure"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "new"
+      ],
+      [
+        "config/crisis_config.tres",
+        "new: start_crisis_pressure = 0"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "starting value, load_crisis_config()"
+      ]
+    ],
+    tests: [
+      "New test_crisis_pressure_var, 11 checks, all pass. All 59 countries start at 0; it isn't one of the 14 attributes; each country has its own value; it is clamped to 0–100. It is saved, restored and copied, a different value makes two states unequal, and an older save loads with 0. Nothing changes it over 48 hours. A start value of 15 is used by a new world, and a new world starts from the config again. Related regression (85 tests touching CountryState or save data, Checkpoint 3, determinism and the four permanent tests): test_country_state now counts 16 saved fields (id + 14 attributes + Crisis Pressure) instead of 15; everything else passed at once."
+    ],
+    verify: [
+      "Nothing visible yet. The setting is in the Inspector when you open config/crisis_config.tres: Start Crisis Pressure (0)."
+    ],
+    note: ""
+  },
+  {
+    n: 273,
+    date: "9 Dec 2026",
+    title: "Target Crisis Pressure from the sectors",
+    changed: [
+      "Each country now has a target Crisis Pressure worked out from its combined sector condition: its infrastructure health, the weighted average of its 12 sectors' Health (each sector's infrastructure_weight in data/world/sectors.json; a disabled sector counts as 0).",
+      "Target = (100 − combined condition) × sector_pressure_scale, within 0–100. The scale is 1 by default, a new setting in config/crisis_config.tres. Sectors at full Health give 0, sectors averaging 60 give 40, and sectors at 0 give 100. Because it uses the combined condition, one wrecked sector out of 12 raises the target only by its share, not to 100.",
+      "Only a calculation: WorldState.get_sector_condition() and get_target_crisis_pressure(). The country's Crisis Pressure itself doesn't move toward it yet; that's for the step that says how."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "get_sector_condition(), get_target_crisis_pressure()"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "sector_pressure_scale"
+      ],
+      [
+        "config/crisis_config.tres",
+        "sector_pressure_scale = 1"
+      ]
+    ],
+    tests: [
+      "New test_target_pressure, 11 checks, all pass. Full Health gives 0 everywhere; all sectors at 60 give 40, and at 0 give 100. One sector at 0 gives only its weighted share, and a weight of 3 counts three times. A disabled sector counts as 0, each country has its own target, and scale 2 gives 80 while scale 3 caps at 100. Crisis Pressure itself stays 0, the target falls as sectors recover, and an unknown country gives 0. Also passing: the Phase 14, CountryState, sector and infrastructure tests, Checkpoint 3 and the four permanent tests."
+    ],
+    verify: [
+      "Nothing visible yet. The scale is in the Inspector for config/crisis_config.tres: Sector Pressure Scale (1)."
+    ],
+    note: ""
+  },
+  {
+    n: 274,
+    date: "9 Dec 2026",
+    title: "Crisis Pressure moves gradually toward its target",
+    changed: [
+      "Every simulated hour each country's actual Crisis Pressure moves toward its target (Step 273): at most +2 an hour while below it and −1 an hour while above. Both rates are new settings in config/crisis_config.tres (pressure_rise_per_hour, pressure_fall_per_hour; provisional). It stops exactly at the target and never overshoots.",
+      "It builds and recedes gradually: even if a country's sectors collapse at once, its pressure rises only 2 that hour, so stability can't jump from 100 to zero because one stat changed. Pressure builds faster than it eases off.",
+      "It runs as the last sector work of every tick, so it sees that hour's sector condition after effects and recovery. Only simulated hours count: pausing stops it, and every speed gives the same result."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "update_crisis_pressure() each tick"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "pressure_rise_per_hour, pressure_fall_per_hour"
+      ],
+      [
+        "config/crisis_config.tres",
+        "rates +2 / −1"
+      ]
+    ],
+    tests: [
+      "New test_pressure_movement, 10 checks, all pass. Target 40: 2, 4, 6, 8, 10, reaching exactly 40 at 20 h and staying there. Target 0: 39, 38, 37. A sudden target of 100 moves it only +2. It doesn't move while paused, an untouched country stays 0, and 1× and 4× agree hour by hour. Rates of +10 / −5 work, and with normal recovery it follows the falling target back down.",
+      "The Steps 272 and 273 tests checked that pressure never moved; they now expect the new movement (42.25 recedes to 0 over 48 h; it climbs to 10 in 5 h). Also passing: the CountryState, sector, status effect, adaptation and determinism tests, Checkpoint 3 and the four permanent tests."
+    ],
+    verify: [
+      "Nothing visible yet. The rates are in the Inspector for config/crisis_config.tres: Pressure Rise Per Hour (2) and Pressure Fall Per Hour (1)."
+    ],
+    note: ""
+  },
+  {
+    n: 275,
+    date: "9 Dec 2026",
+    title: "Six regional crisis stages and their modifiers",
+    changed: [
+      "New permanent rules: global penalties derived from individual countries are proportional and capped, never accumulating per country. Temporary collapse and permanent collapse are distinct states.",
+      "Six crisis stages in the new data/world/crisis_stages.json: Stable (0), Strained (20), Unstable (40), Emergency (60), Systemic crisis (80), Collapsed (95). Each country is in the highest stage its Crisis Pressure has reached, saved as its crisis_stage. Stages are cumulative: a country gets its own stage's modifiers and every lower stage's, once each, through the modifier manager. Every stage change is signalled (crisis_stage_changed).",
+      "Strained: your Data income is cut in proportion to the share of countries that are Strained or worse, up to 25% when all are (6.25% at a quarter, 12.5% at half). It is one global modifier, recalculated whenever stages change, shown in the Data tooltip and the developer inspector; the 25% cap is in the data file.",
+      "Unstable: that country's sectors recover 25% slower (new per-country statistic country_recovery).",
+      "Emergency: event probability +50% for that country (×1.5: 10% → 15%, capped at 100%) through the new event_probability statistic. Its effect is pending until Phase 15's regional event manager, listed in pending_dependencies.json; WorldState.get_event_probability() is ready for it.",
+      "Systemic crisis: the country loses 0.5 extra stability an hour (new regional_stability_drain). It is added to the world-wide drain first, so the stability-loss multiplier is still applied once.",
+      "Collapsed (95, configurable): a temporary state only. On entering, a terminal notice and the country_collapsed signal fire once each; on leaving below 95, the country_collapse_ended signal fires. It keeps all lower-stage penalties without duplicating them, doesn't disable recovery, adds no extra penalties, and never declares permanent collapse or any outcome.",
+      "The country information panel now shows a Crisis Pressure row: value, stage (COLLAPSED in red), bar, and the country's active crisis effects with pending ones marked."
+    ],
+    files: [
+      [
+        "data/world/crisis_stages.json",
+        "new"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "country_recovery, regional_stability_drain, event_probability (pending)"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "event probability, collapse signals"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "stages, modifiers, collapse signals, regional drain, country recovery"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "crisis_stage"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "Crisis Pressure row"
+      ],
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "Data tooltip"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "crisis source names"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "crisis-stage targets count as used"
+      ]
+    ],
+    tests: [
+      "New test_crisis_stages, 29 checks, all pass. The six stages and thresholds are checked, with stages at and around each threshold. Strained: one country gives −25%/59, a quarter gives the proportional share, all countries cap at −25%, the tooltip and inspector lines are checked, and the penalty is gone once all recover. Unstable: that country's recovery is ×0.75 and others ×1. Emergency: ×1.5 (10% → 15%), capped at 100%, pending and listed, lower stages kept once each, no duplicates over hours. Systemic crisis: −0.5 an hour, and (1 + 0.5) × 0.8 = 1.2 with a stability-loss multiplier. Collapsed: entered once with signal and notice, penalties kept, recovery not disabled, no repeats while it stays, saved, left once at 90, threshold configurable. The panel texts are checked, and a new world resets everything. Full regression (all 165 tests plus the four permanent tests): three older tests updated for the new data. test_stat_registry expects 66 statistics with 19 not read yet. test_country_state counts 17 saved fields. test_attr_panel expects the Crisis Pressure row before the 14 attributes. The registry check also found that crisis-stage modifier targets weren't counted as used, so the modifier manager now includes them. Everything else passed at once."
+    ],
+    verify: [
+      "Select a country: the information panel starts with Crisis Pressure and its stage. When a country's sectors are badly damaged its pressure climbs over the hours, its stage and effects appear there, and a collapse is announced in the terminal."
+    ],
+    note: ""
+  },
+  {
+    n: 276,
+    date: "9 Dec 2026",
+    title: "Stability falls gradually under sustained crisis",
+    changed: [
+      "A country now loses stability (its social stability, which global stability averages) while a crisis is sustained. Once its Crisis Pressure has stayed at or above 20 (Strained) for 24 simulated hours in a row, it loses stability every hour in proportion to how deep the crisis is: nothing at 20, 1 an hour at 100, 0.5 an hour at 60.",
+      "Falling below 20 stops it and resets the count, so a brief spike costs nothing. All three values are new settings in config/crisis_config.tres (stability_loss_threshold, stability_loss_sustain_hours, stability_loss_per_hour_at_max; provisional).",
+      "The count is saved with the country (crisis_hours). The loss is added to the world-wide drain and Systemic crisis's regional drain, then goes through apply_stability_loss once, so the stability-loss multiplier (Distributed Governance) applies once to the total. Stability never goes below 0, nothing changes while paused, and other countries are unaffected.",
+      "A stage reached during an hour applies its penalties from the next hour. The country panel shows the loss (\"Stability −0.5 an hour (sustained crisis, 30 h)\") or the countdown before it starts (\"Sustained crisis: 5 of 24 h …\")."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "get_sustained_crisis_loss(), hourly count"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "crisis_hours"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "three settings"
+      ],
+      [
+        "config/crisis_config.tres",
+        "20 / 24 h / 1.0"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "sustained-crisis line"
+      ]
+    ],
+    tests: [
+      "New test_sustained_crisis, 18 checks, all pass. Pressure 15 for 48 h costs nothing. At 60 the first 24 h cost nothing, then 0.5 an hour (−5 over 10 h). Dropping below 20 stops it and resets the count, and back at 60 there are 24 h again before it resumes. At 90: 0.875, then 1.375 with Systemic crisis's drain, and ×0.8 gives 1.1 (applied once). Stability never goes below 0, nothing moves while paused, other countries are unaffected, and the count is saved. The settings work (0 h / 2 → 1 an hour), both panel lines are checked, and a new world resets it. Full regression (166 tests + the four permanent tests) caught a real slowdown: the hourly stability update reloaded the crisis settings once per country, taking 25 ms an hour, enough for an unpaused interface test (test_ability_cooldown) to see an extra hour pass. It now loads them once per hour (0.6 ms; a whole simulated hour 46 → 16 ms). Two older tests were updated for the new data: test_crisis_stages's panel text now includes the sustained-crisis line, and test_country_state counts 18 saved fields. Four click tests that lost a click passed on rerun."
+    ],
+    verify: [
+      "Select a country whose sectors are badly damaged: after a day of crisis its panel shows the hourly stability loss, and its Social stability falls slowly."
+    ],
+    note: ""
+  },
+  {
+    n: 277,
+    date: "9 Dec 2026",
+    title: "Stability recovers when crisis pressure falls",
+    changed: [
+      "Every country now remembers the stability it was generated with (stability_baseline, saved). While its Crisis Pressure is below 20, its stability climbs back toward that starting value, never above it, by up to 0.5 an hour: the full amount at pressure 0, half at 10, nothing at 20. Threshold and rate are new settings in config/crisis_config.tres (provisional).",
+      "It runs after the hour's losses, so drains and recovery meet (a world-wide drain of 0.3 and recovery of 0.5 net +0.2).",
+      "Global Recovery Protocol's general recovery multiplier applies to it once, completing the Phase 14 dependency for world stability recovery (marked connected in pending_dependencies.json). The stability-loss multiplier never reduces it, since it's a gain.",
+      "The country panel shows it: \"Stability recovering +0.5 an hour (toward 58.4)\".",
+      "Performance: the stability attribute name is now read once and remembered instead of from the settings file on every use."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "get_stability_recovery(), stability_attribute()"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "stability_baseline"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "stability_recovery_threshold, stability_recovery_per_hour"
+      ],
+      [
+        "config/crisis_config.tres",
+        "20 / 0.5"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "recovery line"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "general recovery connected"
+      ]
+    ],
+    tests: [
+      "New test_stability_recovery, 17 checks, all pass. Every country's starting stability is remembered and saved, and nothing happens at it. From 10 below: +0.5 an hour at pressure 0, +0.25 at 10, nothing at 25, then recovery resumes. It stops exactly at the starting value. Global Recovery Protocol gives 0.6, while the stability-loss multiplier doesn't reduce it (still 0.5). A 0.3 drain nets +0.2, nothing moves while paused, other countries are unaffected, the rate is configurable, the panel line and pending-list status are checked, and a new world takes new baselines. Targeted run (36 tests: the Phase 14 tests and every test involving stability, world events, catastrophes or meters, plus the four permanent tests). Five older tests measure stability losses or expect stability never to move on its own, so recovery now offsets them. They test other mechanics, so they now run with recovery off: catastrophe abilities, the Step 252–256 technologies, sustained crisis, Checkpoint 4 and map colouring. test_country_state counts 19 saved fields. All pass."
+    ],
+    verify: [
+      "After a country's crisis passes (its sectors recovered), select it: its panel shows stability recovering toward its starting value."
+    ],
+    note: ""
+  },
+  {
+    n: 278,
+    date: "9 Dec 2026",
+    title: "Crisis Pressure and stage in the country information panel",
+    changed: [
+      "The display this step asks for was already built in Step 275: the country information panel opens with a Crisis Pressure row showing the value and current stage (e.g. \"55.0 — Unstable\", COLLAPSED in red), a bar, and the country's active crisis effects. It is kept as it is, not rebuilt.",
+      "Added: the row's tooltip now names the current stage with its pressure range and description from data/world/crisis_stages.json, e.g. \"Current stage: Unstable (40–59): Recovery effectiveness reduced: …\".",
+      "A dedicated test confirms the display for every stage and that it updates live every simulated hour."
+    ],
+    files: [
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "stage tooltip"
+      ]
+    ],
+    tests: [
+      "New test_crisis_display, 8 checks, all pass. The row is first in the panel, and a fresh world shows 0.0 — Stable with an empty bar. All six stages show the right value, stage and bar: 10 Stable, 30 Strained, 50 Unstable, 70 Emergency, 88 Systemic crisis, 97 COLLAPSED in red. The tooltip shows the stage's range and description (Collapsed 95–100, Unstable 40–59). It updates every simulated hour (52 → 54 → 55 toward a target of 55), and selecting another country shows its own value. My first version nudged pressure without an hour passing, so the panel had no reason to redraw; it now uses real hours. Also passing: the crisis-stage, sustained-crisis, stability-recovery and attribute-panel tests and the four permanent tests."
+    ],
+    verify: [
+      "Select any country: Crisis Pressure and its stage are the first row of the information panel; hover the row for the stage's range and meaning."
+    ],
+    note: ""
+  },
+  {
+    n: 279,
+    date: "9 Dec 2026",
+    title: "Crisis Pressure map overlay",
+    changed: [
+      "The world map's overlay row has a fifth button, Crisis, which colours every country by its Crisis Pressure in stage bands: green Stable (0–19), yellow Strained (20–39), amber Unstable (40–59), orange Emergency (60–79), red Systemic crisis (80–94), dark crimson Collapsed (95–100). A country's colour within a stage doesn't change, so the stage is readable at a glance. The button's tooltip explains the colours.",
+      "It is a new overlay in config/map_coloring_config.tres (a stepped colour scale), like the existing ones, and updates every simulated hour as pressure moves.",
+      "The map can now colour by a country value that isn't one of the fourteen attributes (here crisis_pressure); the existing overlays are unchanged."
+    ],
+    files: [
+      [
+        "config/map_coloring_config.tres",
+        "Crisis overlay and its stage colours"
+      ],
+      [
+        "scripts/ui/world_map_view.gd",
+        "colours by non-attribute values too"
+      ],
+      [
+        "scripts/ui/map_overlay.gd",
+        "comment"
+      ]
+    ],
+    tests: [
+      "New test_crisis_overlay, 10 checks, all pass. There's a fifth button, Crisis, with its tooltip, and clicking it lights only it with the map following crisis_pressure. A calm world is all one green. Six countries at 10/30/50/70/88/97 get six different colours, exactly the stage colours. Within a stage the colour is constant while the next stage differs, and Collapsed is darkest. It updates as pressure moves (Strained → Unstable over 8 hours), and switching back to Stability works. test_overlays and test_sector_overlay expected exactly four country overlays; they now include Crisis. Also passing: map colouring, crisis display and the four permanent tests."
+    ],
+    verify: [
+      "World screen: click Crisis in the overlay row (bottom left of the map). The map turns green; damaged countries shift through yellow, amber, orange and red as their pressure builds."
+    ],
+    note: ""
+  },
+  {
+    n: 280,
+    date: "9 Dec 2026",
+    title: "Global crisis pressure",
+    changed: [
+      "Global crisis pressure: every country's Crisis Pressure averaged, weighted by its population weight, the same way global stability and global AI influence are (WorldState.get_global_crisis_pressure(), GlobalStats.global_crisis_pressure()). 0–100: how much crisis stress the world as a whole is under. A large country in crisis moves it more than a small one.",
+      "It is calculated fresh from the current values each time it is asked for, so it follows every country's pressure hour by hour. Calculation only; nothing displays or uses it yet.",
+      "Which country value it averages is a new setting, crisis_attribute, in config/global_stats_config.tres. The shared averaging now also accepts country values that aren't one of the fourteen attributes; global stability and global AI influence are unchanged."
+    ],
+    files: [
+      [
+        "scripts/simulation/global_stats.gd",
+        "global_crisis_pressure(); averaging accepts non-attribute values"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "get_global_crisis_pressure()"
+      ],
+      [
+        "scripts/simulation/global_stats_config.gd",
+        "crisis_attribute"
+      ],
+      [
+        "config/global_stats_config.tres",
+        "crisis_attribute = crisis_pressure"
+      ]
+    ],
+    tests: [
+      "New test_global_crisis, 11 checks, all pass. A calm world gives 0, and every country at 40 gives 40. The largest country at 100 adds exactly its weight's share, and the smallest moves it less. It isn't the plain average, mixed pressures give Σ(pressure × weight) ÷ Σweight, and it stays within 0–100. It uses the population weight from the config and rises hour by hour with a country's pressure. Global stability and AI influence are unchanged, and a new world gives 0. Also passing: the tests that use the shared averaging (global stability, global influence bar, header stability, influence income, diminishing returns, Checkpoint 6) and the four permanent tests."
+    ],
+    verify: [
+      "Nothing visible yet."
+    ],
+    note: ""
+  },
+  {
+    n: 281,
+    date: "9 Dec 2026",
+    title: "Global collapse percentage",
+    changed: [
+      "New permanent rule: progress toward victory is continuously measurable, reversible where appropriate, and independent of the actual victory condition. Reaching 75% Global Collapse will activate the endgame phase in Step 344; it does not mean the player wins.",
+      "Each country now has a fictional collapse score (0–100): 50% from its instability (100 − stability) and 50% from its Crisis Pressure; a country in the Collapsed state counts as 100. The weights and the collapsed score are new settings in config/crisis_config.tres.",
+      "Global Collapse is the population-weighted average of every country's score, a derived statistic recalculated from the countries each time (WorldState.get_global_collapse()), never stored or editable. It rises as countries destabilise and falls again as they recover. It doesn't trigger any victory, and a temporary collapse only counts while the country is collapsed.",
+      "Shown in the header, separately from Global stability, e.g. \"Global collapse 0.0%\" at the start, updating every simulated hour, with a tooltip explaining it.",
+      "Normalised against the campaign start (your follow-up): Global Collapse = 100 × (current raw − initial raw) ÷ (100 − initial raw), within 0–100. The raw value (a calm world is about 19.6, half its average instability) is captured once when the campaign begins and never recalculated during it, so a calm start shows 0% and complete collapse still shows 100%. The header and future endgame and victory thresholds (75% → endgame, Step 344) use the normalised value; the raw value and country scores are unchanged.", "The developer inspector (DEBUG Modifiers) has a GLOBAL COLLAPSE row: normalised, raw and the campaign-start raw value. The baseline is listed in pending_dependencies.json for the saved game, with restore_initial_raw_collapse() ready for loading."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "collapse score; raw and normalised global collapse; campaign baseline"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "GLOBAL COLLAPSE row"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "baseline for saving"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "collapse weights"
+      ],
+      [
+        "config/crisis_config.tres",
+        "0.5 / 0.5 / 100"
+      ],
+      [
+        "scripts/ui/global_collapse_display.gd",
+        "new"
+      ],
+      [
+        "scenes/main.tscn",
+        "GlobalCollapse in the header"
+      ]
+    ],
+    tests: [
+      "New test_global_collapse, 15 checks, all pass. Stability 60 and pressure 30 give 35. Boundaries: 100/0 gives 0, and 0/94 gives 97. Collapsed counts as 100 whatever its stability, and 1:3 weights give 25. The raw figure is the population-weighted average (a calm world: 19.6), and the most populous country raises it more than the least populous. It falls back on recovery, is 100 with everything collapsed and 0 with everything stable and calm. Over time it rises with a crisis and comes back down as sectors heal and stability recovers. It has no editable stored value, and the header label is separate from Global stability, doesn't overlap it, and updates. New test_collapse_normalized, 18 checks, all pass: the baseline is captured at the start and a calm world shows 0%; the formula (raw 60, start 20 → 50) and its boundaries (equal → 0, raw 100 → 100, below the start clamped to 0, no divide-by-zero at 100); progression follows the formula; the baseline is unchanged after 48 hours; complete collapse is 100%; full recovery returns to 0%; a regional crisis lifts it and recovery brings it down; a new campaign captures its baseline afresh; the save hook restores it; the header shows 0.0% and the inspector lists the row. Also passing: modifier inspector, intel abilities, opposition upgrade, global crisis pressure, header stability, header clock, tick debug, crisis stages and the four permanent tests."
+    ],
+    verify: [
+      "Look at the header: Global collapse sits next to Global stability and starts at 0.0%. Open DEBUG Modifiers to see the GLOBAL COLLAPSE row (normalised, raw, campaign start). Damage countries heavily and it climbs over the hours; let them recover and it falls."
+    ],
+    note: ""
+  },
+  {
+    n: 282,
+    date: "9 Dec 2026",
+    title: "Permanent collapse duration",
+    changed: [
+      "A country now has to stay in the Collapsed stage for a set number of simulated hours in a row before it is considered permanently collapsed. The duration is a new setting, permanent_collapse_hours in config/crisis_config.tres, 72 hours by default.",
+      "Each country counts its hours in a row spent Collapsed (collapse_hours, saved with the country). Leaving Collapsed before the duration resets the count to 0: that was a temporary collapse, and collapsing again starts from the beginning.",
+      "At the full duration the country is marked permanently collapsed (permanently_collapsed, saved with the country), the signal country_permanently_collapsed fires once, and the terminal posts \"<country> has collapsed permanently (Collapsed for 72 hours).\" It stays marked for the rest of the campaign, even if its pressure later falls.",
+      "Temporary and permanent collapse stay distinct. Permanent collapse changes nothing else yet: pressure, stability, recovery, collapse score and outcomes are untouched. What it should change is listed in pending_dependencies.json for Step 283 onward.",
+      "The country panel shows the countdown while a collapse is temporary (\"Collapsed (temporary): permanent after 72 h in collapse — 3 of 72 h, 69 h left\") and PERMANENTLY COLLAPSED, in red, once it is."
+    ],
+    files: [
+      [
+        "scripts/simulation/country_state.gd",
+        "collapse_hours, permanently_collapsed"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "counting, signal, notice, is_permanently_collapsed() and friends"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "permanent_collapse_hours"
+      ],
+      [
+        "config/crisis_config.tres",
+        "72"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "countdown / PERMANENTLY COLLAPSED"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "permanent collapse effects"
+      ]
+    ],
+    tests: [
+      "New test_permanent_collapse, 19 checks, all pass. The default is 72, and a fresh country has 0 hours and isn't permanent. Entering Collapsed gives hour 1 of 72 with 71 left; at 71 hours it is still temporary, and at 72 it is permanent with one signal and one notice (exact text checked) that aren't repeated. Leaving at 40 hours resets the count, collapsing again starts at 1 and needs the full 72 again. A permanently collapsed country whose pressure falls leaves the temporary stage but stays permanent, with a normal collapse score and recovering pressure. Set to 5 hours it becomes permanent at hour 5, not 4. to_dict/from_dict keep both values, the panel shows the countdown then PERMANENTLY COLLAPSED, and a new campaign starts clear. test_country_state was updated for the two new saved values (21 entries), and test_crisis_stages for the new collapsed wording in the panel. Also passing: country state, crisis stages, crisis display, global collapse, sustained crisis, stability recovery and the four permanent tests."
+    ],
+    verify: [
+      "Wreck a country's sectors (DEBUG) and let it reach Collapsed; select it to watch the countdown in its Crisis Pressure row. After 72 simulated hours it reads PERMANENTLY COLLAPSED and the terminal says so."
+    ],
+    note: ""
+  },
+  {
+    n: 283,
+    date: "9 Dec 2026",
+    title: "Regional recovery",
+    changed: [
+      "New permanent rule: Recovery is a distinct, reversible status that coexists with the existing crisis stages, never a separate crisis classification. Its values stay provisional until Phase 21, which must test them together with Emergency Reserves, Restoration Initiative, Global Recovery Protocol and Offline Resilience.",
+      "Recovering is a new country status (saved with the country), shown alongside its crisis stage: a country can be Collapsed and Recovering at once.",
+      "Eligible: a temporarily Collapsed country that has gone 12 simulated hours without new sector damage. Permanently collapsed countries are never eligible, so the temporary/permanent distinction is kept.",
+      "While Recovering, through the modifier manager (one source per country, so it never stacks with itself): its sectors heal 50% faster (country_recovery) and its Crisis Pressure falls 100% faster (the new crisis_pressure_fall stat, 1 → 2 an hour). Opposition recovery research still applies on top.",
+      "It ends, and its modifiers are removed, when Crisis Pressure drops below 40 (recovered), when any of its sectors takes new damage (interrupted; the 12-hour wait starts again), or if it collapses permanently.",
+      "The terminal reports recovery beginning, finishing, being interrupted or ended by permanent collapse. The country panel shows \"· Recovering\" on the crisis line, the active recovery modifiers, and the wait before it can begin. Global Collapse falls as countries recover, since it is recalculated from them.",
+      "All values are settings in config/crisis_config.tres (recovery_quiet_hours 12, recovery_sector_bonus 50, recovery_pressure_fall_bonus 100, recovery_end_pressure 40), provisional until Phase 21."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "Recovering status: eligibility, start/end, modifiers, damage tracking, pressure fall rate"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "quiet_hours, recovering"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "recovery settings"
+      ],
+      [
+        "config/crisis_config.tres",
+        "12 / 50 / 100 / 40"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "recovery status and modifiers"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "\"Recovering: <country>\" source name"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "recovery targets in use"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "crisis_pressure_fall"
+      ]
+    ],
+    tests: [
+      "New test_regional_recovery, 29 checks, all pass. Covered:",
+      "Eligibility: not at 11 quiet hours, Recovering at 12, with one signal and the exact notice. It stays Collapsed with an unchanged stage alongside it, and other countries are untouched.",
+      "Modifiers: through the manager, country recovery is +50 points and the fall rate doubles. Registering again doesn't stack.",
+      "Recovery: pressure falls 2 an hour, and recovery ends below 40 with its modifiers removed and a notice. Global Collapse falls.",
+      "Interruption: new damage interrupts it (quiet hours back to 0), and another full 12 hours is needed to begin again.",
+      "Permanent collapse: a permanently collapsed country is never eligible, and a Recovering one that collapses permanently stops recovering.",
+      "Opposition research: with Emergency Reserves, Analog Continuity, Restoration Initiative, Distributed Governance and Global Recovery Protocol, recovery still adds the same bonus and their effects still apply on top. Offline Resilience is unaffected.",
+      "Saving, panel and determinism: saving keeps the status, and the panel shows the wait, then the status and its modifiers. The same scenario run twice gives identical recoveries, interruptions and checksum, and a new campaign starts clear.",
+      "test_country_state (23 saved values) and test_stat_registry (67 stats) were updated, and test_crisis_stages now ignores recovery notices (its collapsed country legitimately begins Recovering). Also passing: country state, stat registry, crisis stages, crisis display, permanent collapse, global collapse, normalised collapse, pressure movement, modifier inspector, opposition tech 247–251, sustained crisis, stability recovery and the four permanent tests."
+    ],
+    verify: [
+      "Wreck a country's sectors (DEBUG) so it reaches Collapsed, and leave it alone. Its panel counts 12 hours without damage, then shows \"COLLAPSED · Recovering\" with the bonuses, and the terminal says it has begun recovering. Damage it again and recovery is interrupted."
+    ],
+    note: ""
+  },
+  {
+    n: 284,
+    date: "9 Dec 2026",
+    title: "Crisis stage notifications",
+    changed: [
+      "The terminal now posts a notification whenever a country enters or leaves a crisis stage, one line per change. Rising: \"Ruritania has entered Emergency (Crisis Pressure 60), up from Unstable.\" Falling: \"Ruritania has left Emergency and is now Unstable (Crisis Pressure 59).\"",
+      "Entering and leaving Collapsed keep their existing notices (\"has collapsed\" / \"is no longer collapsed\"), so those changes aren't announced twice.",
+      "Pressure moves at most 2 an hour and each stage spans at least 15 points, so a country changes at most one stage an hour, and staying in a stage posts nothing.",
+      "A new setting, notify_stage_changes in config/crisis_config.tres (on), switches these notices off without affecting the stages themselves or the collapse notices."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "stage_change_text(), posted on every stage change"
+      ],
+      [
+        "scripts/simulation/crisis_config.gd",
+        "notify_stage_changes"
+      ],
+      [
+        "config/crisis_config.tres",
+        "on"
+      ]
+    ],
+    tests: [
+      "New test_stage_notices, 6 checks, all pass. It's on by default, and a calm world posts nothing. Rising Stable → Collapsed gives exactly Strained (20), Unstable (40), Emergency (60), Systemic crisis (80) and the collapse notice (96). Staying in a stage posts nothing. Falling Collapsed → Stable gives \"no longer collapsed\" (94), then one line each at 79, 59, 39 and 19. Switched off, the notices stop while the stages still change. Also passing: crisis stages, permanent collapse, regional recovery and the four permanent tests."
+    ],
+    verify: [
+      "Wreck a country's sectors (DEBUG) and watch the terminal as its Crisis Pressure climbs: one line per stage. Repair it and watch it step back down."
+    ],
+    note: ""
+  },
+  {
+    n: 285,
+    date: "9 Dec 2026",
+    title: "Status interaction matrix",
+    changed: [
+      "A configurable matrix of fictional status interactions, read from data/rules/status_interactions.json: 5 statuses (Volatile, Quarantine, Exhausted, Adapted, Resonant) × 5 game effects (Damage, Recovery, Influence, Research, Upkeep), with the 25 prototype values. Above 1 amplifies an effect, below 1 weakens it, 1 is neutral. They are invented balance coefficients, provisional until Phase 21.",
+      "A new autoload, StatusInteractions, answers lookups: one status on one effect, or several statuses combined. Combined statuses multiply together, each status counts once however often it is listed (no self-stacking), and the result is clamped to 0.5–2.0 (combine settings in the same file).",
+      "Unknown statuses or effects and missing cells count as neutral (1). Bad values (not a positive number) fall back to 1. Every problem is reported in the startup line.",
+      "Nothing in play reads the matrix yet, so no gameplay changes. It is registered in pending_dependencies.json for the step that introduces these statuses."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "new: statuses, effects, matrix, combine limits"
+      ],
+      [
+        "scripts/simulation/status_interaction_matrix.gd",
+        "new: loader, validation and lookups"
+      ],
+      [
+        "project.godot",
+        "StatusInteractions autoload"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "status_interaction_matrix entry"
+      ]
+    ],
+    tests: [
+      "New test_status_matrix, 19 checks, all pass: loads with no problems; all 25 cells match the prototype; unknown is neutral; two statuses multiply; a status never stacks with itself; clamps at 0.5 and at the max; apply never changes its input; edited data, missing cells and invalid values behave and are reported; reloading restores the table. Synergies, anti-synergies, stat registry, determinism and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Run the game: the console shows \"StatusInteractions: loaded 5 statuses × 5 effects\". Edit a value in data/rules/status_interactions.json and restart; an invalid one is named in that line."
+    ],
+    note: "The matrix only answers questions for now; the statuses themselves arrive in a later step."
+  },
+  {
+    n: 286,
+    date: "9 Dec 2026",
+    title: "Volatile status",
+    changed: [
+      "Volatile is the first playable status from the matrix. A country can be Volatile alongside its crisis stage and Recovering; it is shown on the crisis line (\"42.0 — Unstable · Volatile\") with its effects listed in the country panel.",
+      "Its effects come straight from the matrix row, through the central modifier manager: Damage ×1.25 on harm to that country's sectors (new per-country stat incoming_damage, applied before Resilience; debug controls bypass it), Recovery ×0.90 on that country's sector recovery (country_recovery), and Upkeep ×1.20 world-wide by share of Volatile countries (one country of 59 adds about +0.34%; every country Volatile reaches the full +20%, never more).",
+      "Influence and Research are ×1.00 for Volatile, so they register nothing; those columns have no statistic yet. Each effect's statistic and scope are set in data/rules/status_interactions.json.",
+      "A status never stacks with itself. Gaining and losing it posts a terminal notice (\"X has become Volatile.\" / \"X is no longer Volatile.\"). It is saved with the country, and a new game clears it.",
+      "What makes a country Volatile during play isn't decided yet: for now it's set by WorldState.set_country_status and a new DEBUG toggle (\"Make Volatile\" / \"Remove Volatile\") for the selected country. The other four statuses stay unavailable."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "effect targets and scopes; Volatile available"
+      ],
+      [
+        "scripts/simulation/status_interaction_matrix.gd",
+        "targets, scopes, availability"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "set_country_status, status modifiers, incoming damage"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "statuses (saved)"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "status targets listed"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "incoming_damage"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "status_interaction_matrix progress"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "status on the crisis line and its effects"
+      ],
+      [
+        "scripts/ui/debug_status_button.gd",
+        "new: debug toggle"
+      ],
+      [
+        "scripts/ui/debug_sector_buttons.gd",
+        "adds the toggle"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "status source names"
+      ]
+    ],
+    tests: [
+      "New test_volatile, 27 checks, all pass: only Volatile is available; giving it twice changes nothing; Damage ×1.25 and Recovery ×0.90 for that country only; incoming harm ×1.25 while healing and debug changes are unaffected; Upkeep share +0.34% for one country, capped at +20% for all; coexists with Unstable (recovery 0.75 × 0.9 = 0.675); saved; panel and debug toggle; removal and a new game clear everything; no unregistered targets. The 18 tests it touches (matrix, country state, stat registry, crisis stages, recovery, permanent collapse, stage notices, modifier inspector, sector health, status effects, abilities, debug, panel, upkeep, determinism, adaptation) and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Select a country, press DEBUG \"Make Volatile\": the panel shows \"· Volatile\" and its effects, and the terminal posts the notice. Damage its sectors with an ability and compare with a country that isn't Volatile; press \"Remove Volatile\" to clear it."
+    ],
+    note: "Values are provisional until Phase 21. The trigger for Volatile in play is still to be decided."
+  },
+  {
+    n: "286b",
+    date: "9 Dec 2026",
+    title: "Statuses are temporary regional conditions",
+    changed: [
+      "New permanent rule: crisis stages describe a region's overall condition; status effects are additional, temporary conditions that modify its behaviour. They stay independent but can coexist. Nothing ties a status to a crisis stage.",
+      "Volatile is now temporary: it lasts duration_hours (48, set per status in data/rules/status_interactions.json) and expires by itself, counting only simulated hours (paused time never counts). On expiry or removal every one of its modifiers is removed. The terminal posts \"X has become Volatile (for 48 h).\" and \"X is no longer Volatile (expired).\"",
+      "Giving a status again while it's active never stacks: it only renews the time left to the full duration (\"X's Volatile status was renewed (48 h left).\").",
+      "The same approach now covers the other four matrix statuses: Quarantine, Exhausted, Adapted and Resonant are available, each with its own timer and its matrix row (Damage and Recovery per country, Upkeep world-wide by share). Several statuses combine through the matrix under one source per country. No existing mechanic controls them; the sector Adaptation mechanic is separate from the Adapted status.",
+      "DEBUG has one toggle per status (\"Make Quarantine (48 h)\" / \"Remove Volatile (31 h left)\"), and the country panel shows the hours left. All existing matrix modifiers are unchanged.",
+      "Natural activation is registered as a pending dependency (status_activation) for Phase 15's event system. No activation conditions were added."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "duration_hours; all five available"
+      ],
+      [
+        "scripts/simulation/status_interaction_matrix.gd",
+        "get_status_duration"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "durations, renewal, hourly expiry"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "status_hours (saved)"
+      ],
+      [
+        "scripts/ui/debug_status_button.gd",
+        "hours on the toggle"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "hours left"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "status_activation (Phase 15)"
+      ]
+    ],
+    tests: [
+      "New test_status_duration, 23 checks: configurable duration and expiry after exactly N hours with every modifier removed; paused time doesn't count; renewal without stacking; each status's matrix row; Volatile + Adapted combined, each expiring on its own; Collapsed gives no status and a status doesn't change the stage; hours saved; a DEBUG toggle per status; Phase 15 pending entry; a new game clears all. All pass, along with the 15 tests it touches (Volatile, matrix, country state, stat registry, crisis stages, recovery, permanent collapse, stage notices, modifier inspector, status effects, debug, panel, determinism, ticks) and the 4 permanent tests."
+    ],
+    verify: [
+      "Select a country and press DEBUG \"Make Volatile (48 h)\": the panel shows the hours left counting down while time runs, and at 0 the terminal posts the expiry and the effects disappear. Press it again while active to renew; try two statuses at once."
+    ],
+    note: "Durations and values are provisional until Phase 21; Influence and Research columns still have no statistic."
+  },
+  {
+    n: 287,
+    date: "9 Dec 2026",
+    title: "Quarantine status",
+    changed: [
+      "Quarantine (sealed off from outside contact) is a temporary regional status, built in the Step 286 revision with the same architecture as Volatile: data-driven from data/rules/status_interactions.json, independent of crisis stages, 48 h configurable duration with automatic expiry, no self-stacking (giving it again only renews the time), every modifier removed on expiry or removal, saved with the country.",
+      "Effects from its matrix row through the central modifier manager: Damage ×0.90 and Recovery ×1.10 on that country; Influence ×0.65 and Research ×1.15 are shown as pending (no statistic yet); Upkeep ×1.00 changes nothing.",
+      "Applied and removed with the DEBUG toggle \"Make Quarantine (48 h)\". Natural activation is pending for Phase 15 (status_activation)."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "its row, available, duration_hours 48 (Step 286 revision)"
+      ]
+    ],
+    tests: [
+      "test_four_statuses (8 checks for Quarantine, 32 in all, all pass): DEBUG toggle; applied for 48 h with a notice; its matrix modifiers on that country; upkeep share; crisis stage unchanged; panel lists the effects; no stacking on renewal; expiry after 48 h removes every modifier."
+    ],
+    verify: [
+      "Select a country, press DEBUG \"Make Quarantine (48 h)\", read the effects in the country panel, and let 48 simulated hours pass to see it expire."
+    ],
+    note: "No new code in this step: it was delivered by the Step 286 revision and verified here."
+  },
+  {
+    n: 288,
+    date: "9 Dec 2026",
+    title: "Exhausted status",
+    changed: [
+      "Exhausted (worn down after prolonged strain) is a temporary regional status, built in the Step 286 revision with the same architecture as Volatile: data-driven from data/rules/status_interactions.json, independent of crisis stages, 48 h configurable duration with automatic expiry, no self-stacking (giving it again only renews the time), every modifier removed on expiry or removal, saved with the country.",
+      "Effects from its matrix row through the central modifier manager: Damage ×0.85 and Recovery ×0.70 on that country; Upkeep ×1.30 world-wide by share (+0.51% for one country of 59, +30% only if every country is Exhausted); Influence ×0.90 and Research ×0.80 pending.",
+      "Applied and removed with the DEBUG toggle \"Make Exhausted (48 h)\". Natural activation is pending for Phase 15 (status_activation)."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "its row, available, duration_hours 48 (Step 286 revision)"
+      ]
+    ],
+    tests: [
+      "test_four_statuses (8 checks for Exhausted, 32 in all, all pass): DEBUG toggle; applied for 48 h with a notice; its matrix modifiers on that country; upkeep share; crisis stage unchanged; panel lists the effects; no stacking on renewal; expiry after 48 h removes every modifier."
+    ],
+    verify: [
+      "Select a country, press DEBUG \"Make Exhausted (48 h)\", read the effects in the country panel, and let 48 simulated hours pass to see it expire."
+    ],
+    note: "No new code in this step: it was delivered by the Step 286 revision and verified here."
+  },
+  {
+    n: 289,
+    date: "9 Dec 2026",
+    title: "Adapted status",
+    changed: [
+      "Adapted (hardened against repeated harm) is a temporary regional status, built in the Step 286 revision with the same architecture as Volatile: data-driven from data/rules/status_interactions.json, independent of crisis stages, 48 h configurable duration with automatic expiry, no self-stacking (giving it again only renews the time), every modifier removed on expiry or removal, saved with the country.",
+      "Effects from its matrix row through the central modifier manager: Damage ×0.60 and Recovery ×1.20 on that country; Influence ×0.80 and Research ×1.10 pending; Upkeep ×1.00 changes nothing. Separate from the sector Adaptation mechanic (both can reduce harm).",
+      "Applied and removed with the DEBUG toggle \"Make Adapted (48 h)\". Natural activation is pending for Phase 15 (status_activation)."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "its row, available, duration_hours 48 (Step 286 revision)"
+      ]
+    ],
+    tests: [
+      "test_four_statuses (8 checks for Adapted, 32 in all, all pass): DEBUG toggle; applied for 48 h with a notice; its matrix modifiers on that country; upkeep share; crisis stage unchanged; panel lists the effects; no stacking on renewal; expiry after 48 h removes every modifier."
+    ],
+    verify: [
+      "Select a country, press DEBUG \"Make Adapted (48 h)\", read the effects in the country panel, and let 48 simulated hours pass to see it expire."
+    ],
+    note: "No new code in this step: it was delivered by the Step 286 revision and verified here."
+  },
+  {
+    n: 290,
+    date: "9 Dec 2026",
+    title: "Resonant status",
+    changed: [
+      "Resonant (amplifies whatever passes through it) is a temporary regional status, built in the Step 286 revision with the same architecture as Volatile: data-driven from data/rules/status_interactions.json, independent of crisis stages, 48 h configurable duration with automatic expiry, no self-stacking (giving it again only renews the time), every modifier removed on expiry or removal, saved with the country.",
+      "Effects from its matrix row through the central modifier manager: Damage ×1.10 on that country (Recovery ×1.00 registers nothing); Upkeep ×1.10 world-wide by share (+0.17% for one country of 59); Influence ×1.30 and Research ×1.15 pending.",
+      "Applied and removed with the DEBUG toggle \"Make Resonant (48 h)\". Natural activation is pending for Phase 15 (status_activation)."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "its row, available, duration_hours 48 (Step 286 revision)"
+      ]
+    ],
+    tests: [
+      "test_four_statuses (8 checks for Resonant, 32 in all, all pass): DEBUG toggle; applied for 48 h with a notice; its matrix modifiers on that country; upkeep share; crisis stage unchanged; panel lists the effects; no stacking on renewal; expiry after 48 h removes every modifier."
+    ],
+    verify: [
+      "Select a country, press DEBUG \"Make Resonant (48 h)\", read the effects in the country panel, and let 48 simulated hours pass to see it expire."
+    ],
+    note: "No new code in this step: it was delivered by the Step 286 revision and verified here."
+  },
+  {
+    n: 291,
+    date: "9 Dec 2026",
+    title: "Statuses interact through the modifier manager",
+    changed: [
+      "New permanent rule: every modifier has an independently identifiable source, and related groups of modifiers get configurable stacking limits where needed. This is an architecture change, not a balance change; the existing clamp values stay until Phase 21.",
+      "Each regional status now registers its own source, status:<country>:<status> (e.g. Status: Volatile (United States) in the inspector), holding its own matrix cells. The old single combined source status:<country> is removed, so nothing applies twice.",
+      "The central modifier manager combines them: it now supports stacking groups. Status modifiers share the group \"status\"; the manager multiplies them (the same multiplicative stacking as before) and keeps their combined multiplier per statistic within the group's limit, 0.5–2.0, which StatusInteractions sets from the combine settings in data/rules/status_interactions.json. The limit applies only to the status group, never to crisis, recovery, research or opposition modifiers.",
+      "The developer modifier inspector shows each status's contribution and, under each affected statistic, the combined multiplier before and after the limit, e.g. \"= status group in Canada: ×0.459 combined → ×0.5 after limit [0.5–2] (3 sources)\".",
+      "Expiry or removal unregisters only that status's source; re-registering replaces a source, so nothing is ever registered twice. The world-wide upkeep share stays one source per effect (status_share:upkeep), computed exactly as before.",
+      "Numbers are unchanged: all 31 combinations of the five statuses give exactly the old values."
+    ],
+    files: [
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "stacking groups: set_stacking_limit, grouped combine, get_group_combination(s)"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "one source per status, old combined source removed"
+      ],
+      [
+        "scripts/simulation/status_interaction_matrix.gd",
+        "sets the status group's limit"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "per-status source names, group before/after line"
+      ]
+    ],
+    tests: [
+      "New test_status_sources, 21 checks, all pass: each status's own source and no old combined source; three statuses combine and clamp 0.459 → 0.5 in the manager; all 31 status combinations match the old values exactly; an unrelated multiplier and the crisis −25% stay outside the clamp; the limit is configurable and reloads from data; no duplicates; expiry removes only that status's source; upkeep share unchanged; inspector source names, before/after line and rows; a new game clears everything. The 24 tests it touches (the four status tests, the matrix, every modifier-engine test, the inspector, synergies, anti-synergies, crisis stages, recovery, opposition abilities, determinism, stat registry) and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Open the DEBUG modifier inspector, select a country and make it Quarantine, Exhausted and Adapted: Incoming damage lists three Status sources and \"×0.459 combined → ×0.5 after limit\". Remove one and watch its row disappear."
+    ],
+    note: "Clamp values stay 0.5–2.0 until Phase 21."
+  },
+  {
+    n: 292,
+    date: "9 Dec 2026",
+    title: "Status stacking limits",
+    changed: [
+      "New permanent rule: individual status definitions control their own stacking limits, while the central modifier manager enforces the overall mathematical limits. Which statuses benefit from several stacks is decided in Phase 21 (The Simulation Laboratory).",
+      "Each status in data/rules/status_interactions.json has max_stacks, 1 for all five, so gameplay is exactly as before: giving a status again only renews its time.",
+      "With max_stacks above 1, each instance has its own modifier source (status:<country>:<status> for the first, :2, :3… for the others), its own duration and its own timer, and expires on its own, removing only its modifiers. Instances multiply like separate statuses, with no diminishing effect. At the cap, giving the status again refreshes the instance with the shortest time left.",
+      "The modifier manager's combined status clamp (0.5–2.0) is unchanged and applies whatever the stack count, e.g. four Volatile instances: Damage 1.25⁴ = 2.44 → 2.0. The world-wide upkeep share counts stacks under the same clamp.",
+      "Stack count, maximum and each instance's time are shown in the country panel (\"VOLATILE ×2 … stacks 2 of 3, 40 h, 12 h left\"), the Crisis Pressure tooltip (Statuses section), the DEBUG toggle tooltip and the modifier inspector (\"instance 2 of 3 (max 3)   12 h left\"). Instances are saved; older saves load as one instance."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "max_stacks 1 on all five"
+      ],
+      [
+        "scripts/simulation/status_interaction_matrix.gd",
+        "get_max_stacks, get_stacked_multiplier"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "instances, per-instance sources and expiry, refresh shortest at the cap"
+      ],
+      [
+        "scripts/simulation/country_state.gd",
+        "status_hours per instance (saved)"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "stack display and tooltip"
+      ],
+      [
+        "scripts/ui/debug_status_button.gd",
+        "stack tooltip"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "instance, maximum and time per source"
+      ]
+    ],
+    tests: [
+      "New test_status_stacking, 24 checks, all pass: max_stacks 1 everywhere keeps the renew-only behaviour; a 3-stack Volatile gets three instances with their own sources and durations; at the cap the shortest instance is refreshed; instances expire independently, each removing only its modifiers; 4 stacks clamp 2.44 → 2.0; upkeep share counts stacks; panel, tooltip, debug and inspector show stacks and times; saves, including older ones; removal clears every instance. The 16 tests it touches (the other status tests, matrix, country state, crisis stages, crisis display and overlay, inspector, recovery, permanent collapse, stage notices, panel, determinism, stat registry) and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Set \"max_stacks\": 3 on Volatile in data/rules/status_interactions.json, restart, then call WorldState.set_country_status repeatedly (the DEBUG toggle adds one instance and removes all): the panel, Crisis Pressure tooltip and inspector show each instance and its time. Set it back to 1 afterwards."
+    ],
+    note: "max_stacks stays 1 for all statuses until Phase 21."
+  },
+  {
+    n: 293,
+    date: "9 Dec 2026",
+    title: "Status tooltips",
+    changed: [
+      "Hovering the Crisis Pressure row of a country with statuses now explains them below the stage text: a Statuses section (temporary conditions, separate from the crisis stage).",
+      "For each status: its description, stacks and time left (\"stacks 1 of 1, 31 h left\"), then every effect in numbers and what it does, e.g. \"Damage ×1.25: Incoming damage in this country +25%\", \"Upkeep ×1.20: All AI upkeep +20% world-wide, scaled by the share of countries with it (now +0.339%)\", \"Influence ×0.65: not active yet (no game statistic for it)\", and \"No change: Influence, Research\" for ×1.00 cells. Stacked statuses show the per-stack value and the total (\"×1.25 per stack (×2.441 with 4)\").",
+      "It ends with the combined values of all the country's statuses from the modifier manager, limited to ×0.5–×2, showing the value before the limit when it was clamped (\"Incoming damage ×0.5 (×0.459 before the limit)\").",
+      "The tooltip updates every simulated hour and disappears when the country has no statuses. No values or rules changed."
+    ],
+    files: [
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "status_tooltip: effects in numbers and combined values"
+      ]
+    ],
+    tests: [
+      "New test_status_tooltips, 8 checks, all pass: no section without statuses; the full text for Volatile + Quarantine; shown after the stage text; hours update; clamped and unclamped combined values; world-wide share; the section disappears with the statuses. The 10 tests it touches (the other status tests, crisis stages, crisis display, panel, recovery, permanent collapse) and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Select a country, press DEBUG \"Make Volatile\" and \"Make Quarantine\", then hover the Crisis Pressure row: the tooltip lists both statuses, their effects in numbers and the combined values."
+    ],
+    note: ""
+  },
+  {
+    n: "C285–293",
+    date: "9 Dec 2026",
+    title: "Checkpoint: the status matrix as a balancing tool",
+    changed: [
+      "Checkpoint for Steps 285–293, no new features: the full regression was run and a checkpoint test written around the goal for the matrix: it should become one of the main balancing tools, changing how many mechanics interact without rewriting any of them.",
+      "Steps 285–293 at a glance: a data-driven matrix of five fictional regional statuses (Volatile, Quarantine, Exhausted, Adapted, Resonant) × five effects. Statuses are temporary, independent of crisis stages, with per-status duration and max_stacks. Each instance has its own modifier source, combined by the central modifier manager under the status group's 0.5–2.0 limit. Tooltips and the inspector explain every number. What gives a country a status during play waits for Phase 15.",
+      "The full regression (184 tests plus the 4 permanent ones) found three outdated expectations in older tests, no game bugs: the 100-hour stillness checks in the Checkpoint 3 and 4 tests now ignore quiet_hours (the hours-since-damage counter from Step 283, which counts every hour by design); the Checkpoint 3 globals list now includes StatusInteractions (Step 285); and the sector debug-menu check skips the status toggles added in Step 286."
+    ],
+    files: [
+      [
+        "(no game files changed)",
+        "checkpoint test and three test updates only"
+      ]
+    ],
+    tests: [
+      "Checkpoint test (test_checkpoint_matrix), 10 checks, all pass. Every change is a data edit only.",
+      "As shipped: Volatile harm ×1.25, recovery ×0.9, upkeep share +20% ÷ countries, 48 h, 1 stack.",
+      "Rebalanced in data (Damage 1.5, Recovery 0.8, Upkeep 1.4, 24 h, 2 stacks, limit 1.8): harm ×1.5, recovery ×0.8, upkeep share doubles, 24 h; two stacks give 2.25, clamped to 1.8; a country without statuses is untouched; the tooltip shows the new numbers; both instances expire and every modifier goes.",
+      "Connecting the Influence column to an existing per-country statistic in data makes Quarantine's ×0.65 work with no code (a test demonstration only; the shipped file leaves it unconnected).",
+      "Reloading the shipped file restores every value.",
+      "Full regression: all 184 tests and the 4 permanent tests pass after the three test updates."
+    ],
+    verify: [
+      "Edit a value in data/rules/status_interactions.json (for example Volatile damage 1.25 → 1.5), restart, make a country Volatile with DEBUG and hover its Crisis Pressure row: the new number is used and explained. Put the value back afterwards."
+    ],
+    note: "The test's Influence connection is only a demonstration; which statistic the Influence and Research columns should scale is still to be decided."
   }
 ]);

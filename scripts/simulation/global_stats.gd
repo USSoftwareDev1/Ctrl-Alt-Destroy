@@ -19,7 +19,8 @@ static func weighted_average(states: Array, value_attribute: StringName, weight_
 	var weights := 0.0
 	var plain := 0.0
 	for s in states:
-		var v: float = s.get_value(value_attribute)
+		# one of the 14 attributes, or another country value (e.g. crisis_pressure)
+		var v: float = s.get_value(value_attribute) if s.is_attribute(value_attribute) else float(s.get(value_attribute))
 		var w: float = s.get_value(weight_attribute)
 		total += v * w
 		weights += w
@@ -35,6 +36,16 @@ static func global_stability(states: Array, config: Resource = null) -> float:
 	if config == null:
 		config = load(CONFIG_PATH)
 	return weighted_average(states, config.stability_attribute, config.weight_attribute)
+
+
+## Global crisis pressure (Phase 14): countries' Crisis Pressure averaged,
+## weighted by their population weight (0–100): how much crisis stress the
+## world as a whole is under. A small country in collapse moves it less than a
+## large one.
+static func global_crisis_pressure(states: Array, config: Resource = null) -> float:
+	if config == null:
+		config = load(CONFIG_PATH)
+	return weighted_average(states, config.crisis_attribute, config.weight_attribute)
 
 
 ## Global AI influence: countries' AI influence averaged, weighted by their

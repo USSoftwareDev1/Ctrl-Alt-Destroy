@@ -117,6 +117,8 @@ var boost: float = 1.0
 var _by_target := {}   # target -> Array of {operation, value, source}
 var _by_country := {}  # country id -> {target -> Array}: timed country modifiers
 var _registered := {}  # source -> Array of {"stat", "kind", "value", "count", "condition", …}
+# Stacking group -> {"min", "max"} on the group's combined multiplier.
+var _stacking_limits := {}
 var _cond_state := {}  # "source|index" -> condition met at the last refresh
 var _in_refresh := false
 var _recheck := false  # a resource changed during a refresh: check conditions again after it
@@ -206,9 +208,9 @@ func refresh(reason: String = "") -> void:
 				rv = strengthen(r.stat, op, r.value)
 			rv = amplify(source, r.kind, r.stat, rv)
 			if r.country == "":
-				add_modifier(r.stat, op, rv, source, r.count)
+				add_modifier(r.stat, op, rv, source, r.count, r.get("group", ""))
 			else:
-				_add_country_modifier(r.country, r.stat, op, rv, source)
+				_add_country_modifier(r.country, r.stat, op, rv, source, r.get("group", ""))
 	_apply_to_player(reason)
 	_in_refresh = false
 	modifiers_changed.emit()
@@ -373,6 +375,18 @@ func get_used_targets() -> Array:
 				out.append({"target": String(k), "source": "world meter " + id})
 			if def.growth_target != "":
 				out.append({"target": def.growth_target, "source": "world meter " + id})
+	if world and world.has_method("get_crisis_stages"):
+		for st in world.get_crisis_stages():
+			for m in st.modifiers + st.share_modifiers:
+				out.append({"target": String(m.get("target", "")), "source": "crisis stage " + st.id})
+	if world and world.has_method("get_recovery_modifier_list"):
+		for m in world.get_recovery_modifier_list():
+			out.append({"target": String(m.target), "source": "regional recovery"})
+	var si := get_node_or_null(^"/root/StatusInteractions")
+	if si:
+		for eid in si.get_effect_ids():
+			if si.get_effect_target(eid) != "":
+				out.append({"target": si.get_effect_target(eid), "source": "status effect " + eid})
 	return out
 
 
@@ -449,7 +463,13 @@ func register_multiplier(source: String, stat: String, factor: float, count: int
 ## lasts until the timed effect unregisters its source (unregister_source)
 ## when it ends; it is not strengthened by the positive_effects boost. Same
 ## validation as the other kinds. Takes effect at the next refresh().
-func register_temporary(source: String, stat: String, operation: String, value: float, country_id: String = "", hours: int = 0) -> bool:
+##
+## `group` (optional) puts the modifier in a stacking group (e.g. "status"):
+## the multipliers of one group on one statistic (and country) are multiplied
+## together and the result is kept within that group's stacking limit
+## (set_stacking_limit) before it combines with every other modifier. The
+## limit never touches modifiers outside the group.
+func register_temporary(source: String, stat: String, operation: String, value: float, country_id: String = "", hours: int = 0, group: String = "") -> bool:
 	var kind := ""
 	for k in KIND_OPERATIONS:
 		if KIND_OPERATIONS[k] == operation:
@@ -463,7 +483,68 @@ func register_temporary(source: String, stat: String, operation: String, value: 
 	if not _register(source, stat, kind, value, 1, country_id, false, true):
 		return false
 	_registered[source].back()["hours_left"] = maxi(0, hours)
+	_registered[source].back()["group"] = group
 	return true
+
+
+# ---- stacking groups -------------------------------------------------------
+# Related modifiers can share a stacking group with a configurable limit on
+# their combined multiplier (e.g. the regional statuses: 0.5–2.0, set by
+# StatusInteractions from data/rules/status_interactions.json). Each modifier
+# keeps its own source; only the group's combined multiplier is limited.
+
+## Sets (or replaces) a group's limit on its combined multiplier. Takes effect
+## at the next refresh().
+func set_stacking_limit(group: String, min_factor: float, max_factor: float) -> void:
+	if group == "" or is_nan(min_factor) or is_nan(max_factor):
+		return
+	_stacking_limits[group] = {"min": minf(min_factor, max_factor), "max": maxf(min_factor, max_factor)}
+
+
+## A group's limit {"min", "max"}, or {} if it has none.
+func get_stacking_limit(group: String) -> Dictionary:
+	return _stacking_limits.get(group, {}).duplicate()
+
+
+## The combined multiplier of one group on one statistic, as it applies in one
+## country (country "" = only the world-wide ones): {"group", "stat",
+## "country", "raw" (product before the limit), "clamped" (after it), "min",
+## "max", "sources": [{source, value}]}, or {} if the group has nothing there.
+func get_group_combination(group: String, stat: String, country_id: String = "") -> Dictionary:
+	var mods: Array = _by_target.get(stat, []) + (_by_country.get(country_id, {}).get(stat, []) if country_id != "" else [])
+	var raw := 1.0
+	var sources := []
+	for m in mods:
+		if m.get("group", "") == group and m.operation == "multiply":
+			raw *= pow(m.value, m.count)
+			sources.append({"source": m.source, "value": m.value})
+	if sources.is_empty():
+		return {}
+	var lim: Dictionary = _stacking_limits.get(group, {})
+	return {"group": group, "stat": stat, "country": country_id, "raw": raw,
+		"clamped": clampf(raw, lim.min, lim.max) if not lim.is_empty() else raw,
+		"min": lim.get("min"), "max": lim.get("max"), "sources": sources}
+
+
+## Every group combination now in force, for the inspector: one per (group,
+## statistic, country) that has grouped modifiers.
+func get_group_combinations() -> Array:
+	var keys := {}
+	for t in _by_target:
+		for m in _by_target[t]:
+			if m.get("group", "") != "":
+				keys["%s|%s|" % [m.group, t]] = [m.group, t, ""]
+	for c in _by_country:
+		for t in _by_country[c]:
+			for m in _by_country[c][t]:
+				if m.get("group", "") != "":
+					keys["%s|%s|%s" % [m.group, t, c]] = [m.group, t, c]
+	var out := []
+	for k in keys:
+		var g: Dictionary = get_group_combination(keys[k][0], keys[k][1], keys[k][2])
+		if not g.is_empty():
+			out.append(g)
+	return out
 
 
 ## Counts every temporary modifier with a duration down by one simulated hour
@@ -559,7 +640,7 @@ func get_inspection() -> Array:
 			var on := MODIFIER_CONDITION.is_met(r.condition, state)
 			by_stat.get_or_add(r.stat, []).append({"source": source, "kind": r.kind, "value": v, "count": r.count, "amplified": amp,
 				"country": r.country, "temporary": r.temporary, "hours_left": r.get("hours_left", 0),
-				"condition": r.condition.duplicate(), "active": on})
+				"condition": r.condition.duplicate(), "active": on, "group": r.get("group", "")})
 	for t in _by_target:
 		for m in _by_target[t]:
 			if m.operation == "unlock":
@@ -591,7 +672,7 @@ func get_inspection() -> Array:
 
 ## Adds one active modifier (counted `count` times). Used by refresh(); also
 ## handy for tests. Unknown operations are reported and ignored.
-func add_modifier(target: String, operation: String, value: float, source: String = "", count: int = 1) -> void:
+func add_modifier(target: String, operation: String, value: float, source: String = "", count: int = 1, group: String = "") -> void:
 	if target.is_empty() or count < 1:
 		return
 	if operation not in ["add", "multiply", "percent", "unlock", "bonus_scale"]:
@@ -602,18 +683,30 @@ func add_modifier(target: String, operation: String, value: float, source: Strin
 		return
 	if not _by_target.has(target):
 		_by_target[target] = []
-	_by_target[target].append({"operation": operation, "value": value, "source": source, "count": count})
+	_by_target[target].append(_with_group({"operation": operation, "value": value, "source": source, "count": count}, group))
 
 
 # A timed modifier that applies to one country only.
-func _add_country_modifier(country_id: String, target: String, operation: String, value: float, source: String) -> void:
+func _add_country_modifier(country_id: String, target: String, operation: String, value: float, source: String, group: String = "") -> void:
 	if target.is_empty() or operation not in ["add", "multiply", "percent", "bonus_scale"] or is_nan(value) or (operation in ["multiply", "bonus_scale"] and value < 0.0):
 		push_error("Modifiers: invalid timed modifier %s %s on '%s' (from '%s')" % [operation, value, target, source])
 		return
 	var per: Dictionary = _by_country.get_or_add(country_id, {})
 	if not per.has(target):
 		per[target] = []
-	per[target].append({"operation": operation, "value": value, "source": source, "count": 1})
+	per[target].append(_with_group({"operation": operation, "value": value, "source": source, "count": 1}, group))
+
+
+# Tags a modifier with its stacking group and that group's limit (so the
+# static combine() can apply it).
+func _with_group(m: Dictionary, group: String) -> Dictionary:
+	if group != "":
+		m["group"] = group
+		var lim: Dictionary = _stacking_limits.get(group, {})
+		if not lim.is_empty():
+			m["group_min"] = lim.min
+			m["group_max"] = lim.max
+	return m
 
 
 ## `base` combined with every active modifier for `target` that applies to
@@ -689,6 +782,7 @@ static func combine(base: float, modifiers: Array) -> float:
 	var bonus_pct := 0.0
 	var bonus_scale := 1.0
 	var factor := 1.0
+	var groups := {}   # stacking group -> [product, min or null, max or null]
 	for m in modifiers:
 		var n: int = m.get("count", 1)
 		var v := float(m.get("value", 0.0))
@@ -701,9 +795,17 @@ static func combine(base: float, modifiers: Array) -> float:
 				else:
 					percent += v * n
 			"multiply":
-				factor *= pow(v, n)
+				var g := String(m.get("group", ""))
+				if g == "":
+					factor *= pow(v, n)
+				else:
+					var e: Array = groups.get_or_add(g, [1.0, m.get("group_min"), m.get("group_max")])
+					e[0] *= pow(v, n)
 			"bonus_scale":
 				bonus_scale *= pow(v, n)
+	for g in groups:
+		var e: Array = groups[g]
+		factor *= clampf(e[0], e[1], e[2]) if e[1] != null and e[2] != null else e[0]
 	var sum := base + added
 	percent += bonus_pct * bonus_scale
 	# penalties can remove at most 100%

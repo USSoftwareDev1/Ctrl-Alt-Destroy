@@ -1,5 +1,5 @@
 {
-  "about": "Pending dependencies: things already built that a later phase must connect to (statistics whose effects wait for a system, signals nothing listens to yet). Statistics no system reads yet are also marked pending_system in data/rules/stat_registry.json. Each entry: id, kind (stat | signal | hook), what, source (the step that created it), phase (who will connect it), note.",
+  "about": "Pending dependencies: things already built that a later phase must connect to (statistics whose effects wait for a system, signals nothing listens to yet). Statistics no system reads yet are also marked pending_system in data/rules/stat_registry.json. Each entry: id, kind (stat | signal | hook), what, source (the step that created it), phase (who will connect it), note. status (optional): how far a dependency has been connected so far.",
   "dependencies": [
     {
       "id": "offline_resilience",
@@ -23,7 +23,8 @@
       "what": "WorldState.get_general_recovery_factor(): the general recovery multiplier (Global Recovery Protocol ×1.2)",
       "source": "Step 258",
       "phase": "Phase 14: Global Stability and Crisis Engine",
-      "note": "World stability recovery must apply it once per recovery calculation."
+      "note": "World stability recovery must apply it once per recovery calculation.",
+      "status": "connected in Step 277 for world stability recovery (sector recovery since Step 258)"
     },
     {
       "id": "opposition_resistance",
@@ -56,6 +57,55 @@
       "source": "Steps 245 and 268",
       "phase": "Not yet assigned: the system that gives coalition unity its gameplay effect",
       "note": "Until it does something, the opposition never uses Coalition Summit (no Defense Budget spent on a pending effect)."
+    },
+    {
+      "id": "event_probability",
+      "kind": "stat",
+      "what": "Per-country event probability (Emergency crisis stage +50%)",
+      "source": "Step 275",
+      "phase": "Random regional events (not yet scheduled)",
+      "note": "Use get_value_for(\"event_probability\", country, 1) when rolling regional events."
+    },
+    {
+      "id": "country_collapsed",
+      "kind": "signal",
+      "what": "WorldState.country_collapsed / country_collapse_ended (a country entering or leaving the Collapsed crisis stage)",
+      "source": "Step 275",
+      "phase": "Later Phase 14 steps; outcomes only through the GameOutcomeManager (Phases 17–18)",
+      "note": "Collapse never ends the game by itself."
+    },
+    {
+      "id": "initial_raw_collapse",
+      "kind": "save",
+      "what": "WorldState's campaign-start raw collapse (get_initial_raw_collapse / restore_initial_raw_collapse), which Global Collapse is normalised against",
+      "source": "Step 281",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the world and restore it on load; never recalculate it during a campaign."
+    },
+    {
+      "id": "permanent_collapse_effects",
+      "kind": "effect",
+      "what": "What permanent collapse changes for a country (CountryState.permanently_collapsed, WorldState.is_permanently_collapsed / country_permanently_collapsed). Step 282 only marks the state after permanent_collapse_hours in a row Collapsed; it changes no pressure, stability, recovery, score or outcome.",
+      "source": "Step 282",
+      "phase": "Phase 14, Step 283 onward (collapse recovery)",
+      "note": "Temporary and permanent collapse stay distinct; outcomes only through the GameOutcomeManager."
+    },
+    {
+      "id": "status_interaction_matrix",
+      "kind": "hook",
+      "what": "The status interaction matrix (StatusInteractions autoload, data/rules/status_interactions.json): get_multiplier / get_combined_multiplier / apply for the fictional statuses Volatile, Quarantine, Exhausted, Adapted and Resonant on Damage, Recovery, Influence, Research and Upkeep. Step 285 only builds the table; no system places these statuses or reads the multipliers yet.",
+      "source": "Step 285",
+      "phase": "The step that introduces these statuses (not yet scheduled); balance in Phase 21",
+      "note": "Apply through the central modifier manager when connected; a status never stacks with itself; values are invented, provisional balance coefficients.",
+      "status": "Step 286: connected (Damage → incoming_damage per country, Recovery → country_recovery per country, Upkeep → upkeep world-wide by share). Step 286 (revised): all five statuses available as temporary regional statuses (duration_hours, automatic expiry, no self-stacking). The Influence and Research columns have no statistic yet, so their cells change nothing in play."
+    },
+    {
+      "id": "status_activation",
+      "kind": "hook",
+      "what": "Natural gameplay activation of the regional statuses (Volatile, Quarantine, Exhausted, Adapted, Resonant): what gives a country a status during play. WorldState.set_country_status(country, status, true[, hours]) is the entry point; today only the DEBUG toggles call it.",
+      "source": "Step 286 (revised)",
+      "phase": "Phase 15: event system",
+      "note": "Statuses stay independent of crisis stages (never tied to a stage automatically) but coexist with them. No activation conditions before Phase 15."
     }
   ]
 }

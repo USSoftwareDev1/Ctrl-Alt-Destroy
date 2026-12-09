@@ -235,8 +235,10 @@ func _compute_colors() -> bool:
 				if o.sector != &"":
 					var sec = s.get_sector(o.sector)
 					c = color_for_value(sec.health) if sec else land
-				else:
+				elif s.is_attribute(o.attribute):
 					c = color_for_value(s.get_value(o.attribute))
+				else:
+					c = color_for_value(float(s.get(o.attribute)))   # a country value that isn't one of the 14 attributes, e.g. crisis_pressure
 		if _colors.get(r.id) != c:
 			_colors[r.id] = c
 			changed = true

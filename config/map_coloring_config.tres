@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=12 format=3]
+[gd_resource type="Resource" load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/map_coloring_config.gd" id="1_mc"]
 [ext_resource type="Script" path="res://scripts/ui/map_overlay.gd" id="2_ov"]
@@ -47,6 +47,18 @@ attribute = &"alert_level"
 gradient = SubResource("Gradient_alert")
 description = "Alert level: dark grey at 0, orange at 50, bright yellow at 100."
 
+[sub_resource type="Gradient" id="Gradient_crisis"]
+interpolation_mode = 1
+offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8, 0.95)
+colors = PackedColorArray(0.13, 0.5, 0.26, 1, 0.62, 0.62, 0.16, 1, 0.78, 0.5, 0.12, 1, 0.82, 0.32, 0.1, 1, 0.75, 0.12, 0.1, 1, 0.38, 0.04, 0.08, 1)
+
+[sub_resource type="Resource" id="Overlay_crisis"]
+script = ExtResource("2_ov")
+display_name = "Crisis"
+attribute = &"crisis_pressure"
+gradient = SubResource("Gradient_crisis")
+description = "Crisis Pressure by stage: green Stable (0–19), yellow Strained (20–39), amber Unstable (40–59), orange Emergency (60–79), red Systemic crisis (80–94), dark crimson Collapsed (95–100)."
+
 [sub_resource type="Gradient" id="Gradient_sector"]
 offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)
 colors = PackedColorArray(0.3, 0.04, 0.04, 1, 0.62, 0.16, 0.08, 1, 0.66, 0.46, 0.1, 1, 0.42, 0.56, 0.16, 1, 0.13, 0.55, 0.26, 1)
@@ -54,7 +66,7 @@ colors = PackedColorArray(0.3, 0.04, 0.04, 1, 0.62, 0.16, 0.08, 1, 0.66, 0.46, 0
 [resource]
 script = ExtResource("1_mc")
 enabled = true
-overlays = Array[Resource]([SubResource("Overlay_stability"), SubResource("Overlay_security"), SubResource("Overlay_ai"), SubResource("Overlay_alert")])
+overlays = Array[Resource]([SubResource("Overlay_stability"), SubResource("Overlay_security"), SubResource("Overlay_ai"), SubResource("Overlay_alert"), SubResource("Overlay_crisis")])
 default_overlay = 0
 sector_overlays = true
 sector_gradient = SubResource("Gradient_sector")

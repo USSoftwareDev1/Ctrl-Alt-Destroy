@@ -1,0 +1,82 @@
+{
+  "about": "Regional crisis stages (Phase 14): every country's Crisis Pressure (0–100) puts it in one stage, the highest whose min_pressure it has reached; it leaves a stage as soon as its pressure falls below that threshold. Stages are cumulative: a country gets the modifiers of its own stage and of every stage below it, once each, so penalties pile up as pressure rises. modifiers: [{target (a statistic in data/rules/stat_registry.json), operation (add | percent | multiply), value}] apply to that country only. share_modifiers: [{target, operation, max_value}] are world-wide penalties proportional to the share of countries in this stage or worse, capped at max_value: max_value × (countries in this stage or worse ÷ all countries), one global modifier recalculated whenever stages change (e.g. Data income −25% × share). collapse: true marks the Collapsed state: temporary (not permanent collapse), announced once in the terminal, signal country_collapsed once on entering and country_collapse_ended on leaving; it never ends the game by itself. All values are provisional balancing values (Phase 21).",
+  "stages": [
+    {
+      "stage": 0,
+      "id": "stable",
+      "name": "Stable",
+      "min_pressure": 0,
+      "description": "Normal operation.",
+      "modifiers": []
+    },
+    {
+      "stage": 1,
+      "id": "strained",
+      "name": "Strained",
+      "min_pressure": 20,
+      "description": "Minor generic resource penalty: the AI's Data income is cut in proportion to the share of countries that are Strained or worse, up to 25% when all are.",
+      "modifiers": [],
+      "share_modifiers": [
+        {
+          "target": "passive_data",
+          "operation": "percent",
+          "max_value": -25
+        }
+      ]
+    },
+    {
+      "stage": 2,
+      "id": "unstable",
+      "name": "Unstable",
+      "min_pressure": 40,
+      "description": "Recovery effectiveness reduced: the country's sectors recover 25% slower.",
+      "modifiers": [
+        {
+          "target": "country_recovery",
+          "operation": "percent",
+          "value": -25,
+          "scope": "country"
+        }
+      ]
+    },
+    {
+      "stage": 3,
+      "id": "emergency",
+      "name": "Emergency",
+      "min_pressure": 60,
+      "description": "Increased event probability (pending: random regional events).",
+      "modifiers": [
+        {
+          "target": "event_probability",
+          "operation": "percent",
+          "value": 50,
+          "scope": "country"
+        }
+      ]
+    },
+    {
+      "stage": 4,
+      "id": "systemic_crisis",
+      "name": "Systemic crisis",
+      "min_pressure": 80,
+      "description": "Severe stability penalty: the country loses 0.5 extra stability every hour.",
+      "modifiers": [
+        {
+          "target": "regional_stability_drain",
+          "operation": "add",
+          "value": 0.5,
+          "scope": "country"
+        }
+      ]
+    },
+    {
+      "stage": 5,
+      "id": "collapsed",
+      "name": "Collapsed",
+      "min_pressure": 95,
+      "description": "The region enters the collapse state.",
+      "collapse": true,
+      "modifiers": []
+    }
+  ]
+}

@@ -4,7 +4,8 @@ extends Resource
 
 ## Name shown on the selector button.
 @export var display_name: String = ""
-## CountryState attribute the colour follows.
+## CountryState value the colour follows: one of its attributes, or another
+## 0–100 country value such as crisis_pressure (Crisis Pressure).
 @export var attribute: StringName = &"social_stability"
 ## If set, the colour follows this sector's Health in each country instead of
 ## `attribute` (an id from data/world/sectors.json). Sector overlays are made

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/crisis_config.gd" id="1_crisis"]
+
+[resource]
+script = ExtResource("1_crisis")
+start_crisis_pressure = 0.0
+sector_pressure_scale = 1.0
+pressure_rise_per_hour = 2.0
+pressure_fall_per_hour = 1.0
+stability_loss_threshold = 20.0
+stability_loss_sustain_hours = 24
+stability_loss_per_hour_at_max = 1.0
+stability_recovery_threshold = 20.0
+stability_recovery_per_hour = 0.5
+collapse_instability_weight = 0.5
+collapse_pressure_weight = 0.5
+collapsed_country_score = 100.0
+permanent_collapse_hours = 72
+recovery_quiet_hours = 12
+recovery_sector_bonus = 50.0
+recovery_pressure_fall_bonus = 100.0
+recovery_end_pressure = 40.0
+notify_stage_changes = true

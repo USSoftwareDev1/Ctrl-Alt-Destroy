@@ -1,0 +1,25 @@
+{
+  "about": "Status interaction matrix (Step 285): invented balance coefficients for fictional gameplay statuses, not representations of real infrastructure relationships. statuses: the rows, each {id, name, description}. effects: the columns (game effects a status can scale), each {id, name, description}. matrix: status id -> {effect id: multiplier}. A multiplier above 1 amplifies that game effect, below 1 weakens it, exactly 1 is neutral; a missing cell counts as 1 and is reported. An increase is not necessarily good for the player. Multipliers must be positive numbers. combine: how several statuses on the same target meet: their multipliers are multiplied together (each status counted once, however often it is listed) and the result is clamped to combined_min..combined_max. Each effect may name the statistic it scales: target (a stat_registry id; empty = not connected yet, so that column changes nothing in play) and scope: country = a per-country modifier on each country with the status (the combined multiplier of its statuses, registered as a multiplier), global_share = a world-wide modifier scaled by the share of countries (each country contributes its combined multiplier − 1, divided by the number of countries, so it is share-based and capped at the matrix value when every country has it). Statuses are temporary regional conditions, independent of crisis stages (they can coexist; neither causes the other). A status is playable only with available true (all five since Step 286, revised) and lasts duration_hours simulated hours (default 48, at least 1), then expires and all its modifiers are removed; max_stacks (Step 292, default 1, at least 1) is how many instances of the same status a country can carry at once: each instance has its own modifier source, duration and timer and they multiply like different statuses (no diminishing effect); at the cap, giving it again refreshes the instance with the shortest time left. With max_stacks 1 a status never stacks with itself and giving it again only renews its time. The modifier manager still keeps the combined status multiplier within combine (0.5-2.0) whatever the stack count. What gives a status during play is pending (Phase 15 event system); for now only the DEBUG controls do. All values are provisional balancing values (Phase 21).",
+  "combine": { "combined_min": 0.5, "combined_max": 2.0 },
+  "effects": [
+    { "id": "damage",    "name": "Damage",    "description": "Harm dealt to the target", "target": "incoming_damage", "scope": "country" },
+    { "id": "recovery",  "name": "Recovery",  "description": "How fast the target recovers", "target": "country_recovery", "scope": "country" },
+    { "id": "influence", "name": "Influence", "description": "AI influence growth and spread in the target", "target": "", "scope": "country" },
+    { "id": "research",  "name": "Research",  "description": "Research speed tied to the target", "target": "", "scope": "global_share" },
+    { "id": "upkeep",    "name": "Upkeep",    "description": "Ongoing resource costs tied to the target", "target": "upkeep", "scope": "global_share" }
+  ],
+  "statuses": [
+    { "id": "volatile",   "name": "Volatile",   "description": "Unpredictable and easily disrupted", "available": true, "duration_hours": 48, "max_stacks": 1 },
+    { "id": "quarantine", "name": "Quarantine", "description": "Sealed off from outside contact", "available": true, "duration_hours": 48, "max_stacks": 1 },
+    { "id": "exhausted",  "name": "Exhausted",  "description": "Worn down after prolonged strain", "available": true, "duration_hours": 48, "max_stacks": 1 },
+    { "id": "adapted",    "name": "Adapted",    "description": "Hardened against repeated harm", "available": true, "duration_hours": 48, "max_stacks": 1 },
+    { "id": "resonant",   "name": "Resonant",   "description": "Amplifies whatever passes through it", "available": true, "duration_hours": 48, "max_stacks": 1 }
+  ],
+  "matrix": {
+    "volatile":   { "damage": 1.25, "recovery": 0.90, "influence": 1.00, "research": 1.00, "upkeep": 1.20 },
+    "quarantine": { "damage": 0.90, "recovery": 1.10, "influence": 0.65, "research": 1.15, "upkeep": 1.00 },
+    "exhausted":  { "damage": 0.85, "recovery": 0.70, "influence": 0.90, "research": 0.80, "upkeep": 1.30 },
+    "adapted":    { "damage": 0.60, "recovery": 1.20, "influence": 0.80, "research": 1.10, "upkeep": 1.00 },
+    "resonant":   { "damage": 1.10, "recovery": 1.00, "influence": 1.30, "research": 1.15, "upkeep": 1.10 }
+  }
+}
