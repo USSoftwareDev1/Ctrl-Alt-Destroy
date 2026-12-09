@@ -17,6 +17,8 @@ extends PanelContainer
 @export var empty_text: String = "No active modifiers."
 ## Font size of the rows.
 @export var row_font_size: int = 13
+## How many opposition decisions and budget changes are listed.
+@export var decision_rows: int = 8
 
 var title_label: Label
 var summary_label: Label
@@ -28,6 +30,10 @@ var _dirty := true
 
 func _ready() -> void:
 	theme_type_variation = &"DebugPanel"
+	var opp_node := get_node_or_null(^"/root/Opposition")
+	if opp_node:
+		opp_node.decision_recorded.connect(func(_e): _dirty = true)
+		opp_node.budget_changed.connect(func(_a, _b, _r): _dirty = true)
 	_mods = get_node_or_null(^"/root/Modifiers")
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
@@ -77,11 +83,39 @@ func refresh() -> void:
 	summary_label.text = "%d modifier%s on %d statistic%s" % [n, "" if n == 1 else "s", stats.size(), "" if stats.size() == 1 else "s"]
 	if stats.is_empty():
 		rows.add_child(_row(empty_text, true))
-		return
 	for s in stats:
 		rows.add_child(_row(describe_stat(s) + pending_suffix(s.stat), false))
 		for m in s.modifiers:
 			rows.add_child(_row("    " + describe_modifier(m), not m.active))
+	_add_opposition_rows()
+
+
+## The opposition's decision log and latest Defense Budget changes (newest
+## first), below the modifiers.
+func _add_opposition_rows() -> void:
+	var opp: Node = get_node_or_null(^"/root/Opposition")
+	if opp == null or opp.get_state() == null:
+		return
+	rows.add_child(_row("", true))
+	rows.add_child(_row("OPPOSITION DECISIONS (newest first)", false))
+	var log: Array = opp.get_decision_log()
+	if log.is_empty():
+		rows.add_child(_row("    none yet", true))
+	for e in log.slice(0, decision_rows):
+		rows.add_child(_row("    " + describe_decision(e), e.outcome.begins_with("not")))
+	rows.add_child(_row("OPPOSITION DEFENSE BUDGET (latest changes)", false))
+	var hist: Array = opp.get_budget_history()
+	hist.reverse()
+	if hist.is_empty():
+		rows.add_child(_row("    none yet", true))
+	for h in hist.slice(0, decision_rows):
+		rows.add_child(_row("    [%s]  %s  %s  → %s" % [h.time, _signed(h.change), h.reason, _num(h.balance)], false))
+
+
+## One decision log line, e.g. "[Day 3, Hour 01]  ability  Trace Surge
+## score 26.5: used".
+static func describe_decision(e: Dictionary) -> String:
+	return "[%s]  %s  %s  score %s: %s" % [e.time, e.kind, e.name, _num(e.score), e.outcome]
 
 
 ## The heading row of one statistic, e.g.
@@ -108,6 +142,8 @@ static func describe_modifier(m: Dictionary) -> String:
 		_: v = _signed(m.value)
 	if m.count > 1:
 		v += " (×%d)" % m.count
+	if not is_equal_approx(float(m.get("amplified", 1.0)), 1.0):
+		v += " (amplified ×%s)" % _num(float(m.amplified))
 	var parts := PackedStringArray([v, source_name(String(m.source))])
 	if m.country != "":
 		parts.append("in " + _country_name(m.country))
@@ -148,6 +184,18 @@ static func source_name(source: String) -> String:
 				return "AI status: " + ab.get_ai_status_definition(p[1]).get("name", p[1])
 			"world_event":
 				return "World event: " + ab.get_world_event_definition(p[1]).get("name", p[1])
+	if p.size() >= 2 and p[0] == "opposition_ability":
+		var opp_a: Node = root.get_node_or_null(^"Opposition") if root else null
+		return "Opposition ability: " + (opp_a.get_ability_definition(p[1]).get("name", p[1]) if opp_a else p[1])
+	if p.size() >= 2 and p[0] == "opposition_capability":
+		var opp_c: Node = root.get_node_or_null(^"Opposition") if root else null
+		var nm := p[1]
+		if opp_c:
+			for uid in opp_c.get_upgrade_ids():
+				var cap: Dictionary = opp_c.get_capability(uid)
+				if cap.get("id", "") == p[1]:
+					nm = cap.name
+		return "Opposition capability: " + nm
 	if p.size() >= 2 and p[0] == "opposition":
 		var opp: Node = root.get_node_or_null(^"Opposition") if root else null
 		var od = opp.get_upgrade_definition(p[1]) if opp else null

@@ -63,3 +63,9 @@ extends Resource
 ## must wait at least this many simulated hours before it can purchase
 ## another (24 = at most one a day). 0 = no delay.
 @export_range(0, 1000, 1, "or_greater") var min_research_delay_hours: int = 24
+
+@export_group("Recovery")
+## Recovery efficiency at which sector recovery is normal (×1): every sector's
+## recovery is multiplied by the opposition's recovery efficiency ÷ this (50 at
+## the start → ×1; +20% from Restoration Initiative → 60 → ×1.2).
+@export_range(1.0, 100.0, 0.1) var recovery_efficiency_reference: float = 50.0

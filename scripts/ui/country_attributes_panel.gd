@@ -52,6 +52,9 @@ func _ready() -> void:
 		clock.sim_tick.connect(func(_d, _h, _t): _refresh())
 	_world.country_changed.connect(func(id, _a, _v): if id == _country_id: _refresh())
 	_world.world_reset.connect(_refresh)
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.modifiers_changed.connect(_refresh)
 	_show(map.selected_region_id)
 
 
@@ -109,6 +112,6 @@ func _refresh() -> void:
 		visible = false
 		return
 	for a in COUNTRY_STATE.ATTRIBUTES:
-		var v: float = state.get(a)
+		var v: float = _world.get_effective_attribute(_country_id, a)   # with modifiers (e.g. offline resilience +15)
 		_values[a].text = value_format % v
 		_bars[a].value = v

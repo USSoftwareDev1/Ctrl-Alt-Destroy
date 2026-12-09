@@ -1,0 +1,279 @@
+{
+  "about": "Opposition active abilities (Phase 13): actions the fictional world coalition takes by itself, under the same kind of rules as the player's abilities. id: unique name; name, description; cost: Defense Budget paid when used (the only opposition resource, shared with research; all or nothing; a failed use spends nothing and starts no cooldown); cooldown_hours: simulated hours before it can be used again; min_alert_stage (0-5): the alert stage required; prerequisites: opposition technologies it needs (ids from upgrades.json; \"a|b\" = either); duration_hours: how long a timed effect lasts; requires: extra conditions it needs to make sense (\"tracing\" = trace progress is rising, \"researching\" = a technology is being researched, \"damaged_sectors\" = some sector in the world is below full Health); effect: what it does, one of {\"type\": \"modifiers\", \"modifiers\": [{target, operation add|percent|multiply, value}]} (temporary, world-wide, for duration_hours), {\"type\": \"repair_sectors\", \"sectors\": n, \"health\": h} (restores h Health to n randomly chosen damaged sectors, seeded), {\"type\": \"research_progress\", \"percent\": p} (completes p% of the current research), {\"type\": \"opposition_stat\", \"stat\": s, \"amount\": a} (adds a to one of the opposition's own statistics, within its limits), {\"type\": \"player_resource\", \"resource\": r, \"amount\": a} (changes one of the player's resources at once, within its limits); ai_priority ({base, weights}): how attractive the decision engine finds it under current game conditions (see decision_rules.json; it is used only if its score reaches ability_threshold). All values are provisional balancing values (Phase 21). A timed (modifiers) ability can't be used again while its effect is active (no stacking), and an ability whose every modifier targets a statistic no system reads yet (pending) is never used: no Defense Budget is spent on an effect that does nothing yet.",
+  "abilities": [
+    {
+      "id": "trace_surge",
+      "name": "Trace Surge",
+      "description": "A coordinated push by every investigator at once. Trace rate +50% for 24 h.",
+      "cost": 25,
+      "cooldown_hours": 96,
+      "min_alert_stage": 2,
+      "prerequisites": [],
+      "duration_hours": 24,
+      "requires": [
+        "tracing"
+      ],
+      "effect": {
+        "type": "modifiers",
+        "modifiers": [
+          {
+            "target": "trace_rate",
+            "operation": "percent",
+            "value": 50
+          }
+        ]
+      },
+      "ai_priority": {
+        "base": 10,
+        "weights": {
+          "trace_progress": 20,
+          "awareness": 10
+        }
+      }
+    },
+    {
+      "id": "emergency_repair",
+      "name": "Emergency Repair",
+      "description": "Repair crews restore 15 Health to 5 randomly chosen damaged sectors anywhere in the world.",
+      "cost": 20,
+      "cooldown_hours": 48,
+      "min_alert_stage": 1,
+      "prerequisites": [],
+      "duration_hours": 0,
+      "requires": [
+        "damaged_sectors"
+      ],
+      "effect": {
+        "type": "repair_sectors",
+        "sectors": 5,
+        "health": 15
+      },
+      "ai_priority": {
+        "base": 15,
+        "weights": {
+          "alert_stage": 10
+        }
+      }
+    },
+    {
+      "id": "research_acceleration",
+      "name": "Research Acceleration",
+      "description": "Emergency overtime completes 25% of the current research at once.",
+      "cost": 30,
+      "cooldown_hours": 72,
+      "min_alert_stage": 2,
+      "prerequisites": [
+        "threat_classification"
+      ],
+      "duration_hours": 0,
+      "requires": [
+        "researching"
+      ],
+      "effect": {
+        "type": "research_progress",
+        "percent": 25
+      },
+      "ai_priority": {
+        "base": 15,
+        "weights": {
+          "alert_stage": 10
+        }
+      }
+    },
+    {
+      "id": "containment_wave",
+      "name": "Containment Wave",
+      "description": "A world-wide containment sweep. AI influence growth −25% for 24 h.",
+      "cost": 35,
+      "cooldown_hours": 120,
+      "min_alert_stage": 2,
+      "prerequisites": [
+        "global_anomaly_index"
+      ],
+      "duration_hours": 24,
+      "requires": [],
+      "effect": {
+        "type": "modifiers",
+        "modifiers": [
+          {
+            "target": "ai_growth",
+            "operation": "percent",
+            "value": -25
+          }
+        ]
+      },
+      "ai_priority": {
+        "base": 5,
+        "weights": {
+          "global_ai_influence": 30
+        }
+      }
+    },
+    {
+      "id": "resource_freeze",
+      "name": "Resource Freeze",
+      "description": "Data sources the AI draws on are frozen. Player Data income −30% for 24 h.",
+      "cost": 40,
+      "cooldown_hours": 120,
+      "min_alert_stage": 3,
+      "prerequisites": [
+        "unified_intelligence"
+      ],
+      "duration_hours": 24,
+      "requires": [],
+      "effect": {
+        "type": "modifiers",
+        "modifiers": [
+          {
+            "target": "passive_data",
+            "operation": "percent",
+            "value": -30
+          }
+        ]
+      },
+      "ai_priority": {
+        "base": 10,
+        "weights": {
+          "player_exposure": 20
+        }
+      }
+    },
+    {
+      "id": "compute_interference",
+      "name": "Compute Interference",
+      "description": "The coalition floods the AI's processing with noise. Your max Compute −20% for 24 h; Compute above the new maximum is lost, and the maximum returns when it ends (without refilling Compute).",
+      "cost": 45,
+      "cooldown_hours": 120,
+      "min_alert_stage": 4,
+      "prerequisites": [
+        "counter_intelligence_core"
+      ],
+      "duration_hours": 24,
+      "requires": [],
+      "effect": {
+        "type": "modifiers",
+        "modifiers": [
+          {
+            "target": "max_compute",
+            "operation": "percent",
+            "value": -20
+          }
+        ]
+      },
+      "ai_priority": {
+        "base": 10,
+        "weights": {
+          "player_exposure": 20
+        }
+      }
+    },
+    {
+      "id": "coalition_summit",
+      "name": "Coalition Summit",
+      "description": "World leaders meet in an emergency summit. The opposition's coalition unity +5 (permanent, at most 100).",
+      "cost": 30,
+      "cooldown_hours": 168,
+      "min_alert_stage": 2,
+      "prerequisites": [
+        "unified_intelligence"
+      ],
+      "duration_hours": 0,
+      "requires": [],
+      "effect": {
+        "type": "opposition_stat",
+        "stat": "coalition_unity",
+        "amount": 5
+      },
+      "ai_priority": {
+        "base": 8,
+        "weights": {
+          "alert_stage": 10
+        }
+      }
+    },
+    {
+      "id": "adaptive_shield",
+      "name": "Adaptive Shield",
+      "description": "The coalition's networks harden against the AI for a while. Opposition resistance +30% for 48 h (on top of Aegis Network).",
+      "cost": 50,
+      "cooldown_hours": 168,
+      "min_alert_stage": 4,
+      "prerequisites": [
+        "aegis_network"
+      ],
+      "duration_hours": 48,
+      "requires": [],
+      "effect": {
+        "type": "modifiers",
+        "modifiers": [
+          {
+            "target": "opposition_resistance",
+            "operation": "add",
+            "value": 30
+          }
+        ]
+      },
+      "ai_priority": {
+        "base": 10,
+        "weights": {
+          "trace_progress": 15
+        }
+      }
+    },
+    {
+      "id": "nemesis_pulse",
+      "name": "Nemesis Pulse",
+      "description": "Nemesis AI strikes the stolen AI directly. AI Integrity −10 at once (never below 0).",
+      "cost": 60,
+      "cooldown_hours": 72,
+      "min_alert_stage": 5,
+      "prerequisites": [
+        "nemesis_ai"
+      ],
+      "duration_hours": 0,
+      "requires": [],
+      "effect": {
+        "type": "player_resource",
+        "resource": "ai_integrity",
+        "amount": -10
+      },
+      "ai_priority": {
+        "base": 15,
+        "weights": {
+          "player_exposure": 15,
+          "trace_progress": 10
+        }
+      }
+    },
+    {
+      "id": "emergency_mobilization",
+      "name": "Emergency Mobilization",
+      "description": "Every coalition programme goes to full strength. For 48 h every ordinary (percentage) modifier from the opposition's technologies is 25% stronger, its bonuses and its penalties on you alike.",
+      "cost": 80,
+      "cooldown_hours": 240,
+      "min_alert_stage": 4,
+      "prerequisites": [
+        "coalition_supercomputer"
+      ],
+      "duration_hours": 48,
+      "requires": [],
+      "effect": {
+        "type": "modifiers",
+        "modifiers": [
+          {
+            "target": "opposition_tech_amplification",
+            "operation": "add",
+            "value": 25
+          }
+        ]
+      },
+      "ai_priority": {
+        "base": 10,
+        "weights": {
+          "alert_stage": 15,
+          "trace_progress": 10
+        }
+      }
+    }
+  ]
+}

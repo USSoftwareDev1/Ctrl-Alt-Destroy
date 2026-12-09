@@ -125,7 +125,41 @@ func tooltip_for(r: StringName) -> String:
 		for cid in anti.get_conflicts_for_resource(String(r)):
 			var c: Dictionary = anti.get_definition(cid)
 			tip += "\n%s: %s. %s" % [c.name, "ACTIVE" if anti.is_active(cid) else "inactive", c.result]
+	if r == &"ai_integrity":
+		tip += integrity_drain_text()
+	if r == &"compute":
+		tip += max_compute_effects_text()
 	return tip
+
+
+## The opposition's temporary effects on your max Compute, one line each,
+## e.g. "\nCompute Interference: max Compute −20%, 18 h left"; "" if none.
+func max_compute_effects_text() -> String:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var opp := get_node_or_null(^"/root/Opposition")
+	if mods == null or opp == null:
+		return ""
+	var out := ""
+	for aid in opp.get_ability_ids():
+		for m in mods.get_registered("opposition_ability:" + aid):
+			if String(m.stat) == "max_compute":
+				out += "\n%s: max Compute %s%s, %d h left" % [opp.get_ability_definition(aid).name, "−" if float(m.value) < 0 else "+", str(absf(float(m.value))).trim_suffix(".0") + ("%" if String(m.kind) == "percent" else ""), int(m.get("hours_left", 0))]
+	return out
+
+
+## Active AI status effects draining AI Integrity, one line each, e.g.
+## "\nNemesis Intrusion: −1 AI Integrity per hour, 18 h left (Memory Purge can
+## remove it)"; "" if none.
+func integrity_drain_text() -> String:
+	var ab := get_node_or_null(^"/root/Abilities")
+	if ab == null:
+		return ""
+	var out := ""
+	for e in ab.get_ai_status_effects():
+		for m in e.modifiers:
+			if String(m.target) == "integrity_decay" and String(m.operation) == "add" and float(m.value) > 0.0:
+				out += "\n%s: −%s AI Integrity per hour, %d h left%s" % [e.name, str(snappedf(float(m.value), 0.01)).trim_suffix(".0"), int(e.remaining), " (Memory Purge can remove it)" if e.negative else ""]
+	return out
 
 
 func _refresh() -> void:

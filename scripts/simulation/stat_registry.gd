@@ -65,6 +65,8 @@ func add_entries(entries: Array) -> void:
 			"description": String(e.get("description", "")), "min": lo, "max": hi}
 		if String(e.get("pending_system", "")) != "":
 			_stats[id]["pending_system"] = String(e.pending_system)
+		if String(e.get("owner", "")) != "":
+			_stats[id]["owner"] = String(e.owner)   # whose statistic it is, when no system reads it yet (e.g. "Opposition")
 		_order.append(id)
 
 

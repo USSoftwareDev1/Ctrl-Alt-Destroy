@@ -1,0 +1,61 @@
+{
+  "about": "Pending dependencies: things already built that a later phase must connect to (statistics whose effects wait for a system, signals nothing listens to yet). Statistics no system reads yet are also marked pending_system in data/rules/stat_registry.json. Each entry: id, kind (stat | signal | hook), what, source (the step that created it), phase (who will connect it), note.",
+  "dependencies": [
+    {
+      "id": "offline_resilience",
+      "kind": "stat",
+      "what": "Countries' offline resilience (Analog Continuity +15)",
+      "source": "Step 250",
+      "phase": "Phase 14: Global Stability and Crisis Engine",
+      "note": "Integrate into the stability and recovery mechanics."
+    },
+    {
+      "id": "apply_stability_loss",
+      "kind": "hook",
+      "what": "WorldState.apply_stability_loss(): the only way to lower stability (applies the stability_loss multiplier once)",
+      "source": "Step 252",
+      "phase": "Phase 14: Global Stability and Crisis Engine",
+      "note": "New stability systems must route every loss through it."
+    },
+    {
+      "id": "general_recovery",
+      "kind": "hook",
+      "what": "WorldState.get_general_recovery_factor(): the general recovery multiplier (Global Recovery Protocol ×1.2)",
+      "source": "Step 258",
+      "phase": "Phase 14: Global Stability and Crisis Engine",
+      "note": "World stability recovery must apply it once per recovery calculation."
+    },
+    {
+      "id": "opposition_resistance",
+      "kind": "stat",
+      "what": "Opposition resistance (Aegis Network +20%)",
+      "source": "Step 259",
+      "phase": "Player counter-opposition abilities (trace suppression, trace-meter debuffs)",
+      "note": "Weaken those effects on the opposition by this percentage."
+    },
+    {
+      "id": "endgame_countdown_completed",
+      "kind": "signal",
+      "what": "Opposition.endgame_countdown_completed (Final Intervention's countdown reached 0)",
+      "source": "Step 261",
+      "phase": "Phases 17 and 18",
+      "note": "Only the GameOutcomeManager may declare victory or defeat. Step 354 extends this countdown rather than duplicating it."
+    },
+    {
+      "id": "adaptive_shield",
+      "kind": "stat",
+      "what": "Adaptive Shield's temporary +30% opposition resistance (Step 269)",
+      "source": "Step 269",
+      "phase": "Player counter-opposition abilities (trace suppression, trace-meter debuffs)",
+      "note": "Until opposition resistance does something, the opposition never uses Adaptive Shield (no Defense Budget spent on a pending effect)."
+    },
+    {
+      "id": "coalition_unity",
+      "kind": "stat",
+      "what": "Coalition unity (Unified Intelligence +10, Coalition Summit +5)",
+      "source": "Steps 245 and 268",
+      "phase": "Not yet assigned: the system that gives coalition unity its gameplay effect",
+      "note": "Until it does something, the opposition never uses Coalition Summit (no Defense Budget spent on a pending effect)."
+    }
+  ]
+}

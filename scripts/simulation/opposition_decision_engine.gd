@@ -20,6 +20,10 @@ const RULES_PATH := "res://data/opposition/decision_rules.json"
 var conditions := {}
 var default_base: float = 0.0
 var default_weights := {}
+## An ability is used only if its score reaches this (decision_rules.json).
+var ability_threshold: float = 20.0
+## Most ability activations per simulated hour.
+var abilities_per_hour: int = 1
 var problems := PackedStringArray()
 
 
@@ -36,6 +40,8 @@ static func load_rules(path: String = RULES_PATH) -> RefCounted:
 		e.conditions[String(c)] = String(parsed.conditions[c])
 	e.default_base = float(parsed.get("default_base", 0.0))
 	e.default_weights = e.clean_weights(parsed.get("default_weights", {}), "default_weights")
+	e.ability_threshold = float(parsed.get("ability_threshold", 20.0))
+	e.abilities_per_hour = maxi(0, int(parsed.get("abilities_per_hour", 1)))
 	return e
 
 

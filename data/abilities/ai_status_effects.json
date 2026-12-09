@@ -3,6 +3,9 @@
   "effects": [
     { "id": "overheating", "name": "Overheating", "negative": true, "duration_ticks": 12,
       "description": "Overclocked processes wear down the AI's core.",
+      "modifiers": [ { "target": "integrity_decay", "operation": "add", "value": 1 } ] },
+    { "id": "nemesis_intrusion", "name": "Nemesis Intrusion", "negative": true, "duration_ticks": 24,
+      "description": "The coalition's Nemesis AI wears down the stolen AI from within. Placed by the opposition's Nemesis AI technology; Memory Purge can remove it.",
       "modifiers": [ { "target": "integrity_decay", "operation": "add", "value": 1 } ] }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "build-log",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["docs/progress/serve.js"],
+      "port": 8765
+    }
+  ]
+}

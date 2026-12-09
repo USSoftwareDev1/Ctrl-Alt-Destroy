@@ -245,9 +245,11 @@ func decay_adaptation() -> void:
 ## timer restarts instead (never two copies). Returns false (with an error) if
 ## the country, sector or effect is unknown.
 ## Adaptation: if this effect has been placed on this sector before (active
-## or long expired), the sector's Adaptation to it rises by the sector's
-## adaptation_per_repeat (data/world/sectors.json), up to 100; the first
-## placement only records it at 0.
+## or long expired), the sector's Adaptation to it rises by
+## get_adaptation_gain() (the sector's adaptation_per_repeat, faster with the
+## opposition's adaptation), up to 100; the first placement only records it
+## at 0. The higher it is, the weaker that effect's harm on that sector
+## (get_adaptation_penalty).
 func apply_status_effect(country_id: String, sector_id: StringName, effect_id: StringName, duration_ticks: int = -1) -> bool:
 	var c = get_country(country_id)
 	var s = c.get_sector(sector_id) if c else null
@@ -258,7 +260,7 @@ func apply_status_effect(country_id: String, sector_id: StringName, effect_id: S
 	# Adaptation: the first placement is only recorded; every repeat of the
 	# same effect raises the sector's Adaptation to it.
 	if s.has_seen_effect(effect_id):
-		s.set_adaptation(effect_id, s.get_adaptation(effect_id) + _sector_value(sector_id, "adaptation_per_repeat"))
+		s.set_adaptation(effect_id, s.get_adaptation(effect_id) + get_adaptation_gain(sector_id))
 	else:
 		s.set_adaptation(effect_id, 0.0)
 	var ticks: int = duration_ticks if duration_ticks > 0 else def.duration_ticks
@@ -312,6 +314,43 @@ func tick_status_effects() -> void:
 	count_down_status_effects()
 
 
+## How much a sector's Adaptation rises when an effect is placed on it again:
+## its adaptation_per_repeat (data/world/sectors.json) × (1 + the opposition's
+## adaptation / 100), e.g. 10 normally, 12 with Defensive Learning (+20).
+func get_adaptation_gain(sector_id: StringName) -> float:
+	var opp := get_node_or_null(^"/root/Opposition")
+	var a: float = opp.get_adaptation() if opp and opp.get_state() else 0.0
+	return _sector_value(sector_id, "adaptation_per_repeat") * (1.0 + a / 100.0)
+
+
+## How much a sector's Adaptation to an effect weakens that effect's harm on
+## it, in percent: Adaptation × adaptation_penalty_per_point, at most
+## adaptation_max_penalty (data/world/sectors.json; 0.5 and 50: Adaptation 10
+## → 5%, 100 → 50%).
+func get_adaptation_penalty(country_id: String, sector_id: StringName, effect_id: StringName) -> float:
+	var c = get_country(country_id)
+	var s = c.get_sector(sector_id) if c else null
+	if s == null:
+		return 0.0
+	return minf(_sector_value(sector_id, "adaptation_max_penalty"), s.get_adaptation(effect_id) * _sector_value(sector_id, "adaptation_penalty_per_point"))
+
+
+## What placing an effect on a sector now would mean for Adaptation (for
+## tooltips): {"now": Adaptation now, "after": after this placement, "penalty":
+## the harm reduction in percent it would then have, "repeat": true if the
+## sector has met it before}.
+func preview_adaptation(country_id: String, sector_id: StringName, effect_id: StringName) -> Dictionary:
+	var c = get_country(country_id)
+	var s = c.get_sector(sector_id) if c else null
+	if s == null:
+		return {"now": 0.0, "after": 0.0, "penalty": 0.0, "repeat": false}
+	var now: float = s.get_adaptation(effect_id)
+	var rep: bool = s.has_seen_effect(effect_id)
+	var after: float = minf(100.0, now + get_adaptation_gain(sector_id)) if rep else 0.0
+	var pen := minf(_sector_value(sector_id, "adaptation_max_penalty"), after * _sector_value(sector_id, "adaptation_penalty_per_point"))
+	return {"now": now, "after": after, "penalty": pen, "repeat": rep}
+
+
 ## First half of an effect tick, in a fixed order (countries, then sectors,
 ## then effects in the order placed): each active effect changes its sector's
 ## Health by health_per_tick (through change_sector_health, so harm is
@@ -324,6 +363,8 @@ func apply_status_effect_ticks() -> void:
 				continue
 			for e in s.active_effects.duplicate():
 				var amount: float = _effect_defs.get(e.effect_id, {}).get("health_per_tick", 0.0)
+				if amount < 0.0:
+					amount *= 1.0 - get_adaptation_penalty(id, sector.id, e.effect_id) / 100.0   # the sector has adapted to it
 				if amount != 0.0:
 					change_sector_health(id, sector.id, amount)
 
@@ -427,8 +468,12 @@ func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
 		# Suspension (e.g. Stasis) is absolute by design: no recovery at all.
 		if def.get("suspends_recovery", false):
 			return 0.0
-		add += s.apply_resilience(def.get("recovery_add", 0.0))
-		percent += s.apply_resilience(def.get("recovery_percent", 0.0))
+		# a recovery penalty is harm too: weakened by the sector's Adaptation to it
+		var adapt := 1.0 - get_adaptation_penalty(country_id, sector_id, e.effect_id) / 100.0
+		var ra: float = def.get("recovery_add", 0.0)
+		var rp: float = def.get("recovery_percent", 0.0)
+		add += s.apply_resilience(ra * adapt if ra < 0.0 else ra)
+		percent += s.apply_resilience(rp * adapt if rp < 0.0 else rp)
 	if s.disabled:
 		return 0.0   # a disabled sector doesn't recover
 	# Stress slows recovery: × (1 − Stress/100).
@@ -436,11 +481,42 @@ func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
 	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0) * (1.0 - s.stress / SECTOR_STATE.MAX_VALUE) * get_world_recovery_factor())
 
 
-## The world-wide recovery multiplier from the "world_recovery" modifier
-## (1 = normal; Deadlock ×0.5; Global Standstill ×0). Never below 0.
+## The world-wide sector recovery multiplier: the "world_recovery" modifier (1 =
+## normal; Deadlock ×0.5; Global Standstill ×0; Emergency Reserves +15%)
+## times the opposition's recovery factor (its recovery efficiency ÷ 50: ×1
+## at the start, ×1.2 with Restoration Initiative) times the general recovery
+## multiplier (Global Recovery Protocol ×1.2). Never below 0.
 func get_world_recovery_factor() -> float:
 	var mods := get_node_or_null(^"/root/Modifiers")
-	return maxf(0.0, mods.get_value("world_recovery", 1.0)) if mods else 1.0
+	var opp := get_node_or_null(^"/root/Opposition")
+	var f: float = maxf(0.0, mods.get_value("world_recovery", 1.0)) if mods else 1.0
+	return f * (maxf(0.0, opp.get_recovery_factor()) if opp and opp.get_state() else 1.0) * get_general_recovery_factor()
+
+
+## The world's general recovery multiplier: the "general_recovery" statistic
+## (×1 normally; ×1.2 with Global Recovery Protocol). Applied once per
+## recovery calculation: sector recovery now (inside
+## get_world_recovery_factor), and Phase 14's world stability recovery when it
+## exists (pending, data/rules/pending_dependencies.json). Never applied to
+## the player's resource regeneration or AI Integrity recovery.
+func get_general_recovery_factor() -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value("general_recovery", 1.0)) if mods else 1.0
+
+
+## A country attribute as it counts now: its stored value combined with every
+## modifier on the statistic of the same name (e.g. "offline_resilience" +15
+## from Analog Continuity), within the statistic's limits (0–100). Attributes
+## without a registered statistic are returned as stored.
+func get_effective_attribute(country_id: String, attribute: StringName) -> float:
+	var c = get_country(country_id)
+	if c == null:
+		return 0.0
+	var base: float = c.get(attribute)
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null or mods.registry == null or not mods.registry.has_stat(String(attribute)):
+		return base
+	return mods.get_value_for(String(attribute), country_id, base)
 
 
 # --- World pressure and meters ---------------------------------------------------
@@ -467,14 +543,35 @@ func get_world_value(target: String, base: float = 0.0) -> float:
 func apply_world_pressure() -> void:
 	var drain := get_world_value("stability_drain", 0.0)
 	if drain > 0.0:
-		var attr: StringName = load(GLOBAL_STATS.CONFIG_PATH).stability_attribute
 		for id in _ids:
-			change_attribute(id, attr, -drain)
+			apply_stability_loss(id, drain)
 	var decay := get_world_value("sector_decay", 0.0)
 	if decay > 0.0:
 		for id in _ids:
 			for sector in _sectors:
 				change_sector_health(id, sector.id, -decay)
+
+
+## The multiplier on all stability loss: the "stability_loss" statistic (×1
+## normally; ×0.8 with Distributed Governance), never below 0.
+func get_stability_loss_factor() -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value("stability_loss", 1.0)) if mods else 1.0
+
+
+## Lowers a country's stability by `total_loss`, the TOTAL loss for this hour
+## from every source already added up, after applying the stability-loss
+## multiplier exactly once. Every system that lowers stability must go
+## through here (and add its sources up first), so the multiplier is never
+## applied twice; stability gains never go through here and are never
+## reduced. Returns the loss actually applied.
+func apply_stability_loss(country_id: String, total_loss: float) -> float:
+	if total_loss <= 0.0:
+		return 0.0
+	var loss := total_loss * get_stability_loss_factor()
+	var attr: StringName = load(GLOBAL_STATS.CONFIG_PATH).stability_attribute
+	change_attribute(country_id, attr, -loss)
+	return loss
 
 
 ## Moves every world meter for one simulated hour: + its growth_target
@@ -693,7 +790,7 @@ static func load_sector_list(path: String) -> Array:
 			push_error("WorldState: sector entry skipped (missing or repeated id) in %s" % path)
 			continue
 		seen[id] = true
-		out.append({"id": id, "name": String(e.get("name", String(id).capitalize())), "start_health": float(e.get("start_health", 100.0)), "start_resilience": clampf(float(e.get("start_resilience", 0.0)), 0.0, 100.0), "recovery_per_tick": maxf(0.0, float(e.get("recovery_per_tick", 0.0))), "adaptation_per_repeat": maxf(0.0, float(e.get("adaptation_per_repeat", 0.0))), "adaptation_decay_per_tick": maxf(0.0, float(e.get("adaptation_decay_per_tick", 0.0))), "infrastructure_weight": maxf(0.0, float(e.get("infrastructure_weight", 1.0))), "stress_decay_per_tick": maxf(0.0, float(e.get("stress_decay_per_tick", 0.0)))})
+		out.append({"id": id, "name": String(e.get("name", String(id).capitalize())), "start_health": float(e.get("start_health", 100.0)), "start_resilience": clampf(float(e.get("start_resilience", 0.0)), 0.0, 100.0), "recovery_per_tick": maxf(0.0, float(e.get("recovery_per_tick", 0.0))), "adaptation_per_repeat": maxf(0.0, float(e.get("adaptation_per_repeat", 0.0))), "adaptation_decay_per_tick": maxf(0.0, float(e.get("adaptation_decay_per_tick", 0.0))), "adaptation_penalty_per_point": maxf(0.0, float(e.get("adaptation_penalty_per_point", 0.0))), "adaptation_max_penalty": clampf(float(e.get("adaptation_max_penalty", 0.0)), 0.0, 100.0), "infrastructure_weight": maxf(0.0, float(e.get("infrastructure_weight", 1.0))), "stress_decay_per_tick": maxf(0.0, float(e.get("stress_decay_per_tick", 0.0)))})
 	return out
 
 

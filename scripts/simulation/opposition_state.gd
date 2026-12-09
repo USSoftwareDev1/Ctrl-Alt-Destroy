@@ -94,6 +94,23 @@ var max_alert_stage: int = 5
 var research_queue: PackedStringArray = PackedStringArray()
 ## Opposition upgrades it owns (ids from data/opposition/upgrades.json).
 var owned_upgrades: PackedStringArray = PackedStringArray()
+## Recurring capabilities: hours until each capability may activate again
+## ({capability id: hours}; missing = ready), and the ones active now
+## ({capability id: {"region": name, "countries": [ids]}}).
+var capability_cooldowns: Dictionary = {}
+var active_capabilities: Dictionary = {}
+## Countdowns started by technologies ({countdown id: {"hours_left": int,
+## "completed": bool}}), e.g. Final Intervention's endgame countdown.
+var countdowns: Dictionary = {}
+## Hours until each opposition ability can be used again ({id: hours};
+## missing = ready).
+var ability_cooldowns: Dictionary = {}
+## The opposition's resource history: its latest Defense Budget changes,
+## oldest first, at most 50: [{"time", "change", "reason", "balance"}].
+var budget_history: Array = []
+## The technology the opposition has paid for and is researching now ("" =
+## none). Its completion is research_progress (0–100%).
+var active_research: String = ""
 ## Simulated hours left before the opposition may purchase another technology
 ## (the minimum research delay; 0 = it may purchase now). Never below 0.
 var research_delay_hours: int = 0:
@@ -198,6 +215,12 @@ func to_dict() -> Dictionary:
 	d["research_queue"] = Array(research_queue)
 	d["owned_upgrades"] = Array(owned_upgrades)
 	d["research_delay_hours"] = research_delay_hours
+	d["active_research"] = active_research
+	d["capability_cooldowns"] = capability_cooldowns.duplicate(true)
+	d["active_capabilities"] = active_capabilities.duplicate(true)
+	d["countdowns"] = countdowns.duplicate(true)
+	d["ability_cooldowns"] = ability_cooldowns.duplicate(true)
+	d["budget_history"] = budget_history.duplicate(true)
 	return d
 
 
@@ -214,6 +237,22 @@ static func from_dict(d: Dictionary) -> RefCounted:
 		o.owned_upgrades = PackedStringArray(Array(d.owned_upgrades).map(func(x): return String(x)))
 	if d.has("research_delay_hours"):
 		o.research_delay_hours = int(d.research_delay_hours)
+	if d.has("active_research"):
+		o.active_research = String(d.active_research)
+	if typeof(d.get("capability_cooldowns")) == TYPE_DICTIONARY:
+		for k in d.capability_cooldowns:
+			o.capability_cooldowns[String(k)] = int(d.capability_cooldowns[k])
+	if typeof(d.get("active_capabilities")) == TYPE_DICTIONARY:
+		o.active_capabilities = d.active_capabilities.duplicate(true)
+	if typeof(d.get("countdowns")) == TYPE_DICTIONARY:
+		for k in d.countdowns:
+			var c = d.countdowns[k]
+			o.countdowns[String(k)] = {"hours_left": int(c.get("hours_left", 0)), "completed": bool(c.get("completed", false))}
+	if typeof(d.get("ability_cooldowns")) == TYPE_DICTIONARY:
+		for k in d.ability_cooldowns:
+			o.ability_cooldowns[String(k)] = int(d.ability_cooldowns[k])
+	if typeof(d.get("budget_history")) == TYPE_ARRAY:
+		o.budget_history = d.budget_history.duplicate(true)
 	return o
 
 
@@ -229,7 +268,7 @@ func equals(other: RefCounted) -> bool:
 	for s in STATS:
 		if get(s) != other.get(s):
 			return false
-	return research_queue == other.research_queue and owned_upgrades == other.owned_upgrades and research_delay_hours == other.research_delay_hours
+	return research_queue == other.research_queue and owned_upgrades == other.owned_upgrades and research_delay_hours == other.research_delay_hours and active_research == other.active_research and capability_cooldowns == other.capability_cooldowns and active_capabilities == other.active_capabilities and countdowns == other.countdowns and ability_cooldowns == other.ability_cooldowns and budget_history == other.budget_history
 
 
 ## True if `stat` is one of the opposition's statistics.

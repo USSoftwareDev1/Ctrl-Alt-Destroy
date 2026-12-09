@@ -21,3 +21,4 @@ trace_base_rate = 0.05
 defense_budget_per_day = 10.0
 alert_stage_hysteresis = 5.0
 min_research_delay_hours = 24
+recovery_efficiency_reference = 50.0

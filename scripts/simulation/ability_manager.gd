@@ -389,6 +389,18 @@ func get_strength_factor() -> float:
 	return maxf(0.0, mods.get_value("ability_strength", 1.0)) if mods else 1.0
 
 
+## Strength of an ability used on one country: get_strength_factor() × that
+## country's "incoming_ability_strength" (×1 normally; ×0.5 while Digital
+## Sanctuary protects its region). Global abilities ("" country): as
+## get_strength_factor().
+func get_strength_factor_for(country_id: String) -> float:
+	var base := get_strength_factor()
+	if country_id == "":
+		return base
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return base * (maxf(0.0, mods.get_value_for("incoming_ability_strength", country_id, 1.0)) if mods else 1.0)
+
+
 ## What a use would give: {resource: {"base", "amount" (what would actually be
 ## added: base × ability strength, cut at the resource's limit), "before",
 ## "after"}}. {} if unknown or it gives nothing.
@@ -613,7 +625,7 @@ func get_adjusted_influence(id: String, country_id: String) -> float:
 	var d = _defs.get(id)
 	if d == null or not d.gives_influence():
 		return 0.0
-	return d.influence_gain * get_strength_factor() * get_security_factor(country_id)
+	return d.influence_gain * get_strength_factor_for(country_id) * get_security_factor(country_id)
 
 
 # --- Timed effects ---------------------------------------------------------------
@@ -766,7 +778,7 @@ func get_adjusted_damage(id: String, country_id: String, sector_id: StringName, 
 	var s = c.get_sector(sector_id) if c else null
 	if s == null:
 		return -1.0
-	return -s.apply_resilience(-get_base_damage_per_sector(id, country_id, sector_id if target == null else target) * get_strength_factor())
+	return -s.apply_resilience(-get_base_damage_per_sector(id, country_id, sector_id if target == null else target) * get_strength_factor_for(country_id))
 
 
 ## Base damage each target sector takes, before modifiers: the ability's
@@ -889,7 +901,7 @@ func preview(id: String, country_id: String, target: Variant = &"") -> Dictionar
 	if not d.needs_country():
 		country_id = ""
 	var targets := get_target_sectors(id, country_id, target)
-	var out := {"ability": d.name, "global": d.is_global(), "strength": get_strength_factor(), "gains": get_resource_gains(id), "ai_status": {}, "purge": [], "target_ability": {}, "world_events": [], "meters": {}, "influence": {}, "modifiers": d.modifiers.duplicate(true), "duration": d.duration, "country": country_id, "sectors": [], "status_effect": {}, "costs": {}, "exposure": {}, "cooldown": d.cooldown, "problems": PackedStringArray(),
+	var out := {"ability": d.name, "global": d.is_global(), "strength": get_strength_factor_for(country_id), "gains": get_resource_gains(id), "ai_status": {}, "purge": [], "target_ability": {}, "world_events": [], "meters": {}, "influence": {}, "modifiers": d.modifiers.duplicate(true), "duration": d.duration, "country": country_id, "sectors": [], "status_effect": {}, "costs": {}, "exposure": {}, "cooldown": d.cooldown, "problems": PackedStringArray(),
 		"random": d.target_type == "random_sector", "stress": {"min": d.stress_min, "max": d.stress_max} if d.adds_stress() else {}}
 	if targets.is_empty() and d.needs_country():
 		out.problems.append("No valid target")
@@ -932,7 +944,7 @@ func preview(id: String, country_id: String, target: Variant = &"") -> Dictionar
 		for sid in targets:
 			var s = c.get_sector(sid)
 			var adjusted := get_adjusted_damage(id, country_id, sid, target)
-			out.sectors.append({"id": sid, "before": s.health, "after": maxf(0.0, s.health - adjusted), "base": base, "adjusted": adjusted, "strength": get_strength_factor()})
+			out.sectors.append({"id": sid, "before": s.health, "after": maxf(0.0, s.health - adjusted), "base": base, "adjusted": adjusted, "strength": get_strength_factor_for(country_id)})
 	var costs: Dictionary = get_costs(d.id)
 	for r in costs:
 		if costs[r] > 0.0:
@@ -1021,7 +1033,7 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 	# The ability's strength is fixed at the moment it is activated, before
 	# its own costs are paid (paying them can never weaken the ability itself,
 	# e.g. by tipping Compute into Compute Exhaustion).
-	var strength := get_strength_factor()
+	var strength := get_strength_factor_for(country_id)
 	if not force and not _spend_costs(d):
 		return false
 	# 3. Effect: every target sector (one, several chosen, or all of a

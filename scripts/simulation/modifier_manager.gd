@@ -177,6 +177,7 @@ func refresh(reason: String = "") -> void:
 				boost_pct += r.value * r.count
 	boost_pct = limit(_boost_target(), boost_pct)
 	boost = maxf(0.0, 1.0 + boost_pct / 100.0)
+	opposition_amplification = _opposition_amplification(state)
 	if _upgrades:
 		for id in (_upgrades.get_active_ids() if _upgrades.has_method("get_active_ids") else _upgrades.get_owned_ids()):
 			var level: int = _upgrades.get_level(id)
@@ -203,6 +204,7 @@ func refresh(reason: String = "") -> void:
 			var rv: float = r.value
 			if r.boostable and r.stat != _boost_target():
 				rv = strengthen(r.stat, op, r.value)
+			rv = amplify(source, r.kind, r.stat, rv)
 			if r.country == "":
 				add_modifier(r.stat, op, rv, source, r.count)
 			else:
@@ -266,6 +268,36 @@ func is_beneficial(target: String, operation: String, value: float) -> bool:
 	var up := value > 1.0 if operation == "multiply" else value > 0.0
 	var down := value < 1.0 if operation == "multiply" else value < 0.0
 	return down if (config and config.lower_is_better.has(target)) else up
+
+
+## Opposition technology amplification (Emergency Mobilization): the factor
+## by which every ordinary (additive percentage) modifier from an opposition
+## technology (source "opposition:<id>") counts now: 1 + the
+## "opposition_tech_amplification" statistic / 100 (×1 normally, ×1.25 during
+## Emergency Mobilization). Recomputed from the registered (original) values
+## at every refresh and never written back, so it can't accumulate; it never
+## applies to its own statistic, flat values or special multipliers.
+var opposition_amplification: float = 1.0
+const OPPOSITION_TECH_PREFIX := "opposition:"
+const AMPLIFICATION_TARGET := "opposition_tech_amplification"
+
+
+func _opposition_amplification(state) -> float:
+	var pct := 0.0
+	for source in _registered:
+		for r in _registered[source]:
+			if r.stat == AMPLIFICATION_TARGET and r.kind == FLAT and MODIFIER_CONDITION.is_met(r.condition, state):
+				pct += r.value * r.count
+	return maxf(0.0, 1.0 + limit(AMPLIFICATION_TARGET, pct) / 100.0)
+
+
+## A registered modifier's value with opposition technology amplification
+## applied: only percentage modifiers from opposition technologies (never the
+## amplification statistic itself); computed from the given original value.
+func amplify(source: String, kind: String, stat: String, value: float) -> float:
+	if kind != PERCENT or stat == AMPLIFICATION_TARGET or not source.begins_with(OPPOSITION_TECH_PREFIX) or is_equal_approx(opposition_amplification, 1.0):
+		return value
+	return value * opposition_amplification
 
 
 ## The value with the current boost applied if the effect is beneficial
@@ -522,8 +554,10 @@ func get_inspection() -> Array:
 			var v: float = r.value
 			if r.boostable and r.stat != _boost_target():
 				v = strengthen(r.stat, op, r.value)
+			var amp := amplify(source, r.kind, r.stat, 1.0) if r.kind == PERCENT else 1.0
+			v = amplify(source, r.kind, r.stat, v)
 			var on := MODIFIER_CONDITION.is_met(r.condition, state)
-			by_stat.get_or_add(r.stat, []).append({"source": source, "kind": r.kind, "value": v, "count": r.count,
+			by_stat.get_or_add(r.stat, []).append({"source": source, "kind": r.kind, "value": v, "count": r.count, "amplified": amp,
 				"country": r.country, "temporary": r.temporary, "hours_left": r.get("hours_left", 0),
 				"condition": r.condition.duplicate(), "active": on})
 	for t in _by_target:

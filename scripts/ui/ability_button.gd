@@ -136,6 +136,10 @@ func refresh() -> void:
 			resilience = res[0]
 	if d.applies_status_effect():
 		lines.append(status_effect_text(_world, d, resilience))
+		if not sids.is_empty():
+			var adapt_line := adaptation_text(_world, d, cid, sids)
+			if adapt_line != "":
+				lines.append(adapt_line)
 	elif d.effect_strength <= 0.0:
 		pass   # no Health damage (e.g. a Stress-only ability)
 	elif d.splits_strength():
@@ -146,7 +150,7 @@ func refresh() -> void:
 		lines.append("Base damage: %s" % _num(_abilities.get_base_damage(ability_id)))
 	if d.adds_stress():
 		lines.append("Stress: +%s–%s (random, before Resilience)" % [_num(d.stress_min), _num(d.stress_max)])
-	var strength: float = _abilities.get_strength_factor()
+	var strength: float = _abilities.get_strength_factor_for(cid if not sids.is_empty() or d.targets_country() else "")
 	if not is_equal_approx(strength, 1.0) and (d.effect_strength > 0.0 or d.adds_stress() or d.gives_influence() or d.gives_resources()):
 		lines.append("Ability strength ×%s (included above/below)" % _num(strength))
 	if d.gives_resources():
@@ -364,6 +368,23 @@ static func status_effect_text(world: Node, d: RefCounted, resilience: float) ->
 				line += " (after Resilience %s%%: %s%s)" % [_num(resilience), _signed(weak.call(v)), k[1]]
 			out.append(line)
 	return "\n".join(out)
+
+
+## "Adapted: Power has met Blackout before (Adaptation 10 → 22): its harm −11%"
+## for a status-effect ability whose target sector(s) have met the effect
+## before; "" if none has. Several sectors: the strongest adaptation.
+static func adaptation_text(world: Node, d: RefCounted, country_id: String, sector_ids: Array) -> String:
+	var best := {}
+	var best_sid := &""
+	for sid in sector_ids:
+		var p: Dictionary = world.preview_adaptation(country_id, StringName(sid), StringName(d.status_effect))
+		if p.repeat and (best.is_empty() or p.penalty > best.penalty):
+			best = p
+			best_sid = StringName(sid)
+	if best.is_empty():
+		return ""
+	var e: Dictionary = world.get_status_effect_definition(StringName(d.status_effect))
+	return "Adapted: %s has met %s before (Adaptation %s → %s): its harm −%s%%%s" % [world.get_sector_name(best_sid), e.get("name", d.status_effect), _num(best.now), _num(best.after), _num(best.penalty), " (at most)" if sector_ids.size() > 1 else ""]
 
 
 static func _signed(v: float) -> String:
