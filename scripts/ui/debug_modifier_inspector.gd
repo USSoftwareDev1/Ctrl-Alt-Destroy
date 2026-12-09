@@ -148,6 +148,10 @@ static func source_name(source: String) -> String:
 				return "AI status: " + ab.get_ai_status_definition(p[1]).get("name", p[1])
 			"world_event":
 				return "World event: " + ab.get_world_event_definition(p[1]).get("name", p[1])
+	if p.size() >= 2 and p[0] == "opposition":
+		var opp: Node = root.get_node_or_null(^"Opposition") if root else null
+		var od = opp.get_upgrade_definition(p[1]) if opp else null
+		return "Opposition upgrade: " + (od.name if od else p[1])
 	if p.size() >= 2 and p[0] == "anti":
 		var anti: Node = root.get_node_or_null(^"AntiSynergies") if root else null
 		return "Conflict: " + (anti.get_definition(p[1]).get("name", p[1]) if anti else p[1])

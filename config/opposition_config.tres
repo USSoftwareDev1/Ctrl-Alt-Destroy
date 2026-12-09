@@ -1,0 +1,23 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/simulation/opposition_config.gd" id="1_opp"]
+
+[resource]
+script = ExtResource("1_opp")
+start_awareness = 0.0
+start_trace_progress = 0.0
+start_defense_budget = 50.0
+start_research_progress = 0.0
+start_coalition_unity = 50.0
+start_containment_strength = 10.0
+start_adaptation = 0.0
+start_recovery_efficiency = 50.0
+start_counter_ai_strength = 0.0
+start_alert_stage = 0
+max_alert_stage = 5
+awareness_per_exposure_point = 0.002
+trace_awareness_threshold = 25.0
+trace_base_rate = 0.05
+defense_budget_per_day = 10.0
+alert_stage_hysteresis = 5.0
+min_research_delay_hours = 24

@@ -323,6 +323,11 @@ func get_used_targets() -> Array:
 		for id in syn.get_ids():
 			for m in syn.get_definition(id).modifiers:
 				out.append({"target": m.target, "source": "synergy " + id})
+	var opp := get_node_or_null(^"/root/Opposition")
+	if opp and opp.has_method("get_upgrade_ids"):
+		for id in opp.get_upgrade_ids():
+			for m in opp.get_upgrade_definition(id).modifiers:
+				out.append({"target": String(m.get("target", "")), "source": "opposition upgrade " + id})
 	var anti := get_node_or_null(^"/root/AntiSynergies")
 	if anti:
 		for id in anti.get_ids():

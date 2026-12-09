@@ -1,0 +1,13 @@
+{
+  "about": "How the opposition's AI decision engine (Phase 12) scores the research available to it. Each game condition is a number from 0 to 1, read fresh from the simulation. A technology's score = its base + the sum over conditions of (weight × condition). Weights come from the technology's \"ai_priority\" in data/opposition/upgrades.json ({\"base\": number, \"weights\": {condition: weight}}); a condition it doesn't name uses default_weights below, and a missing base uses default_base. A negative weight makes a condition count against it. Higher score = more attractive. All values are provisional balancing values (Phase 21).",
+  "conditions": {
+    "player_exposure": "The player's Exposure (0–100%) ÷ 100.",
+    "global_ai_influence": "Global AI influence (0–100%) ÷ 100.",
+    "awareness": "Global government awareness (0–100%) ÷ 100.",
+    "trace_progress": "Global trace progress (0–100%) ÷ 100.",
+    "alert_stage": "Current alert stage ÷ the highest alert stage.",
+    "affordability": "How much of the technology's cost the Defense Budget covers now (budget ÷ cost, at most 1; 1 if it costs nothing)."
+  },
+  "default_base": 0,
+  "default_weights": { "affordability": 10 }
+}

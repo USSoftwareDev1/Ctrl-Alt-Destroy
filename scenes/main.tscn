@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=37 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -33,6 +33,9 @@
 [ext_resource type="Script" path="res://scripts/ui/debug_modifier_inspector.gd" id="33_dbgmods"]
 [ext_resource type="Script" path="res://scripts/ui/synergies_panel.gd" id="34_synpanel"]
 [ext_resource type="Script" path="res://scripts/ui/synergy_toast.gd" id="35_syntoast"]
+[ext_resource type="Script" path="res://scripts/ui/opposition_meter.gd" id="36_awareness"]
+[ext_resource type="Script" path="res://scripts/ui/alert_stage_toast.gd" id="37_alerttoast"]
+[ext_resource type="Script" path="res://scripts/ui/opposition_intel_report.gd" id="38_intelreport"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -365,17 +368,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Placeholder" type="Label" parent="DisplayArea/IntelView"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_type_variation = &"PlaceholderLabel"
-text = "Intel"
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="SelectedName" type="Label" parent="InfoPanel" node_paths=PackedStringArray("map")]
 layout_mode = 1
@@ -677,3 +669,65 @@ offset_bottom = 172.0
 grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("35_syntoast")
+
+[node name="AlertStageToast" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -320.0
+offset_top = 184.0
+offset_right = 320.0
+offset_bottom = 264.0
+grow_horizontal = 2
+mouse_filter = 2
+script = ExtResource("37_alerttoast")
+
+[node name="AwarenessDisplay" type="VBoxContainer" parent="DisplayArea/IntelView"]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 504.0
+offset_bottom = 144.0
+script = ExtResource("36_awareness")
+
+[node name="TraceMeter" type="VBoxContainer" parent="DisplayArea/IntelView"]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 168.0
+offset_right = 504.0
+offset_bottom = 288.0
+script = ExtResource("36_awareness")
+stat = &"trace_progress"
+heading_text = "GLOBAL TRACE PROGRESS"
+caption_text = "Progress toward neutralizing the player."
+tooltip_name = "Trace progress"
+fill_color = Color(0.937, 0.325, 0.314, 1)
+
+[node name="ResearchMeter" type="VBoxContainer" parent="DisplayArea/IntelView"]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 312.0
+offset_right = 504.0
+offset_bottom = 456.0
+script = ExtResource("36_awareness")
+stat = &"research_progress"
+heading_text = "OPPOSITION RESEARCH"
+caption_text = "Completion of the current technology."
+tooltip_name = "Research progress"
+show_current_research = true
+fill_color = Color(0.384, 0.659, 0.961, 1)
+
+[node name="IntelReport" type="PanelContainer" parent="DisplayArea/IntelView"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 552.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("38_intelreport")

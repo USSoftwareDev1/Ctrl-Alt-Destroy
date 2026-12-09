@@ -139,10 +139,10 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 {
 // ---- Edit this data after each step ----
 const SCREEN = {
-  shot: "shots/step218_conflicts.png",   // real frame captured from the running app; leave "" to show title/body instead
+  shot: "shots/step240_intel_report.png",   // real frame captured from the running app; leave "" to show title/body instead
   title: "",
   body: "",
-  note: "Test run with Compute at 5 of 100: the AI Lab Synergies & Conflicts panel shows Compute Exhaustion IN FORCE and every other conflict with what it depends on. The terminal reports each conflict coming into force and clearing during the test. (Synergies are switched off in this test.)"
+  note: "Test run: the Intel screen with the opposition intel report. For the picture, awareness is at 45% (alert stage 2), the opposition owns its test upgrade, and a stand-in for the player's Synthetic Consciousness upgrade adds +10% awareness growth."
 };
 const STEPS = [
   {
@@ -5084,6 +5084,773 @@ const STEPS = [
     verify: [
       "Press Play (F5), pick a starting country, AI Lab: open Synergies & Conflicts to see every synergy and conflict and what each needs. Hover upgrades to see which synergies and conflicts they belong to.",
       "Buy Leviathan (AI Specializations): Wraith and Oracle can no longer be bought. Buy Quiet Mode and Hyperconnectivity: the terminal reports the conflict and DEBUG Modifiers shows \"Conflict: Quiet Mode + Hyperconnectivity\"."
+    ],
+    note: ""
+  },
+  {
+    n: 219,
+    date: "9 Dec 2026",
+    title: "Persistent OppositionState data structure",
+    changed: [
+      "Phase 12 begins: the world fights back. The opposition, a fictional world coalition, gets its own state alongside the player's, and both sides modify the same simulated world.",
+      "New OppositionState (class_name OppositionState): the structure only, like PlayerState at Step 41. Its ten statistics (awareness, trace progress, defense budget …) are added by the steps that name them. Saving, copying and comparing already work for whatever statistics it lists, so each one only needs adding to its STATS list.",
+      "New global Opposition (autoload) holds exactly one OppositionState for the whole game. It survives screen changes and the interface being rebuilt, and a new game replaces it with a fresh one (signal opposition_reset)."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition_state.gd",
+        "new (OppositionState)"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "new (autoload Opposition)"
+      ],
+      [
+        "project.godot",
+        "Opposition autoload"
+      ]
+    ],
+    tests: [
+      "New test_opposition_state, 8 checks, all pass. The Opposition global exists with one OppositionState, a separate class from PlayerState, with no statistics yet. It is the same object every time, including after the main scene is freed and rebuilt. Copy, compare and save/load round trip work, and a new game gives a fresh, announced state.",
+      "The Checkpoint 3 test's list of global systems now includes Opposition. Player state tests and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5): the Output panel shows \"Opposition: created OppositionState { }\" (empty until its statistics are added). Nothing changes on screen yet.",
+      "Reload the project in the editor once so Godot registers the new OppositionState class name."
+    ],
+    note: ""
+  },
+  {
+    n: 220,
+    date: "9 Dec 2026",
+    title: "The ten opposition statistics",
+    changed: [
+      "OppositionState now holds the ten statistics from your table, each with its name and purpose: Awareness, Trace progress, Defense budget, Research progress, Coalition unity, Containment strength, Adaptation, Recovery efficiency, Counter-AI strength and Alert stage.",
+      "Limits: eight are percentages (0–100). Defense budget is a currency (0 or more, no upper limit). Alert stage is a whole-number stage from 0 (calm) to 5. Values outside the limits are clamped; an invalid number becomes 0.",
+      "Provisional starting values in the new config/opposition_config.tres (Phase 21 tunes them): defense budget 50, coalition unity 50%, containment strength 10%, recovery efficiency 50%, everything else 0, alert stage 0 of 5. A new game starts from these.",
+      "These are the coalition's own world-wide numbers, separate from each country's Alert level and Adaptation attributes and from sectors' Adaptation. Nothing uses them yet, and nothing changes on screen."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition_state.gd",
+        "the ten statistics"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "new"
+      ],
+      [
+        "config/opposition_config.tres",
+        "new (starting values)"
+      ]
+    ],
+    tests: [
+      "New test_opposition_stats, 15 checks, all pass: the ten statistics in table order with names and purposes; starting values from the config, and an edited config changes new states. Percentages stop at 100 and nothing goes below 0. The budget has no upper limit. The alert stage rounds to whole stages and stops at 5. Invalid numbers become 0. Save/load and copies keep every value, bad saved values are clamped, and a new game restarts from the starting values.",
+      "The Step 219 test was updated (it checked for no statistics), and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5): the Output panel lists the opposition's starting values (\"Opposition: created OppositionState { awareness 0 … defense_budget 50 … alert_stage 0 }\").",
+      "Open config/opposition_config.tres in the editor's Inspector to see and change the starting values."
+    ],
+    note: ""
+  },
+  {
+    n: 221,
+    date: "9 Dec 2026",
+    title: "Global government awareness on the Intel screen",
+    changed: [
+      "The Intel screen shows GLOBAL GOVERNMENT AWARENESS: the opposition's Awareness statistic as a percentage with one decimal (rounded down, never showing more than there is), an amber bar from 0 to 100% and the explanation \"How seriously the fictional world perceives the threat.\" Hovering explains it too.",
+      "It is a display only: it reads the Opposition global every frame and never changes it, so it follows the statistic at once and shows the new starting value after a new game.",
+      "The Intel screen's placeholder label (\"Intel\" in the middle of the screen) was removed now that the screen has real content, as was done for the other screens."
+    ],
+    files: [
+      [
+        "scripts/ui/awareness_display.gd",
+        "new"
+      ],
+      [
+        "scenes/main.tscn",
+        "AwarenessDisplay on the Intel screen; placeholder removed"
+      ]
+    ],
+    tests: [
+      "New test_awareness_display, 9 checks, all pass. The placeholder is gone and the display is hidden until Intel is opened. It then shows heading, 0.0%, bar and explanation from the opposition's statistic, and follows it at once (37.86 → 37.8%, 100 → full bar). A new game shows the starting value again, reading never changes the opposition, and it fits with its tooltip.",
+      "Opposition tests, screen-switching and screen tests, header and checkpoint tests, and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, click Intel: GLOBAL GOVERNMENT AWARENESS shows 0.0% (nothing raises it yet)."
+    ],
+    note: ""
+  },
+  {
+    n: 222,
+    date: "9 Dec 2026",
+    title: "Awareness rises with the player's Exposure",
+    changed: [
+      "Every simulated hour the opposition's awareness rises by Exposure × awareness_per_exposure_point × Government awareness growth. awareness_per_exposure_point is a new, provisional setting in config/opposition_config.tres: 0.002, so 50% Exposure adds 0.1 awareness an hour and the world becomes fully aware after about 42 simulated days at that Exposure.",
+      "No Exposure, no rise; it stops at 100. Driven only by simulation ticks: pausing stops it and every speed gives the same result.",
+      "The existing statistic Government awareness growth (awareness_growth) now applies, so gameplay respects its modifiers (permanent rule). Synthetic Consciousness's +10% now really speeds awareness up. In the stat registry it is read by the Opposition, so AI Lab no longer marks it \"not active yet\".",
+      "The Intel screen's GLOBAL GOVERNMENT AWARENESS display (Step 221) now moves during play."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "edited (hourly awareness growth)"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "awareness_per_exposure_point"
+      ],
+      [
+        "config/opposition_config.tres",
+        "awareness_per_exposure_point = 0.002"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "awareness_growth read by Opposition"
+      ]
+    ],
+    tests: [
+      "New test_awareness_growth, 12 checks, all pass. 0% Exposure: no rise. 50%: +0.1 in an hour, +1.0 in ten. 100%: +0.2 an hour. Paused: no change. 4× speed: exactly 5 hours' worth for 5 hours. +10% awareness growth: +0.22 an hour. It stops at 100, the Intel display shows 100.0%, and a new game restarts at 0.",
+      "Updated older tests: the Checkpoint 3 list of tick listeners (the opposition), the number of statistics no system reads yet (16), and the processing-tree test (Synthetic Consciousness's awareness effect is now active). Phase 12, tree, tooltip, determinism and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, set Exposure to 50 in DEBUG Resources, let the clock run and open Intel: GLOBAL GOVERNMENT AWARENESS climbs about 0.1% per simulated hour (2.4% per day). At 0% Exposure it stays put."
+    ],
+    note: ""
+  },
+  {
+    n: 223,
+    date: "9 Dec 2026",
+    title: "Global Trace Progress meter, starting at zero",
+    changed: [
+      "The Intel screen has a GLOBAL TRACE PROGRESS meter under the awareness meter: the opposition's trace progress (\"Progress toward neutralizing the player\") as a percentage with one decimal, rounded down, with a red bar from 0 to 100% and a tooltip.",
+      "It starts at zero (start_trace_progress = 0 in config/opposition_config.tres), and every new game starts it at zero again. Nothing raises it yet: awareness grows with Exposure, but trace progress stays at 0 until a later step drives it.",
+      "Step 221's awareness display became a general opposition meter (scripts/ui/opposition_meter.gd: which statistic, heading, explanation and colour are settings). Both meters use it, and the awareness meter is unchanged."
+    ],
+    files: [
+      [
+        "scripts/ui/opposition_meter.gd",
+        "renamed from awareness_display.gd and generalised"
+      ],
+      [
+        "scenes/main.tscn",
+        "TraceMeter on the Intel screen"
+      ]
+    ],
+    tests: [
+      "New test_trace_meter, 7 checks, all pass. It starts at 0 from the config, and the Intel screen shows GLOBAL TRACE PROGRESS 0.0% in red with its explanation. After a day at 50% Exposure it is still 0 while awareness rose. It follows the statistic (63.27 → 63.2%) separately from awareness, a new game resets it to 0, and it sits under the awareness meter inside the screen.",
+      "The awareness tests (now using the renamed script), the opposition tests, screen switching and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, click Intel: GLOBAL TRACE PROGRESS shows 0.0% under the awareness meter."
+    ],
+    note: ""
+  },
+  {
+    n: 224,
+    date: "9 Dec 2026",
+    title: "Trace Progress starts rising above an awareness threshold",
+    changed: [
+      "Once government awareness exceeds a configurable threshold, trace progress rises every simulated hour. Two new provisional settings in config/opposition_config.tres: trace_awareness_threshold = 25 (%) and trace_progress_per_hour = 0.05 (renamed trace_base_rate at Step 225), so a full trace takes 2,000 hours (about 83 days) above the threshold.",
+      "At or below the threshold it doesn't move. If awareness falls back below, trace progress stops where it is (it doesn't go down). It stops at 100. Awareness grows first each hour, so the hour awareness crosses the threshold is the hour tracing begins.",
+      "Driven only by simulation ticks: pausing stops it and every speed gives the same result. The Intel screen's GLOBAL TRACE PROGRESS meter (Step 223) now moves once awareness passes 25%."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "edited (trace growth; is_tracing)"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "trace_awareness_threshold, trace_progress_per_hour"
+      ],
+      [
+        "config/opposition_config.tres",
+        "threshold 25, rate 0.05"
+      ]
+    ],
+    tests: [
+      "New test_trace_growth, 13 checks, all pass. Awareness 20% for two days: no trace. Exactly 25%: none. 25.1%: +0.05 in the first hour and +1.0 after 20. Falling back to 10% stops it without lowering it. Changing the threshold (5%) and the rate (0.5) in the config takes effect. Paused: no change; 4× speed: exactly 10 hours' worth. It stops at 100, starts in the same hour awareness crosses the threshold, and a new game resets it.",
+      "The Phase 12 tests, determinism and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and open Intel. Set Exposure high in DEBUG Resources and let the clock run at 4×: once GLOBAL GOVERNMENT AWARENESS passes 25%, GLOBAL TRACE PROGRESS starts to climb (about 1.2% per simulated day). Change the two values in config/opposition_config.tres to see them take effect."
+    ],
+    note: ""
+  },
+  {
+    n: 225,
+    date: "9 Dec 2026",
+    title: "Configurable base rate for Trace Progress",
+    changed: [
+      "Step 224 had already made the trace rate configurable. This step names it as what it is: the base rate. The setting in config/opposition_config.tres is now trace_base_rate (0.05 trace points per simulated hour, provisional), replacing Step 224's trace_progress_per_hour with the same value and the same behaviour.",
+      "New Opposition.get_trace_base_rate() reports it (never below 0, so trace never runs backwards). Trace progress rises by exactly the base rate each hour while awareness is above the threshold. Nothing modifies it yet; it is the starting point for anything that will."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition_config.gd",
+        "trace_base_rate"
+      ],
+      [
+        "config/opposition_config.tres",
+        "trace_base_rate = 0.05"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "get_trace_base_rate()"
+      ]
+    ],
+    tests: [
+      "New test_trace_base_rate, 9 checks, all pass. The setting exists (0.05) and replaces the old name. Above the threshold, trace rises by exactly the base rate (10 h → +0.5), and rates 0, 0.2 and 1.25 give exactly ×4 over 4 hours. A negative rate counts as 0, and below the threshold the rate doesn't apply.",
+      "The Step 224 test was updated for the new name. Phase 12 tests and the four permanent tests pass."
+    ],
+    verify: [
+      "Open config/opposition_config.tres in the Inspector: Trace → Trace Base Rate 0.05. Change it and trace progress on the Intel screen rises at the new rate once awareness is above 25%."
+    ],
+    note: ""
+  },
+  {
+    n: 226,
+    date: "9 Dec 2026",
+    title: "The opposition's separate Defense Budget resource",
+    changed: [
+      "Defense Budget (a statistic since Step 220) is now a working resource of the opposition's own: its research currency, completely separate from the player's Data, Compute and Energy.",
+      "Opposition.spend_budget(amount, reason) is all or nothing: refused, with nothing changed, if there isn't enough, so the budget never goes below 0. Opposition.earn_budget(amount, reason) adds to it, with no upper limit. Negative or invalid amounts are refused both ways. Every change is announced with its reason (new signal budget_changed).",
+      "It starts at 50 (start_defense_budget in config/opposition_config.tres) every new game and is saved with the other statistics. It has no income and nothing spends it yet; those come with later steps."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition_state.gd",
+        "try_spend_budget, earn_budget"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "get_budget, spend_budget, earn_budget, budget_changed"
+      ]
+    ],
+    tests: [
+      "New test_defense_budget, 14 checks, all pass. The budget starts at 50 and belongs to the opposition, not the player. Spending 20 gives 30, announced with its reason. Spending 30.5 is refused with nothing changed, and spending exactly 30 reaches 0. Negative and invalid amounts are refused, earning 75 works, and there is no upper limit. Player spending never touches the budget and the opposition's never touches the player's resources. There is no income yet; it is saved with the state and a new game restores 50.",
+      "Phase 12 tests and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing shows it on screen yet. Its starting value is Defense Budget in config/opposition_config.tres (50), and the Output panel's \"Opposition: created OppositionState\" line lists it."
+    ],
+    note: ""
+  },
+  {
+    n: 227,
+    date: "9 Dec 2026",
+    title: "The opposition receives Defense Budget every simulated day",
+    changed: [
+      "At the start of every simulated day (the first hour of each new day on the clock), the opposition receives Defense Budget, recorded as \"Daily defense budget\". New provisional setting in config/opposition_config.tres: defense_budget_per_day = 10.",
+      "Only simulated days count: pausing stops it, and every speed pays exactly once per day. A negative amount counts as 0, so income never takes budget away. It arrives even when the budget is empty, and never touches the player's resources."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "receive_daily_budget, get_daily_budget"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "defense_budget_per_day"
+      ],
+      [
+        "config/opposition_config.tres",
+        "defense_budget_per_day = 10"
+      ]
+    ],
+    tests: [
+      "New test_daily_budget, 12 checks, all pass. Nothing during Day 1. At Day 2, Hour 00 the budget goes 50 → 60, recorded as Daily defense budget, and five more days add 50, once per day. Paused: no income; at 4× speed two days pay exactly twice. A changed config amount (25) takes effect, a negative one counts as 0, an empty budget still receives it, and a new game restores 50.",
+      "The Step 226 test now expects this income. Phase 12, day-tick, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing shows the budget on screen yet. The amount is Defense budget → Defense Budget Per Day in config/opposition_config.tres (10)."
+    ],
+    note: ""
+  },
+  {
+    n: 228,
+    date: "9 Dec 2026",
+    title: "Budget generation grows with the alert stage",
+    changed: [
+      "The opposition's daily Defense Budget now depends on its current alert stage: defense_budget_per_day × (1 + alert_stage × budget_bonus_per_alert_stage / 100). The higher the global emergency, the more it receives.",
+      "New provisional setting budget_bonus_per_alert_stage = 25 (% per stage) in config/opposition_config.tres. Daily income by stage 0–5 is 10, 12.5, 15, 17.5, 20 and 22.5.",
+      "The stage at the moment each day begins counts. A negative bonus counts as 0, so a stage never lowers income below the base. Nothing raises the alert stage yet, so in play the income is still 10 a day until a later step drives the stage."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "get_daily_budget uses the alert stage"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "budget_bonus_per_alert_stage"
+      ],
+      [
+        "config/opposition_config.tres",
+        "budget_bonus_per_alert_stage = 25"
+      ]
+    ],
+    tests: [
+      "New test_budget_alert, 8 checks, all pass. Daily income at stages 0–5 was exactly 10, 12.5, 15, 17.5, 20 and 22.5. +100% per stage at stage 3 gave 40, and a base of 5 gave 20. A negative bonus counted as 0. The stage when the day begins is the one used, and a new game is back to stage 0 and 10 a day.",
+      "The Step 227 daily-income test, the other budget and opposition tests, and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing shows the budget or the alert stage on screen yet. The bonus is Defense budget → Budget Bonus Per Alert Stage in config/opposition_config.tres (25)."
+    ],
+    note: ""
+  },
+  {
+    n: 229,
+    date: "9 Dec 2026",
+    title: "Opposition research queue",
+    changed: [
+      "The opposition has a research queue: the ordered list of technology ids it intends to research, the first being the current one. It is part of OppositionState, so it is saved, loaded, copied and compared (order matters) with the statistics. A new game starts with an empty queue.",
+      "Opposition.queue_research(id) adds to the end. Empty, invalid and already-queued ids are refused, with nothing changed. remove_research(id) removes from anywhere, keeping the order; clear_research_queue() empties it. get_research_queue() returns a copy and get_current_research() the front. Every change is announced (new signal research_queue_changed).",
+      "Structure only: no opposition technologies exist yet and nothing researches the queue or advances research progress. Those come with later steps."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition_state.gd",
+        "research_queue (saved with the state)"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "queue operations, research_queue_changed"
+      ]
+    ],
+    tests: [
+      "New test_research_queue, 13 checks, all pass. The queue starts empty. Three ids stay in order with the first current. Repeats, empty and invalid ids are refused without an announcement. Removing from the middle or the front keeps the order, and a missing id returns false. Reading gives a copy. The queue is saved, loaded, copied and compared, with order mattering. Clearing announces once. Two days pass without anything moving, and a new game empties it. (My own expected announcement count was off by one at first; corrected.)",
+      "The Step 220 test now expects the queue in the saved state. All Phase 12 tests and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing shows the queue on screen yet; the Output panel's \"Opposition: created OppositionState\" line now ends with research_queue: [ ]."
+    ],
+    note: ""
+  },
+  {
+    n: 230,
+    date: "9 Dec 2026",
+    title: "Test opposition upgrade: trace rate +10%",
+    changed: [
+      "The opposition has its own upgrades, defined in the new data/opposition/upgrades.json with the same fields as the player's upgrades. The first is a test upgrade, \"Test: Improved Tracing\" (test_trace_rate): +10% trace rate (cost 20 Defense Budget, provisional, not charged yet).",
+      "New statistic Trace rate (trace_rate) in the stat registry, read by the Opposition. Trace progress now rises by the trace rate: the base rate from Step 225 (0.05) combined with every modifier on it, by the usual formula. With the test upgrade, 0.05 becomes 0.055 per hour.",
+      "An owned opposition upgrade registers its modifiers with the central modifier engine under opposition:<id>, once, never strengthened by the player's upgrade boost. Owned upgrades are saved with the opposition's state, and a new game removes them. The developer modifier inspector names them \"Opposition upgrade: <name>\".",
+      "The opposition can't research or buy upgrades yet, so Opposition.grant_upgrade() / remove_upgrade() give and take them directly. That is how the test checks the effect."
+    ],
+    files: [
+      [
+        "data/opposition/upgrades.json",
+        "new (one test upgrade)"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "trace_rate"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "opposition upgrades; trace rate"
+      ],
+      [
+        "scripts/simulation/opposition_state.gd",
+        "owned_upgrades"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "opposition upgrades in the registered-stat check"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "opposition upgrade names"
+      ]
+    ],
+    tests: [
+      "New test_opposition_upgrade, 14 checks, all pass. The test upgrade loads cleanly with its +10% on the registered trace_rate. The rate is 0.05 without it and 0.055 with it. Ten hours of tracing gave +0.55 instead of +0.5. Granting twice doesn't double it, and the player's boost doesn't strengthen it. Unknown upgrades are refused. It is saved with the state and named in the inspector. Removing it restores 0.05 at once, and so does a new game.",
+      "Updated older tests: the stat count (52) and the saved state (now including owned upgrades). All Phase 11 and Phase 12 tests and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing in play gives the opposition upgrades yet. The test upgrade is in data/opposition/upgrades.json, and the Output panel shows \"Opposition: loaded 1 upgrade(s)\"."
+    ],
+    note: ""
+  },
+  {
+    n: 231,
+    date: "9 Dec 2026",
+    title: "The opposition buys the upgrade when it can afford it",
+    changed: [
+      "Every simulated hour (after awareness and trace) the opposition buys every upgrade it doesn't own yet that it can afford with its Defense Budget and whose prerequisites it owns, in file order. With the test upgrade (cost 20) and a starting budget of 50, it buys it in the first hour of play: budget 50 → 30, trace rate 0.05 → 0.055.",
+      "Each purchase is one transaction: the cost is spent all or nothing (refused, with nothing changed, if it's short even by 1), then the upgrade is granted and its effect applies at once. The spending is recorded as \"Opposition purchased <name>\". Each upgrade is bought only once.",
+      "Only simulated hours count: nothing is bought before the game starts (while you choose a starting country) or while paused. Daily income arrives just after that hour's check, so a purchase it can newly afford happens one hour later.",
+      "New Opposition functions: can_purchase(id), purchase_upgrade(id), auto_purchase(), and load_upgrade_entries() for tests. The opposition's purchases never touch the player's resources."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "automatic purchase"
+      ]
+    ],
+    tests: [
+      "New test_auto_purchase, 16 checks, all pass. Nothing is bought while paused. In the first hour it buys (50 → 30), the trace rate becomes 0.055, and it buys only once. With 5 budget it waits through Day 1 and Day 2 (15) and buys at Day 3, Hour 01 (25 → 5). It is all or nothing: 19 is refused, exactly 20 buys. Prerequisites are respected in file order (Base, then Advanced in the same hour; a 999-cost one waits), the player's resources aren't touched, and a new game starts with nothing owned. (My test first forgot that a new game doesn't reset the clock, and that fixture upgrades need a category; corrected.)",
+      "Five older budget and trace tests check exact arithmetic, so they now start without opposition upgrades. All Phase 12 tests, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and let one simulated hour pass, then open DEBUG Modifiers: \"Opposition upgrade: Test: Improved Tracing\" is listed under Trace rate (+10%)."
+    ],
+    note: ""
+  },
+  {
+    n: 232,
+    date: "9 Dec 2026",
+    title: "Opposition research and completion on the Intel screen",
+    changed: [
+      "The Intel screen has an OPPOSITION RESEARCH meter under the trace meter. It shows the current research (the front of the opposition's research queue) by name (\"Current research: Test: Improved Tracing\", its id if it isn't one of the opposition's upgrades, or \"None\" when the queue is empty). Below that is the completion percentage, from its Research progress statistic, with a blue bar and the explanation \"Completion of the current technology.\"",
+      "It reuses the opposition meter from Steps 221 and 223, which gained an optional current-research line; the awareness and trace meters are unchanged. Display only: it never changes the opposition.",
+      "In play it shows None and 0.0% for now: the opposition buys its upgrade outright (Step 231), and nothing fills its research queue or advances research progress yet.",
+      "Fixed along the way: reading the research queue before the opposition has its state (possible while the screen is being built) no longer errors."
+    ],
+    files: [
+      [
+        "scripts/ui/opposition_meter.gd",
+        "optional current-research line"
+      ],
+      [
+        "scenes/main.tscn",
+        "ResearchMeter on the Intel screen"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "queue readers safe without a state"
+      ]
+    ],
+    tests: [
+      "New test_research_display, 9 checks, all pass. The meter starts at None and 0.0%, and shows the test upgrade's name, or a plain id, for the front of the queue. Completion follows research progress (42.96 → 42.9%). It is blue, the other meters have no research line, and it sits under the trace meter. An empty queue shows None, a new game resets it, and reading changes nothing.",
+      "The screen-switch check found the missing-state error; with the fix it, the Phase 12 tests and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, click Intel: OPPOSITION RESEARCH shows \"Current research: None\" and 0.0% under the trace meter."
+    ],
+    note: ""
+  },
+  {
+    n: 233,
+    date: "9 Dec 2026",
+    title: "Opposition AI decision engine: scoring research",
+    changed: [
+      "New AI decision engine (scripts/simulation/opposition_decision_engine.gd) that scores the research available to the opposition: every opposition upgrade it doesn't own whose prerequisites it owns, affordable or not.",
+      "It reads six game conditions fresh from the simulation, each from 0 to 1: the player's Exposure, global AI influence, government awareness, trace progress, alert stage (of the highest), and affordability (how much of the cost the Defense Budget covers now). Score = base + Σ (weight × condition).",
+      "All rules are data. The conditions and defaults (base 0, affordability weight 10) are in the new data/opposition/decision_rules.json, and each upgrade's own \"ai_priority\" (base and weights) is in data/opposition/upgrades.json. A negative weight counts against a technology. Unknown conditions are reported and ignored.",
+      "The test upgrade has base 10, awareness 20, trace progress 10 (plus the default affordability 10). It scores 20 at the start of a game and rises as awareness and trace progress grow.",
+      "Opposition.get_available_research(), score_research(id) (score plus a breakdown of each condition's value, weight and points) and rank_research() (best first; equal scores keep file order). Scoring only: it doesn't yet decide what the opposition does, so the hourly purchase from Step 231 is unchanged."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition_decision_engine.gd",
+        "new"
+      ],
+      [
+        "data/opposition/decision_rules.json",
+        "new"
+      ],
+      [
+        "data/opposition/upgrades.json",
+        "ai_priority on the test upgrade"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "available research, scoring, ranking"
+      ]
+    ],
+    tests: [
+      "New test_decision_engine, 17 checks, all pass. The rules and priorities load cleanly. The test upgrade scores 20 at the start and 27 at awareness 50%, trace 20% and half its cost in budget, with the breakdown read fresh. Scoring changes nothing. With five sample technologies: unknown conditions are reported, availability respects prerequisites but not cost, and the ranking changes with conditions (Exposure 80% puts Hunt first; alert stage 5 puts Pricey first). Owning Hunt unlocks Follow-up, defaults apply without a priority, and the real file gives one technology scoring 20.",
+      "All Phase 12 tests, Checkpoint 3, the screen-switch check and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing on screen changes yet. Press Play (F5): the Output panel shows \"Opposition: decision engine scores research on 6 condition(s)\". The rules are in data/opposition/decision_rules.json and the test upgrade's \"ai_priority\" in data/opposition/upgrades.json."
+    ],
+    note: ""
+  },
+  {
+    n: 234,
+    date: "9 Dec 2026",
+    title: "The opposition selects its best affordable research",
+    changed: [
+      "Every simulated hour the opposition now selects the highest-scoring affordable research option (the first in the decision engine's ranking that its Defense Budget covers) and buys it. This replaces Step 231's \"buy everything affordable, in file order\".",
+      "At most one purchase per hour. Equal scores keep file order. If the best-scoring option is too expensive, it takes the best one it can afford. If it can afford nothing, it buys nothing and saves up.",
+      "Purchases stay all or nothing (Step 231). Selecting alone changes nothing. Each selection is announced with its score (research_selected), just before the purchase.",
+      "New Opposition.select_research() returns the selected option with its score and breakdown, or nothing if none is affordable.",
+      "With the real data (one test upgrade) nothing changes in play: it is still selected and bought in the first hour."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "select_research(); hourly purchase uses it"
+      ]
+    ],
+    tests: [
+      "New test_research_selection, 15 checks, all pass. Ranking Big 55, Mid 30, Cheap 15 with a budget of 50: it skips Big (too expensive) and selects Mid. Selecting changes nothing, and nothing is selected while paused. Hour 1 buys Mid (50 → 20), hour 2 buys Cheap (Big still too expensive), then nothing is affordable so nothing is spent. Conditions change the choice (Exposure 80% makes Hunt beat Steady). Equal scores keep file order, a locked option is never selected until unlocked, and the real file buys the test upgrade (score 20) in hour 1. (My test first unpaused the clock in its \"while paused\" check; corrected.)",
+      "test_auto_purchase updated for one purchase per hour (Base in hour 1, Advanced in hour 2). All Phase 12 tests, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and let one simulated hour pass. DEBUG Modifiers lists \"Opposition upgrade: Test: Improved Tracing\" under Trace rate, as before. Choosing between several options needs more opposition upgrades, which later steps add."
+    ],
+    note: ""
+  },
+  {
+    n: 235,
+    date: "9 Dec 2026",
+    title: "Minimum research delay for the opposition",
+    changed: [
+      "After each purchase the opposition must wait a minimum research delay before it can purchase another technology, so it can never buy continuously, however much Defense Budget it has. It is a new setting, min_research_delay_hours, in config/opposition_config.tres: 24 simulated hours by default (provisional), so at most one technology a day; 0 means no delay.",
+      "The countdown is part of the opposition's state: it goes down by one each simulated hour (before that hour's purchase check), is saved with the state, can't go below 0, and a new game starts at 0. Only simulated hours count, so pausing stops it and every speed gives the same.",
+      "While it runs, nothing can be purchased or selected and nothing is spent. A purchase attempt is simply refused. A refused purchase (too expensive, say) never starts the delay; only a completed purchase does.",
+      "New Opposition.get_research_delay() (hours left) and get_min_research_delay() (the setting)."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "the delay"
+      ],
+      [
+        "scripts/simulation/opposition_state.gd",
+        "research_delay_hours"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "min_research_delay_hours"
+      ],
+      [
+        "config/opposition_config.tres",
+        "min_research_delay_hours = 24"
+      ]
+    ],
+    tests: [
+      "New test_research_delay, 20 checks, all pass. With plenty of budget it buys A at Day 1, Hour 01 and the delay starts at 24. Nothing can be bought or selected, and a direct attempt is refused with nothing spent. It is still waiting 10 and 23 hours later, buys B exactly 24 hours later at Day 2, Hour 01, and C at Day 3, Hour 01. The delay stops at 0, doesn't count while paused, and is saved and restored. A too-expensive refusal starts no delay, a 3-hour setting gives purchases 3 hours apart, 0 gives one an hour, and a new game resets it. (My test first changed the setting without keeping hold of it, so Godot reloaded the file; corrected.)",
+      "The Step 231 and 234 tests (purchase order hour by hour) now run with the delay set to 0, and the saved-state test includes the countdown. All Phase 12 tests, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "With one test upgrade nothing visible changes (it is still bought in the first hour). The setting is in the Inspector when you open config/opposition_config.tres, under Research: Min Research Delay Hours (24)."
+    ],
+    note: ""
+  },
+  {
+    n: 236,
+    date: "9 Dec 2026",
+    title: "Six government alert stages from awareness thresholds",
+    changed: [
+      "The six government alert stages from your table are defined in the new data/opposition/alert_stages.json, each with a name, a configurable awareness threshold and its description: 0 Unaware (0%), 1 Anomaly (20%), 2 Investigation (40%), 3 Global emergency (60%), 4 Total mobilization (80%), 5 Final intervention (95%).",
+      "Every simulated hour, right after awareness grows, the alert stage becomes the highest stage whose threshold awareness has reached. It follows awareness up and down. Each change is announced (alert_stage_changed) and printed, e.g. \"Opposition: alert stage 0 → 1 (Anomaly)\". A new game starts at the stage its starting awareness gives (0).",
+      "Thresholds are checked when they load: they must start at 0 and rise, and there must be max_alert_stage + 1 stages (6). Otherwise the problems are reported and the stages aren't replaced.",
+      "The stage already feeds the daily Defense Budget (Step 228: +25% per stage). What each stage unlocks (research beginning, regional bonuses, coalition powers, counter-AI abilities) is in the descriptions, for the steps that add those features.",
+      "New Opposition.get_alert_stages(), alert_stage_for(awareness), get_alert_stage_name() and update_alert_stage()."
+    ],
+    files: [
+      [
+        "data/opposition/alert_stages.json",
+        "new"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "alert stages"
+      ]
+    ],
+    tests: [
+      "New test_alert_stages, 17 checks, all pass. The six stages load cleanly with the table's names, thresholds and descriptions. Awareness maps to stages at and around each threshold (19.99 → 0, 20 → 1 … 95 → 5). It updates on the next simulated hour, not while paused, and announces each change once. Awareness grown by Exposure past 20% gives Anomaly in the same hour, 99% gives Final intervention, and it follows awareness back down. The stage feeds the daily budget. Non-rising thresholds, a stage 0 above 0 and the wrong number of stages are refused; other thresholds apply at once; a new game resets it.",
+      "test_budget_alert now sets awareness instead of setting the stage directly, which the hourly update would overwrite. All Phase 12 tests, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5): the Output panel shows \"Opposition: loaded 6 alert stage(s)\". The stage isn't on screen yet. To see one change, raise Exposure (DEBUG Resources) and let time run: once awareness reaches 20%, Output prints \"Opposition: alert stage 0 → 1 (Anomaly)\". Thresholds are in data/opposition/alert_stages.json."
+    ],
+    note: ""
+  },
+  {
+    n: 237,
+    date: "9 Dec 2026",
+    title: "Each alert stage has its own budget multiplier",
+    changed: [
+      "Each alert stage in data/opposition/alert_stages.json now has its own budget_multiplier, and the opposition's daily Defense Budget is defense_budget_per_day (10) × the current stage's multiplier.",
+      "This replaces Step 228's single setting (+25% of the daily budget per stage, budget_bonus_per_alert_stage), which has been removed from the config. The default multipliers ×1, ×1.25, ×1.5, ×1.75, ×2, ×2.25 give exactly the same income as before (10, 12.5, 15, 17.5, 20, 22.5 a day), but each stage can now be tuned on its own, unevenly, or even below ×1.",
+      "A multiplier left out counts as ×1. A negative or non-number multiplier is reported and the stages aren't replaced.",
+      "New Opposition.get_budget_multiplier(stage) (the current stage's if left out)."
+    ],
+    files: [
+      [
+        "data/opposition/alert_stages.json",
+        "budget_multiplier per stage"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "daily budget uses the stage's multiplier"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "budget_bonus_per_alert_stage removed"
+      ],
+      [
+        "config/opposition_config.tres",
+        "budget_bonus_per_alert_stage removed"
+      ]
+    ],
+    tests: [
+      "New test_stage_budget, 12 checks, all pass. Every stage in the file has its own multiplier, they load cleanly, and the old setting is gone. With uneven multipliers (0.5, 1, 3, 1.2, 4, 10), daily income follows each stage's own (5, 10, 30, 12, 40, 100), and ×0 gives no income. Left out means ×1, negative or non-number is refused, the real file gives 15 at stage 2 as before, and a new game resets to ×1 and 10 a day.",
+      "test_budget_alert (Step 228) now checks the per-stage multipliers instead of the removed setting. All Phase 12 tests, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes in play with the default multipliers. They're in data/opposition/alert_stages.json (\"budget_multiplier\" on each stage); the Inspector for config/opposition_config.tres no longer shows Budget Bonus Per Alert Stage."
+    ],
+    note: ""
+  },
+  {
+    n: 238,
+    date: "9 Dec 2026",
+    title: "Higher alert stages unlock opposition research",
+    changed: [
+      "Each opposition upgrade can now say which alert stage it needs: \"min_alert_stage\" (0–5, default 0) in data/opposition/upgrades.json. Until the world reaches that stage it isn't available research: it isn't scored, selected or purchasable. So higher stages unlock additional research.",
+      "When the stage rises, everything it unlocks is announced (research_unlocked) and printed, e.g. \"Opposition: alert stage 2 unlocks research: …\"; jumping several stages at once unlocks them all together.",
+      "If the stage falls again, upgrades already owned are kept, but locked ones can't be bought until it rises again. Stage and prerequisites both have to be met.",
+      "The test upgrade needs stage 0, so nothing changes in play. A min_alert_stage outside 0–5, or not a whole number, is reported and treated as 0.",
+      "New Opposition.get_required_alert_stage(id), is_research_unlocked(id) and get_research_unlocked_at(stage)."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "research gated by alert stage"
+      ],
+      [
+        "data/opposition/upgrades.json",
+        "min_alert_stage on the test upgrade (0)"
+      ]
+    ],
+    tests: [
+      "New test_stage_research, 16 checks, all pass. With six sample technologies needing stages 0–5, only the stage-0 one is available at the start, and locked ones aren't ranked, selected or purchasable (nothing spent). Awareness 45% (stage 2) unlocks two, announced together, and the best of them is bought that hour. Stage 5 unlocks the last three and the stage-5 one is bought. When the stage falls, owned upgrades stay but locked ones wait, and falling unlocks nothing new. A stage-unlocked technology still waits for its prerequisite. Invalid min_alert_stage values are reported, and the real file still buys the test upgrade in hour 1. (My test first forgot that the opposition buys the only remaining unlocked option in the same hour the stage falls; corrected.)",
+      "All Phase 12 tests, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "Nothing changes in play yet (the only opposition upgrade needs stage 0). The field is \"min_alert_stage\" in data/opposition/upgrades.json; an upgrade with a higher stage prints \"Opposition: alert stage N unlocks research: …\" in Output when that stage is reached."
+    ],
+    note: ""
+  },
+  {
+    n: 239,
+    date: "9 Dec 2026",
+    title: "Alert stage notification and warning sound",
+    changed: [
+      "Whenever the opposition advances an alert stage, a red-bordered banner appears below the resource bar (under where synergy notifications appear): \"⚠ ALERT STAGE 1: ANOMALY\" with the stage's description from data/opposition/alert_stages.json (\"Opposition research begins.\"). At the same time a short warning sound plays.",
+      "The sound is generated in code, with no audio files: a fictional two-tone alarm, four alternating tones (880 Hz / 660 Hz) of 0.16 s each, 0.64 s in all. Its pitches, length, number of tones, volume (−8 dB) and an on/off switch are settings on the AlertStageToast node.",
+      "A jump of several stages at once is one notification, for the stage reached. A falling stage isn't announced. Several advances in a row are queued and shown one after another, each with its sound.",
+      "The banner stays 5 seconds and fades out. That is real time, since it's only a display; the simulation is unchanged."
+    ],
+    files: [
+      [
+        "scripts/ui/alert_stage_toast.gd",
+        "new: notification and warning sound"
+      ],
+      [
+        "scenes/main.tscn",
+        "AlertStageToast"
+      ]
+    ],
+    tests: [
+      "New test_alert_notification, 14 checks, all pass. The banner is hidden at the start. The sound is generated (0.64 s, 16-bit mono, not silent). Stage 0 → 1 shows \"⚠ ALERT STAGE 1: ANOMALY\" with its description and plays the sound, in red below the synergy banner's place. A jump of 1 → 4 is one notification, and a fall plays nothing. Two advances in a row are queued, each with its own sound. It hides when dismissed and fades by itself. With the sound switched off the notification still shows, and the stage stays the simulation's.",
+      "All Phase 12 tests, determinism, Checkpoint 3, the screen-switch check and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, and raise Exposure with DEBUG Resources so awareness climbs; on 4× it reaches 20% sooner. When it does, the red ALERT STAGE 1: ANOMALY banner appears with the two-tone warning. The sound settings are on the AlertStageToast node in scenes/main.tscn."
+    ],
+    note: ""
+  },
+  {
+    n: 240,
+    date: "9 Dec 2026",
+    title: "Opposition intel report on the Intel screen",
+    changed: [
+      "The Intel screen has a detailed OPPOSITION INTEL REPORT to the right of the three meters, in three sections:",
+      "ALERT STAGE: the current stage's number, name and description, and the Defense Budget income it gives (e.g. ×1.5, 15 a day).",
+      "OPPOSITION TECHNOLOGIES: every technology the opposition owns, with its effects (\"Test: Improved Tracing — Trace rate +10%\"), or \"None acquired yet.\"",
+      "ACTIVE MODIFIERS ON OPPOSITION STATISTICS: for every statistic the opposition reads (from the stat registry: trace rate and government awareness growth), its base value and value now (\"Trace rate: 0.05 → 0.055 per hour\"), then each active modifier with its source. Sources include the opposition's own upgrades and the player's upgrades that affect it (\"+10% Upgrade: Synthetic Consciousness\"). Conditional modifiers whose condition isn't met aren't listed; with none it says \"No active modifiers.\"",
+      "It updates whenever modifiers, opposition technologies, the alert stage or the game change, and when the Intel screen is shown. Display only; the text can be selected and scrolled."
+    ],
+    files: [
+      [
+        "scripts/ui/opposition_intel_report.gd",
+        "new"
+      ],
+      [
+        "scenes/main.tscn",
+        "IntelReport on the Intel screen"
+      ]
+    ],
+    tests: [
+      "New test_intel_report, 13 checks, all pass. The report sits on the Intel screen right of the meters, with its heading and three sections. At the start it shows stage 0 with its description and ×1 (10 a day), no technologies and no modifiers; its statistics come from the registry. After the test upgrade it lists the technology and \"Trace rate: 0.05 → 0.055 per hour\" with \"+10% Opposition upgrade: Test: Improved Tracing\". A player modifier on awareness growth is reported with its source. Stage 2 updates the section (×1.5, 15 a day), an unmet conditional modifier isn't listed, and removing everything or starting a new game resets it. Reading changes nothing. (My test first used a condition that was actually met; corrected.)",
+      "All Phase 12 tests, the modifier inspector test, determinism, Checkpoint 3, the screen-switch check and the four permanent tests pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and click Intel: the report is to the right of the meters. After the first simulated hour it lists the opposition's test upgrade and its +10% on the trace rate. With Synthetic Consciousness bought, its +10% on awareness growth appears too."
+    ],
+    note: ""
+  },
+  {
+    n: 241,
+    date: "9 Dec 2026",
+    title: "Hysteresis buffer for alert stages",
+    changed: [
+      "Alert stages no longer bounce between two stages when awareness hovers around a threshold. A stage is still reached exactly at its threshold, but it is only lost once awareness falls more than a hysteresis buffer below it. With the default 5 points, stage 1 (Anomaly) is reached at 20% and kept down to 15%; stage 5 is reached at 95% and kept down to 90%.",
+      "The buffer is a new setting, alert_stage_hysteresis in config/opposition_config.tres (Alert stages group): 5 awareness points by default (provisional). 0 means no buffer; a negative value counts as 0.",
+      "Rising is never delayed. A big fall drops through every stage it has fallen out of, and stops at the first stage whose buffer still holds. Fewer stage changes also means fewer alert notifications and warning sounds (Step 239).",
+      "New Opposition.next_alert_stage(current, awareness) and get_alert_hysteresis()."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "hysteresis when the stage falls"
+      ],
+      [
+        "scripts/simulation/opposition_config.gd",
+        "alert_stage_hysteresis"
+      ],
+      [
+        "config/opposition_config.tres",
+        "alert_stage_hysteresis = 5"
+      ]
+    ],
+    tests: [
+      "New test_alert_hysteresis, 16 checks, all pass. Awareness hovering 19–21% (then down to 15%) reaches stage 1 at 20% and keeps it: one change, not a bounce. It is lost below 15% and announced once, and back up it returns only at 20%. Rising is immediate (40% → 2, 95% → 5). Stage 5 is kept to 90%, and 89.9% gives 4. A fall to 10% drops to 0, while a fall from 4 to 37% stops at 2. Buffer 0 follows awareness exactly, buffer 12 keeps stage 1 to 8%, a negative buffer counts as 0, and a new game starts at 0.",
+      "All the alert-stage, budget, research and Intel tests of Phase 12, determinism, Checkpoint 3 and the four permanent tests pass."
+    ],
+    verify: [
+      "The buffer is in the Inspector when you open config/opposition_config.tres, under Alert stages: Alert Stage Hysteresis (5). In play awareness only rises today, so the buffer matters once something lowers awareness."
+    ],
+    note: ""
+  },
+  {
+    n: "C12",
+    date: "9 Dec 2026",
+    title: "The world fights back: two interconnected strategy games",
+    changed: [
+      "Checkpoint for Phase 12 so far (Steps 219–241), no new features: the full regression was run and a checkpoint test written. The opposition is no longer a countdown timer: it plays its own game on the same simulated world.",
+      "Its economy: a Defense Budget earned every simulated day, multiplied by the current alert stage (×1 to ×2.25), spent all or nothing.",
+      "Its research: technologies in a data file, scored by an AI decision engine against live game conditions (your Exposure, global AI influence, awareness, trace progress, alert stage, affordability). The best affordable one is bought, at most one a day, and higher alert stages unlock more.",
+      "Its escalation: awareness grows with your Exposure through six alert stages (Unaware → Final intervention), with a hysteresis buffer, a warning banner and sound. Trace progress starts above 25% awareness, at a rate its technologies speed up.",
+      "The Intel screen shows awareness, trace progress, opposition research and a detailed intel report. Your own upgrades feed into it (e.g. faster awareness growth) through the same modifier engine.",
+      "Not yet built in Phase 12: regional modifiers and opposition abilities (from the Phase 12 overview), and what each alert stage unlocks beyond research (regional bonuses, coalition powers, counter-AI abilities).",
+      "Fixed: six older tests. Five upgrade-tree tests now run without opposition upgrades, because the opposition buys its own from the first hour and they check that every effect is gone. The upgrade-format test now expects the opposition to share that format (Step 230). No game files changed."
+    ],
+    files: [
+      [
+        "(no game files changed)",
+        "checkpoint test; six older tests updated"
+      ]
+    ],
+    tests: [
+      "Checkpoint 12 test, 16 checks, all pass on the first run, using six sample technologies needing stages 0–4.",
+      "A quiet player (Exposure 0) for 10 days: awareness, stage and trace stay 0, but the opposition still earns budget and researches its stage-0 technologies, best first, never overspending.",
+      "A loud player (Exposure 100) for 40 days: the stage escalates 0 → 1 → 2 → 3 → 4 → 5, each stage unlocks its research, all 6 technologies are bought (the Exposure-weighted one before the plain one), trace progress starts and speeds up, and income reaches 22.5 a day.",
+      "With 1,000 budget it still buys exactly one technology a day. A +50% awareness-growth upgrade of yours gives exactly 1.5× the awareness. Identical runs end in identical states, nothing moves while paused, the whole state saves and restores, and a new game resets everything.",
+      "Full regression, all 150 tests from Steps 1–241 plus the four permanent tests: 144 passed at once; the 6 described above failed, were updated, and now pass."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country and click Intel. After the first hour the intel report lists the opposition's test upgrade.",
+      "Raise Exposure with DEBUG Resources and run at 4×. Awareness climbs; at 20% the ALERT STAGE 1: ANOMALY banner and warning sound appear and the report's alert stage and budget income update. Past 25% the trace meter starts rising."
     ],
     note: ""
   }

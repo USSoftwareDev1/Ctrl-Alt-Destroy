@@ -1,0 +1,11 @@
+{
+  "about": "Opposition upgrades (Phase 12): technologies the fictional world coalition can gain. Same fields as the player's upgrades (data/upgrades/upgrades.json): id, name, description, category, tier, cost (in Defense Budget), research_time, prerequisites, modifiers [{target, operation add|percent|multiply, value}] on statistics from data/rules/stat_registry.json. An owned opposition upgrade registers its modifiers with the central modifier engine (never strengthened by the player's upgrade boost). \"ai_priority\" ({base, weights}) tells the opposition AI decision engine how attractive it is under current game conditions (see data/opposition/decision_rules.json). \"min_alert_stage\" (0–5, default 0) is the alert stage (data/opposition/alert_stages.json) the world must reach before the opposition can research it: higher stages unlock additional research. \"test\": true marks a temporary test upgrade. All values are provisional balancing values (Phase 21).",
+  "upgrades": [
+    { "id": "test_trace_rate", "name": "Test: Improved Tracing", "test": true,
+      "description": "Test opposition upgrade: the trace rate is 10% higher.",
+      "category": "Test", "tier": 1, "cost": 20, "research_time": 0,
+      "modifiers": [ { "target": "trace_rate", "operation": "percent", "value": 10 } ],
+      "ai_priority": { "base": 10, "weights": { "awareness": 20, "trace_progress": 10 } },
+      "min_alert_stage": 0 }
+  ]
+}

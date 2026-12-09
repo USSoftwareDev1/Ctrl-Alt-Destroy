@@ -1,0 +1,11 @@
+{
+  "about": "Government alert stages (Phase 12): the current level of global emergency, set by global government awareness. The stage is the highest one whose threshold (awareness, 0–100%) has been reached; it follows awareness up and down. Thresholds must start at 0 and rise from stage to stage; the number of stages must be config/opposition_config.tres max_alert_stage + 1. budget_multiplier: the stage's budget generation multiplier: the opposition's daily Defense Budget is defense_budget_per_day (config/opposition_config.tres) × the current stage's multiplier (0 or more; 1 if left out). The descriptions say what each stage will mean; what each stage unlocks is added by later steps. All thresholds are provisional balancing values (Phase 21).",
+  "stages": [
+    { "stage": 0, "name": "Unaware", "threshold": 0, "budget_multiplier": 1, "description": "The world does not recognize the stolen AI as an active threat." },
+    { "stage": 1, "name": "Anomaly", "threshold": 20, "budget_multiplier": 1.25, "description": "Opposition research begins." },
+    { "stage": 2, "name": "Investigation", "threshold": 40, "budget_multiplier": 1.5, "description": "Regional defensive bonuses become available." },
+    { "stage": 3, "name": "Global emergency", "threshold": 60, "budget_multiplier": 1.75, "description": "Coalition powers and emergency research unlock." },
+    { "stage": 4, "name": "Total mobilization", "threshold": 80, "budget_multiplier": 2, "description": "Powerful counter-AI abilities become available." },
+    { "stage": 5, "name": "Final intervention", "threshold": 95, "budget_multiplier": 2.25, "description": "A maximum-alert state with severe pressure on the player." }
+  ]
+}

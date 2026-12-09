@@ -25,6 +25,7 @@ Modifiers="*res://scripts/simulation/modifier_manager.gd"
 Abilities="*res://scripts/simulation/ability_manager.gd"
 Synergies="*res://scripts/simulation/synergy_manager.gd"
 AntiSynergies="*res://scripts/simulation/anti_synergy_manager.gd"
+Opposition="*res://scripts/simulation/opposition.gd"
 
 [display]
 
