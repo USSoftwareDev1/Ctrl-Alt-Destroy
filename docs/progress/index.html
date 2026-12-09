@@ -5058,6 +5058,34 @@ const STEPS = [
       "Set Compute below 10 in DEBUG Resources: the terminal reports Compute Exhaustion, the Compute tooltip shows it ACTIVE and DEBUG Modifiers lists \"Conflict: Compute Exhaustion\". Raise Compute again and it clears."
     ],
     note: ""
+  },
+  {
+    n: "C11",
+    date: "9 Dec 2026",
+    title: "No more mindless buying: builds, weaknesses and exclusive paths",
+    changed: [
+      "Checkpoint for Phase 11, no new features: the full regression was run and a checkpoint test written for your overview. The player can no longer mindlessly purchase everything. Some combinations create powerful builds, some create weaknesses, and some are mutually exclusive paths.",
+      "Phase 11 at a glance: one centralized rules engine. Every modifiable statistic is in a stat registry with its limits. Upgrades, timed abilities, AI status effects, world events, synergies and conflicts all register their modifiers with the Modifiers engine: flat, percentage, special multipliers, temporary (auto-expiring), conditional and bonus scales. They combine by V = clamp((B + A)(1 + M)Q, L, U). No system needs to know how another works.",
+      "On top of it: ten synergies (Steps 201–210) and eight conflicts (Steps 211–218), all in data files. They are shown in the AI Lab Synergies & Conflicts panel, upgrade and ability tooltips, the Compute tooltip, the terminal and the DEBUG Modifiers inspector.",
+      "Nothing needed fixing: the checkpoint test and the full regression passed on the first run."
+    ],
+    files: [
+      [
+        "(no game files changed)",
+        "checkpoint test only"
+      ]
+    ],
+    tests: [
+      "Checkpoint 11 test, 13 checks, all pass. With unlimited Data, buying everything in tree order owns only 40 of 42 upgrades. Exactly one final specialization (Leviathan) is owned; buying in reverse order takes the other path (Oracle), and the two builds differ (Exposure gain).",
+      "Powerful builds: the buy-everything build activates all 10 synergies. Neural Expansion + Parallel Thought cut research time by 25% instead of 15%. Weaknesses: that build also carries conflicts (Quiet Mode + Hyperconnectivity, Infinity Engine + Quantum Fabrication). Adding Quiet Mode to an influence build lowers its propagation (×1.6 → ×1.45). Running Compute dry costs 20% ability strength.",
+      "Consistency: every modifier in the game targets a registered statistic, all synergies and conflicts load cleanly, the same choices always give an identical build, and a new game clears everything.",
+      "Full regression, every test from Steps 1–218, plus the four permanent tests: all pass on the first run, nothing needed fixing."
+    ],
+    verify: [
+      "Press Play (F5), pick a starting country, AI Lab: open Synergies & Conflicts to see every synergy and conflict and what each needs. Hover upgrades to see which synergies and conflicts they belong to.",
+      "Buy Leviathan (AI Specializations): Wraith and Oracle can no longer be bought. Buy Quiet Mode and Hyperconnectivity: the terminal reports the conflict and DEBUG Modifiers shows \"Conflict: Quiet Mode + Hyperconnectivity\"."
+    ],
+    note: ""
   }
 ];
 const SETTINGS = [
