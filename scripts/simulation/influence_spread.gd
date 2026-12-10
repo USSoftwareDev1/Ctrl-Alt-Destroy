@@ -15,8 +15,9 @@ extends RefCounted
 ##
 ## Per-country modifiers (optional `mods`, the Modifiers global): for links
 ## into a country, "spread_threshold" changes the influence a neighbour needs
-## before it spreads there (×0 = any neighbour with influence spreads), and
-## "influence_received" multiplies what the country receives (both from
+## before it spreads there (×0 = any neighbour with influence spreads),
+## "influence_generation" (Step 314) multiplies all its passive gains, and
+## "influence_received" multiplies what the country receives (all from
 ## get_value_for, so timed ability effects such as Collective Mind count).
 ##
 ## All amounts for an hour are worked out from the values at the start of
@@ -45,6 +46,8 @@ static func compute(world: Node, graph: RefCounted, config: Resource, growth: fl
 			if source.ai_influence < threshold:
 				continue
 			var received: float = 1.0 if mods == null else maxf(0.0, mods.get_value_for("influence_received", link.id, 1.0))
+			# influence_generation (Step 314): the target's passive gains, once per link (separate from influence_received)
+			received *= 1.0 if mods == null else maxf(0.0, mods.get_value_for("influence_generation", link.id, 1.0))
 			var security_factor := clampf(1.0 - resistance * clampf(target.security, 0.0, 100.0) / 100.0, 0.0, 1.0)
 			var amount: float = push * link.weight * security_factor * diminishing_factor(target.ai_influence, config) * growth * received
 			if amount > 0.0:

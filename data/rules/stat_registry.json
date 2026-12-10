@@ -106,6 +106,14 @@
       "max": 10
     },
     {
+      "id": "influence_generation",
+      "name": "Influence generation",
+      "read_by": "Influence spread",
+      "description": "Per country (Step 314): multiplier on all passive AI influence the country gains each hour, i.e. its own growth (starting country) and the influence it receives from neighbours. Applied once per influence calculation, alongside (never instead of) influence_received; never touches existing influence or instant influence grants from abilities.",
+      "min": 0,
+      "max": 10
+    },
+    {
       "id": "research_time",
       "name": "Research time",
       "read_by": "Upgrades",
@@ -379,6 +387,14 @@
       "name": "Crisis Pressure fall rate",
       "read_by": "WorldState",
       "description": "Per country: the most its Crisis Pressure can fall in an hour (pressure_fall_per_hour, 1; Recovering: +100%, provisional).",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "crisis_pressure_target",
+      "name": "Crisis Pressure target",
+      "read_by": "WorldState",
+      "description": "Per country (Step 312): the Crisis Pressure the country drifts toward. Base: the target its sectors point to ((100 − sector condition) × sector_pressure_scale); modifiers add to it (e.g. Market Panic +10). Pressure still moves toward it gradually at the normal rise and fall rates.",
       "min": 0,
       "max": 100
     },

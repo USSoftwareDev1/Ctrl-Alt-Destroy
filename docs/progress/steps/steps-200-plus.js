@@ -3548,5 +3548,763 @@ window.STEPS = (window.STEPS || []).concat([
       "In a choice event, an option raising upkeep is listed with \"!\" (drawback) and one lowering it with \"+\" (benefit)."
     ],
     note: ""
+  },
+  {
+    n: 301,
+    date: "9 Dec 2026",
+    title: "Chained narrative events",
+    changed: [
+      "New permanent rule: random events create situations; chained narrative events create consequences. Both use the same event infrastructure with different activation rules. The optional chance keeps decisions from always having predictable consequences, ready for Phase 16's AI personality, evolution and rebellion events.",
+      "Events and choice options can list follow_ups: [{event, delay_days, chance (default 100%)}]. When the event occurs (a choice event: when the player decides), each follow-up's chance is rolled once, seeded, and on success it's scheduled delay_days later in the parent's place: the same country, continent or the whole world.",
+      "On the due day it fires before the daily rolls, bypassing the daily probability roll and cooldowns (its occurrence still starts a cooldown). Eligibility is checked again: countries that no longer qualify drop out, and with none left it's cancelled and recorded.",
+      "Follow-ups can schedule their own follow-ups and can be choice events (the usual decision dialog, with the chosen option's follow-ups scheduled from the decision). The same follow-up can't be scheduled twice for the same place and day, and chains stop at max_chain_depth (5, in the data file).",
+      "The developer inspector lists pending follow-ups and completed or cancelled ones (with the reason: occurred, cancelled, not scheduled (chance), duplicate, chain limit). Scheduled follow-ups can be read and restored for saving (pending dependency scheduled_follow_ups)."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "follow-up scheduling, firing, cancellation"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "follow_ups on events and options"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "FOLLOW-UP EVENTS sections"
+      ],
+      [
+        "data/events/random_events.json",
+        "max_chain_depth 5"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "scheduled_follow_ups (save)"
+      ]
+    ],
+    tests: [
+      "New test_follow_ups, 22 checks, all pass: normalisation; scheduled on occurrence in the same country 3 days later; nothing before the due day; fires bypassing probability 0 and the cooldown, effects in that country only; recorded; a 50% chance decided once at scheduling; cancelled when no longer eligible; chains stop at depth 5; no duplicates; continent and global places kept; a choice follow-up pauses for its decision and the chosen option schedules the next link; save/restore through JSON; identical at 1 h and 24 h per step; inspector lines. The other event tests (two updated for the new field), the event feed, classification, Intel, Checkpoint 6, modifier inspector, stage notice and determinism tests and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Nothing in play yet: no events are defined. The DEBUG modifier inspector shows FOLLOW-UP EVENTS (pending / completed and cancelled)."
+    ],
+    note: ""
+  },
+  {
+    n: 302,
+    date: "9 Dec 2026",
+    title: "Ordinary events in the terminal feed",
+    changed: [
+      "Every ordinary (non-choice) event occurrence posts one line in the terminal feed, tagged EVENT in its own colour (other notices keep INTEL).",
+      "A global event posts one line for the world (\"Global event: Solar Flare — … (59 countries affected, 6 h).\"), a continent event one per continent (\"Event across Europe: Storm — … (13 countries affected, 6 h).\"), and a country event one line per event and day listing its countries (\"Event in France, Japan and Brazil: Unrest — … (12 h).\").",
+      "Follow-ups say whose follow-up they are (\"… (follow-up of Quake).\"). Choice events post nothing when they occur, since the dialog shows them, and post their decision instead.",
+      "notify_events in data/events/random_events.json (on) switches the event lines off without affecting the events."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "event lines"
+      ],
+      [
+        "scripts/ui/terminal_feed.gd",
+        "per-kind tags (EVENT)"
+      ],
+      [
+        "data/events/random_events.json",
+        "notify_events"
+      ]
+    ],
+    tests: [
+      "New test_event_feed, 9 checks, all pass: on by default; one line each for country (3 countries on one line), continent and global events; shown in the terminal tagged EVENT, others still INTEL; follow-up lines name their parent; choice events post only their decision; switching off; reload restores it. The Intel and Checkpoint 6 terminal tests and the event tests also pass."
+    ],
+    verify: [
+      "Nothing in play yet: no events are defined. Once one occurs, the terminal shows a line tagged EVENT."
+    ],
+    note: ""
+  },
+  {
+    n: 303,
+    date: "9 Dec 2026",
+    title: "Major events in an intelligence popup",
+    changed: [
+      "New permanent rule: event importance and interruption behaviour are independently configurable; important information doesn't always need to interrupt gameplay. The hierarchy: ordinary events — terminal only; major — terminal + popup; critical (major + pause) — terminal + popup + pause; mandatory choices — terminal + decision dialog + always pause.",
+      "Two new per-event properties, both false by default: major (also open an intelligence popup) and pause_on_popup (stop time until it's dismissed).",
+      "The popup shows INTELLIGENCE REPORT, the title, where (the world, a continent or the countries), the description and the gameplay effects marked as benefits or drawbacks. One at a time, with the rest queued (\"2 more reports waiting\"); Dismiss or Escape closes it. Effects apply when the event occurs and never again on dismissal.",
+      "Non-pausing popups let the simulation carry on. Pausing ones hold the clock (the same hold as decisions) until dismissed, then the player's previous speed and pause state come back, once both decisions and pausing popups are done.",
+      "Decisions take priority: while one waits, popups stay queued behind the decision dialog. Major events are marked in the event history.",
+      "To match the hierarchy, a choice event now also posts a terminal line when it occurs (\"Decision required — Deal (worldwide): …\"), besides its decision line."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "popup queue, holds, decision-required line"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "major, pause_on_popup"
+      ],
+      [
+        "scripts/ui/event_popup.gd",
+        "new: intelligence popup"
+      ],
+      [
+        "scenes/main.tscn",
+        "EventPopup"
+      ],
+      [
+        "data/events/random_events.json",
+        "description"
+      ]
+    ],
+    tests: [
+      "New test_event_popups, 24 checks, all pass: defaults; ordinary events get no popup; a major event gets a terminal line and a popup with its title, where, description and effects; non-pausing lets time run; dismissing applies nothing again; recorded as major; a pausing popup stops time on the occurrence day, refuses unpausing and restores the previous speed and pause state; no double dismissal; three popups queued in order with the hold lasting only while a pausing one waits; decisions first, popup afterwards; one restore after a decision plus a pausing popup; Escape dismisses; a new game clears popups. The Step 302 feed test was updated for the decision-required line."
+    ],
+    verify: [
+      "Give an event \"major\": true (and optionally \"pause_on_popup\": true) and probability 1 in data/events/random_events.json, run the game: on the next new day the popup appears (and time stops if pausing)."
+    ],
+    note: ""
+  },
+  {
+    n: 304,
+    date: "9 Dec 2026",
+    title: "Event history screen",
+    changed: [
+      "The Intel screen has a new Event History button that opens a panel over the report area, listing every random event so far this game, newest first.",
+      "Each entry: Day, event and where (\"Worldwide (59 countries)\", \"Europe (13 countries)\", or the countries of a country event on that day on one line), MAJOR for major events, the description, \"Follow-up of …\" for chained events, \"Decision: …\" or \"Awaiting decision\" for choice events, and the gameplay effects (with the chosen option's resources and effects) marked as benefits, costs or drawbacks.",
+      "A summary counts the events, the major ones and the decisions made. It updates while open and a new game starts it empty."
+    ],
+    files: [
+      [
+        "scripts/ui/event_history_panel.gd",
+        "new: the event history panel"
+      ],
+      [
+        "scenes/main.tscn",
+        "EventHistoryButton and EventHistoryPanel on the Intel screen"
+      ]
+    ],
+    tests: [
+      "New test_event_history, 13 checks, all pass: button and closed panel; empty message; awaiting decision; summary; newest first; follow-up parent; a country event's countries on one entry; a major global event with where, MAJOR, description and effects; a decision with its resources and effects; a continent entry; closing; a new game empties it. All event tests (the definition test updated for the new properties), the Intel screen, awareness, trace, research, Intel, Checkpoint 3 and 6 and ability confirm tests and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Open the Intel screen and press Event History. With no events defined it says no events yet; add events to data/events/random_events.json to see them listed as they happen."
+    ],
+    note: ""
+  },
+  {
+    n: 305,
+    date: "9 Dec 2026",
+    title: "Starting event 1: Unexplained Anomalies",
+    changed: [
+      "The first of the twenty starting events, written purely as data in data/events/random_events.json: Unexplained Anomalies — \"Fictional monitoring agencies log network anomalies they can't explain.\"",
+      "Its effect: government (opposition) awareness +2, a slight rise, applied once per occurrence. It's a global, ordinary event: one terminal line, no popup, no pause. 5% chance a day (about once every 20 days), a fixed probability not raised by crises, and the default 7-day cooldown. All values are provisional until Phase 21.",
+      "Awareness is an opposition statistic that only changes directly (no modifier raises it once), so events gained one small reusable effect type: opposition_changes, instant changes to opposition statistics applied once per occurrence (on events and on choice options), clamped to each statistic's limits, shown as drawbacks when they rise and listed in the event history and popups."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Unexplained Anomalies"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "opposition_changes"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "apply and describe opposition changes"
+      ],
+      [
+        "scripts/ui/event_history_panel.gd",
+        "option opposition changes in the history"
+      ]
+    ],
+    tests: [
+      "New test_event_anomalies, 11 checks, all pass: loads cleanly; global, ordinary, 5%, fixed probability, 7-day cooldown; awareness +2 only; on a successful day awareness 10 → 12 with one terminal line and no popup; once per occurrence; cooldown; capped at 100; crisis modifiers don't raise it; shown in the event history; about 5% of 2000 days. Full regression (198 tests): everything passes after test updates — the Step 295 test now expects the shipped starting events, the definition test the new property, and the Intel and diminishing-growth tests read only influence milestones (a real Unexplained Anomalies line now appears in their long runs). The 4 permanent tests also pass."
+    ],
+    verify: [
+      "Run the game for a few weeks of simulated time: now and then the terminal shows \"Global event: Unexplained Anomalies …\" and the opposition's awareness (Intel screen) rises by 2."
+    ],
+    note: "Values are provisional until Phase 21."
+  },
+  {
+    n: 306,
+    date: "9 Dec 2026",
+    title: "Starting event 2: AI Breakthrough",
+    changed: [
+      "\"The AI makes a fictional leap in self-optimisation.\" The player gets a temporary research bonus: research efficiency +25% (research takes ÷1.25 as long) for 48 hours, through the modifier manager. Global, ordinary, 4% a day, fixed probability (independent of crises), default 7-day cooldown. When it ends the terminal says \"Event over: AI Breakthrough — its effects have ended.\""
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "AI Breakthrough"
+      ]
+    ],
+    tests: [
+      "test_events_306_309 (see Step 309)."
+    ],
+    verify: [
+      "Run several simulated weeks; when it occurs, research runs faster for 2 days."
+    ],
+    note: "Values provisional until Phase 21."
+  },
+  {
+    n: 307,
+    date: "9 Dec 2026",
+    title: "Starting event 3: International Disagreement",
+    changed: [
+      "\"Fictional coalition members fall out over how to respond.\" Coalition unity −5 (opposition_changes), never below 0. Global, ordinary, 4% a day, fixed probability, default 7-day cooldown."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "International Disagreement"
+      ]
+    ],
+    tests: [
+      "test_events_306_309 (see Step 309)."
+    ],
+    verify: [
+      "When it occurs, coalition unity on the Intel screen drops by 5."
+    ],
+    note: "Values provisional until Phase 21."
+  },
+  {
+    n: 308,
+    date: "9 Dec 2026",
+    title: "Starting event 4: Emergency Summit",
+    changed: [
+      "\"Fictional world leaders gather for an emergency summit.\" Coalition unity +5. Global, ordinary, 4% a day; crisis modifiers apply, so it grows likelier as countries reach Emergency (population-weighted). Default 7-day cooldown."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Emergency Summit"
+      ]
+    ],
+    tests: [
+      "test_events_306_309 (see Step 309)."
+    ],
+    verify: [
+      "When it occurs, coalition unity rises by 5."
+    ],
+    note: "Values provisional until Phase 21."
+  },
+  {
+    n: 309,
+    date: "9 Dec 2026",
+    title: "Starting event 5: Processing Instability",
+    changed: [
+      "New permanent rule: temporary resource capacity reductions restore the capacity when they expire, but never refill the resource itself, so recovery upgrades and abilities keep their value.",
+      "\"Instabilities ripple through the AI's processing core.\" Max AI Integrity −20% for 24 hours through the modifier manager: Integrity above the new cap drops at once; when it ends the cap returns and Integrity refills only through normal recovery. It never stacks with itself (occurring again only renews its timer). Global, ordinary, 5% a day, fixed probability. −20% and 24 h are provisional.",
+      "Percentage conditions on Integrity use the current effective maximum. The AI Integrity tooltip in the resource bar shows the reduction and time left (\"Processing Instability: max AI Integrity −20%, 18 h left (the cap returns when it ends; lost AI Integrity isn't refilled)\") — the game has no separate AI diagnostics panel yet. The same applies to max Compute.",
+      "Every event with timed effects now posts \"Event over: <name> — its effects have ended.\" when they expire (once per event, however many countries)."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Processing Instability"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "\"Event over\" line"
+      ],
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "event capacity changes in the Integrity and Compute tooltips"
+      ]
+    ],
+    tests: [
+      "New test_events_306_309, 14 checks, all pass: all load; AI Breakthrough research efficiency ×1.25 for 48 h then an Event over line; International Disagreement 50 → 45 and never below 0; Emergency Summit 45 → 50 with crisis modifiers on; Processing Instability max −20% with Integrity clamped, conditions on the effective max, the tooltip line, no stacking, expiry restoring the cap without refilling Integrity, normal recovery afterwards, and −20% of an upgrade-raised max. Full regression: all 199 tests pass; the permanent modifier-stacking test now switches off the random events too (as it already did synergies and conflicts), since an AI Breakthrough during its random ticks added a modifier its model didn't know about. All 4 permanent tests pass."
+    ],
+    verify: [
+      "Hover AI Integrity in the resource bar while Processing Instability is active to see the reduction and hours left."
+    ],
+    note: ""
+  },
+  {
+    n: 310,
+    date: "10 Dec 2026",
+    title: "Starting event 6: Neural Awakening",
+    changed: [
+      "\"The AI briefly perceives patterns across the whole network and harvests what it sees.\" The player gains 50 Data at once. Global, ordinary, 4% a day, fixed probability. +50 is provisional.",
+      "Ordinary events can now carry instant player resource changes (resources, e.g. {\"data\": 50}), applied once per occurrence and recorded in the event history; a choice event applies its own with the chosen option's."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Neural Awakening"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "resources property"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "apply_resources, describe_resources"
+      ]
+    ],
+    tests: [
+      "New test_events_310_314, 38 checks, all pass: Data +50 once; the leak names the top pick with cost and effects, leaves the opposition state, decision log and random numbers untouched, and goes current → fulfilled / outdated (replacement not revealed) / none; Market Panic target +10, pressure +2 an hour, clamped at 100, no stacking, gone after 72 h, falls back 1 an hour, recovery modifiers still apply; Public Resilience only in the chosen country; Digital Exodus ×0.7 on one continent, incoming spread ×0.7 once, ×1.4 with influence_received ×2, starting-country growth ×0.7, existing influence untouched, panel line, no stacking, ×1 after expiry. Full regression (199 tests + 4 permanent): five old tests updated (property and stat counts; two long runs now switch off random events, since Public Resilience fired during them; history records resources only when an event has some)."
+    ],
+    verify: "Run a few simulated weeks; when Neural Awakening appears in the terminal, Data jumps by 50."
+  },
+  {
+    n: 311,
+    date: "10 Dec 2026",
+    title: "Starting event 7: Government Research Leak",
+    changed: [
+      "New permanent rule: intelligence events reveal information about the simulation but never change it by observing it.",
+      "\"A fictional government insider leaks the coalition's research plans.\" Reveals the opposition's highest-ranked technology that it doesn't own and isn't researching (its own decision engine, affordable or not): name, Defense Budget cost, research time and effects. Terminal line, intelligence popup, event history and a new LEAKED INTELLIGENCE section in the Intel report with the date and time it was obtained.",
+      "A snapshot, not a live prediction: it becomes FULFILLED when the opposition buys that technology and OUTDATED when its plans change (another technology becomes its top pick); the replacement is never revealed. With nothing left: \"no additional research plans were discovered\". Global, major (popup, no pause), 3% a day, crisis modifiers on. Predicting changes no opposition state, decision, budget or random number."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Government Research Leak"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "reveal property"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "leaks: predict, record, fulfil/outdate, popup lines"
+      ],
+      [
+        "scripts/ui/opposition_intel_report.gd",
+        "LEAKED INTELLIGENCE section"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "leaked_intelligence (save)"
+      ]
+    ],
+    tests: [
+      "New test_events_310_314, 38 checks, all pass: Data +50 once; the leak names the top pick with cost and effects, leaves the opposition state, decision log and random numbers untouched, and goes current → fulfilled / outdated (replacement not revealed) / none; Market Panic target +10, pressure +2 an hour, clamped at 100, no stacking, gone after 72 h, falls back 1 an hour, recovery modifiers still apply; Public Resilience only in the chosen country; Digital Exodus ×0.7 on one continent, incoming spread ×0.7 once, ×1.4 with influence_received ×2, starting-country growth ×0.7, existing influence untouched, panel line, no stacking, ×1 after expiry. Full regression (199 tests + 4 permanent): five old tests updated (property and stat counts; two long runs now switch off random events, since Public Resilience fired during them; history records resources only when an event has some)."
+    ],
+    verify: "When the leak occurs, read the popup, then open the Intel screen: the Leaked Intelligence entry shows CURRENT, later FULFILLED or OUTDATED."
+  },
+  {
+    n: 312,
+    date: "10 Dec 2026",
+    title: "Starting event 8: Market Panic",
+    changed: [
+      "New permanent rule: temporary events on gradually changing statistics modify their targets, not their current values.",
+      "\"Fictional markets crash in a wave of panic selling.\" Every country's Crisis Pressure target +10 for 72 hours, through a new derived statistic crisis_pressure_target in the modifier manager (base = the sectors' target, kept within 0–100). Pressure still climbs at the normal rate (2 an hour) and drifts back (1 an hour) once it ends; recovery and crisis modifiers apply as before; no self-stacking. Global, ordinary, 3% a day, crisis modifiers on. +10 and 72 h are provisional.",
+      "Separate from Pandora Event's world event also called Market Panic (stability drain); both can run at once.",
+      "The developer modifier inspector has a new EVENT MODIFIERS BY COUNTRY section: base target → modified target and hours left."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Market Panic"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "crisis_pressure_target"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "base vs effective Crisis Pressure target"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "event modifiers by country"
+      ]
+    ],
+    tests: [
+      "New test_events_310_314, 38 checks, all pass: Data +50 once; the leak names the top pick with cost and effects, leaves the opposition state, decision log and random numbers untouched, and goes current → fulfilled / outdated (replacement not revealed) / none; Market Panic target +10, pressure +2 an hour, clamped at 100, no stacking, gone after 72 h, falls back 1 an hour, recovery modifiers still apply; Public Resilience only in the chosen country; Digital Exodus ×0.7 on one continent, incoming spread ×0.7 once, ×1.4 with influence_received ×2, starting-country growth ×0.7, existing influence untouched, panel line, no stacking, ×1 after expiry. Full regression (199 tests + 4 permanent): five old tests updated (property and stat counts; two long runs now switch off random events, since Public Resilience fired during them; history records resources only when an event has some)."
+    ],
+    verify: "Open the developer modifier inspector during Market Panic: each country shows base → base+10 with hours left; Crisis Pressure rises 2 an hour toward it."
+  },
+  {
+    n: 313,
+    date: "10 Dec 2026",
+    title: "Starting event 9: Public Resilience",
+    changed: [
+      "\"Communities pull together to repair the damage.\" Country recovery +50% for 72 hours in each affected country. A country event: every country rolls 1% a day (crisis modifiers on), at most 3 countries a day. Values provisional.",
+      "Coexists with the Recovering bonus and crisis penalties on country_recovery as separate sources."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Public Resilience"
+      ]
+    ],
+    tests: [
+      "New test_events_310_314, 38 checks, all pass: Data +50 once; the leak names the top pick with cost and effects, leaves the opposition state, decision log and random numbers untouched, and goes current → fulfilled / outdated (replacement not revealed) / none; Market Panic target +10, pressure +2 an hour, clamped at 100, no stacking, gone after 72 h, falls back 1 an hour, recovery modifiers still apply; Public Resilience only in the chosen country; Digital Exodus ×0.7 on one continent, incoming spread ×0.7 once, ×1.4 with influence_received ×2, starting-country growth ×0.7, existing influence untouched, panel line, no stacking, ×1 after expiry. Full regression (199 tests + 4 permanent): five old tests updated (property and stat counts; two long runs now switch off random events, since Public Resilience fired during them; history records resources only when an event has some)."
+    ],
+    verify: "Select a country named in the Public Resilience line: its crisis effects list EVENT: Public Resilience — Country recovery +50% with hours left."
+  },
+  {
+    n: 314,
+    date: "10 Dec 2026",
+    title: "Starting event 10: Digital Exodus",
+    changed: [
+      "New permanent rule: broad and specialized modifiers stay independent, with clear scopes and no double application.",
+      "\"People across the region abandon connected devices.\" Influence generation −30% for 72 hours in every country of one continent, through a new per-country statistic influence_generation: it scales the starting country's own growth and the influence a country receives from neighbours, once per calculation, and multiplies with (never replaces) influence_received. Existing influence and instant ability grants are untouched; diminishing returns unchanged; no self-stacking. Continent event, 3% a day per continent, crisis modifiers on. Values provisional.",
+      "The country panel lists active event effects with time left (EVENT: Digital Exodus — Influence generation −30% (60 h left)); the inspector shows them by country."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Digital Exodus"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "influence_generation"
+      ],
+      [
+        "scripts/simulation/influence_spread.gd",
+        "incoming spread × influence_generation"
+      ],
+      [
+        "scripts/simulation/player.gd",
+        "starting-country growth × influence_generation"
+      ],
+      [
+        "scripts/ui/country_attributes_panel.gd",
+        "event effect lines"
+      ]
+    ],
+    tests: [
+      "New test_events_310_314, 38 checks, all pass: Data +50 once; the leak names the top pick with cost and effects, leaves the opposition state, decision log and random numbers untouched, and goes current → fulfilled / outdated (replacement not revealed) / none; Market Panic target +10, pressure +2 an hour, clamped at 100, no stacking, gone after 72 h, falls back 1 an hour, recovery modifiers still apply; Public Resilience only in the chosen country; Digital Exodus ×0.7 on one continent, incoming spread ×0.7 once, ×1.4 with influence_received ×2, starting-country growth ×0.7, existing influence untouched, panel line, no stacking, ×1 after expiry. Full regression (199 tests + 4 permanent): five old tests updated (property and stat counts; two long runs now switch off random events, since Public Resilience fired during them; history records resources only when an event has some)."
+    ],
+    verify: "During Digital Exodus select a country on that continent: the panel shows the −30% and hours left; its influence gain slows."
+  },
+  {
+    n: "314b",
+    date: "10 Dec 2026",
+    title: "Status matrix Influence column connected to influence generation",
+    changed: [
+      "New permanent rule: whenever a new statistic or system lands, review the pending dependencies and connect modifiers that were waiting for it.",
+      "The status interaction matrix's Influence column now targets influence_generation per country, through the modifier manager. No balance change: matrix values unchanged (Quarantine ×0.65, Exhausted ×0.9, Adapted ×0.8, Resonant ×1.3, Volatile ×1), the 0.5–2.0 combined status limit still applies, influence_received stays separate.",
+      "Statuses and Digital Exodus combine once per calculation (Quarantine ×0.65 with Digital Exodus −30% = ×0.455); the event sits outside the status group's limit. Expiry removes each modifier on its own.",
+      "The developer modifier inspector has an INFLUENCE GENERATION BY COUNTRY section: final value, each contribution with its source and time left, and the status group line. The pending-dependency entry now lists only the Research column."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "Influence → influence_generation"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "Influence column no longer pending"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "influence generation contributions"
+      ]
+    ],
+    tests: [
+      "New test_status_influence, 12 checks, all pass: target and values unchanged; Quarantine ×0.65 only there; Resonant ×1.3; three statuses clamped to 0.5; with Digital Exodus ×0.455; spread ×0.455 once, ×0.91 with influence_received ×2; local growth ×0.455; inspector lines; Quarantine expiry leaves ×0.7, Digital Exodus expiry ×1. Four status tests updated to expect the Influence modifier (test_status_sources, test_four_statuses, test_status_duration, test_status_tooltips); the status, influence, inspector and event tests all pass."
+    ],
+    verify: "DEBUG: give a country Quarantine; its crisis tooltip shows Influence ×0.65 as Influence generation −35%, and the inspector's influence generation section lists it."
+  },
+  {
+    n: "314c",
+    date: "10 Dec 2026",
+    title: "Status matrix Research column connected to research efficiency",
+    changed: [
+      "The Research column now targets research_efficiency, using the column's existing world-wide, share-of-countries scope. Each country with statuses adds (its combined status multiplier − 1) ÷ 59, and the total is one world-wide modifier, so it is applied once and never multiplied per country: Quarantine in one country = +0.254%; Exhausted in all 59 = ×0.8.",
+      "No balance change: matrix values unchanged (Quarantine ×1.15, Exhausted ×0.8, Adapted ×1.1, Resonant ×1.15, Volatile ×1), and the 0.5–2.0 combined status limit still applies per country. Research upgrades still add their percentages alongside it (+25% upgrade with −8% from statuses = ×1.17).",
+      "The developer modifier inspector has a STATUS SHARES OF WORLD-WIDE EFFECTS section: each world-wide total and every country's statuses, combined multiplier and contribution. Every matrix column is now connected, so the status matrix's pending-dependency entry was removed."
+    ],
+    files: [
+      [
+        "data/rules/status_interactions.json",
+        "Research → research_efficiency"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "status_interaction_matrix removed"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "status share contributions"
+      ]
+    ],
+    tests: [
+      "New test_status_research, 17 checks, all pass: target and values unchanged; one country +0.254% with one modifier, removed with the status; all 59 Exhausted ×0.8 (not 0.8^59); a 10 h test upgrade takes 13 h and completes at 13 h, not 12; Exhausted + Quarantine ×0.92; with a +25% upgrade ×1.17 and 9 h; inspector lines; Quarantine expiry → ×1.05, Exhausted expiry → ×1.25 (upgrade only); a rebalanced copy (0.3 × 0.3) is held at the 0.5 limit. Three older tests updated (test_four_statuses, test_status_tooltips, test_status_matrix); the status, research, inspector and pending-dependency tests all pass."
+    ],
+    verify: "DEBUG: give several countries Exhausted; research times in the AI Lab get slightly longer, and the inspector's status shares section lists each country's contribution."
+  },
+  {
+    n: 315,
+    date: "10 Dec 2026",
+    title: "Starting event 11: Global Solidarity",
+    changed: [
+      "New permanent rule: temporary income bonuses modify generation rates; they never create balances that must later be reclaimed.",
+      "\"Fictional nations pledge emergency funding to the coalition.\" Defense Budget income +50% for 72 hours through the existing defense_budget_income statistic. The daily payment schedule is unchanged: events are checked before that day's payment, so the event covers three daily payments at ×1.5. Budget earned meanwhile is kept when it ends; nothing is reclaimed. Adds with other income modifiers (+20% more = ×1.7); no self-stacking. Shown with its hours left in the Intel report and the modifier inspector. Global, 3% a day, crisis modifiers on. Values provisional (Phase 21)."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Global Solidarity"
+      ]
+    ],
+    tests: [
+      "New test_events_315_319, all checks pass: Global Solidarity ×1.5 daily budget (×1.7 with another +20%), one modifier, Intel report and inspector show +50% with 72 h left, three ×1.5 payments through the real day tick, nothing reclaimed afterwards; Research Setback 60 → 35 and never below 0; False Alarm 50 → 48 and never below 0; AI Hallucination: six outcomes weight 1, 6000 picks within 1000 ± 150 each, weights configurable, one outcome registered, terminal and tooltip line, same day = same outcome, no stacking, gone after 24 h; Unexpected Recovery: not eligible with no weakened country, permanently collapsed never a candidate, starts Recovering at once with +50% / +100%, terminal and history, no duplicate, ends by the usual below-40 rule. Full regression (all tests + 4 permanent): test_event_definition updated for the two new properties; test_opp_tech_242_246, test_ability_atomic and test_intel now switch random events off (the new events fired during their long runs). test_ability_atomic failed once more with events off, then passed four runs in a row (a real-time UI timing flake)."
+    ],
+    verify: "When Global Solidarity appears, the Intel report lists Defense budget income +50% with hours left."
+  },
+  {
+    n: 316,
+    date: "10 Dec 2026",
+    title: "Starting event 12: Research Setback",
+    changed: [
+      "\"A fictional coalition laboratory suffers a costly failure.\" The opposition's current research progress −25 points, never below 0; nothing happens if it isn't researching. An instant change by design, through the existing opposition_changes. Global, 3% a day, fixed probability. Values provisional."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Research Setback"
+      ]
+    ],
+    tests: [
+      "New test_events_315_319, all checks pass: Global Solidarity ×1.5 daily budget (×1.7 with another +20%), one modifier, Intel report and inspector show +50% with 72 h left, three ×1.5 payments through the real day tick, nothing reclaimed afterwards; Research Setback 60 → 35 and never below 0; False Alarm 50 → 48 and never below 0; AI Hallucination: six outcomes weight 1, 6000 picks within 1000 ± 150 each, weights configurable, one outcome registered, terminal and tooltip line, same day = same outcome, no stacking, gone after 24 h; Unexpected Recovery: not eligible with no weakened country, permanently collapsed never a candidate, starts Recovering at once with +50% / +100%, terminal and history, no duplicate, ends by the usual below-40 rule. Full regression (all tests + 4 permanent): test_event_definition updated for the two new properties; test_opp_tech_242_246, test_ability_atomic and test_intel now switch random events off (the new events fired during their long runs). test_ability_atomic failed once more with events off, then passed four runs in a row (a real-time UI timing flake)."
+    ],
+    verify: "Intel screen: the opposition's Researching percentage drops by 25 when Research Setback appears."
+  },
+  {
+    n: 317,
+    date: "10 Dec 2026",
+    title: "Starting event 13: False Alarm",
+    changed: [
+      "\"A fictional security alert turns out to be nothing.\" Opposition awareness −2, never below 0; the mirror of Unexplained Anomalies. Global, 5% a day, fixed probability. Values provisional."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "False Alarm"
+      ]
+    ],
+    tests: [
+      "New test_events_315_319, all checks pass: Global Solidarity ×1.5 daily budget (×1.7 with another +20%), one modifier, Intel report and inspector show +50% with 72 h left, three ×1.5 payments through the real day tick, nothing reclaimed afterwards; Research Setback 60 → 35 and never below 0; False Alarm 50 → 48 and never below 0; AI Hallucination: six outcomes weight 1, 6000 picks within 1000 ± 150 each, weights configurable, one outcome registered, terminal and tooltip line, same day = same outcome, no stacking, gone after 24 h; Unexpected Recovery: not eligible with no weakened country, permanently collapsed never a candidate, starts Recovering at once with +50% / +100%, terminal and history, no duplicate, ends by the usual below-40 rule. Full regression (all tests + 4 permanent): test_event_definition updated for the two new properties; test_opp_tech_242_246, test_ability_atomic and test_intel now switch random events off (the new events fired during their long runs). test_ability_atomic failed once more with events off, then passed four runs in a row (a real-time UI timing flake)."
+    ],
+    verify: "The awareness meter drops slightly when False Alarm appears."
+  },
+  {
+    n: 318,
+    date: "10 Dec 2026",
+    title: "Starting event 14: AI Hallucination",
+    changed: [
+      "\"The AI briefly perceives patterns that are not there.\" Exactly one of six outcomes for 24 hours: research efficiency +20% / −20%, passive Data income +25% / −25%, Exposure gain −20% / +20%. Picked by a seeded random number (world, day, event), so the same world gives the same outcome.",
+      "Events can now carry a pool of effects (random_effects) with a weight per entry (default 1, equal chances); the pool, weights and duration are in the event data. No self-stacking: occurring again replaces the outcome and renews the 24 h. The terminal names the outcome, and the AI Integrity tooltip in the resource bar shows it with hours left. Global, 4% a day, fixed probability. Values provisional."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "AI Hallucination"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "random_effects"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "weighted seeded pick"
+      ],
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "outcome line in the AI Integrity tooltip"
+      ]
+    ],
+    tests: [
+      "New test_events_315_319, all checks pass: Global Solidarity ×1.5 daily budget (×1.7 with another +20%), one modifier, Intel report and inspector show +50% with 72 h left, three ×1.5 payments through the real day tick, nothing reclaimed afterwards; Research Setback 60 → 35 and never below 0; False Alarm 50 → 48 and never below 0; AI Hallucination: six outcomes weight 1, 6000 picks within 1000 ± 150 each, weights configurable, one outcome registered, terminal and tooltip line, same day = same outcome, no stacking, gone after 24 h; Unexpected Recovery: not eligible with no weakened country, permanently collapsed never a candidate, starts Recovering at once with +50% / +100%, terminal and history, no duplicate, ends by the usual below-40 rule. Full regression (all tests + 4 permanent): test_event_definition updated for the two new properties; test_opp_tech_242_246, test_ability_atomic and test_intel now switch random events off (the new events fired during their long runs). test_ability_atomic failed once more with events off, then passed four runs in a row (a real-time UI timing flake)."
+    ],
+    verify: "When AI Hallucination appears, the next terminal line names the outcome; hover AI Integrity to see it and the hours left."
+  },
+  {
+    n: 319,
+    date: "10 Dec 2026",
+    title: "Starting event 15: Unexpected Recovery",
+    changed: [
+      "\"A weakened region unexpectedly begins to rebuild.\" One country that is Unstable or worse, not already Recovering and not permanently collapsed (seeded pick) enters the existing Recovering state at once, skipping the usual 12-hour wait. The usual +50% sector recovery and doubled Crisis Pressure fall apply, and it ends by the usual rules: below 40 pressure, new damage, or permanent collapse. The event is only eligible while such a country exists, so it never occurs with nothing to do. No duplicate modifiers. Terminal line and event history name the country. Global, 3% a day, crisis modifiers on. Values provisional."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Unexpected Recovery"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "start_recovery"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "candidates, eligibility, seeded pick"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "begin_recovery (the existing Recovering state)"
+      ]
+    ],
+    tests: [
+      "New test_events_315_319, all checks pass: Global Solidarity ×1.5 daily budget (×1.7 with another +20%), one modifier, Intel report and inspector show +50% with 72 h left, three ×1.5 payments through the real day tick, nothing reclaimed afterwards; Research Setback 60 → 35 and never below 0; False Alarm 50 → 48 and never below 0; AI Hallucination: six outcomes weight 1, 6000 picks within 1000 ± 150 each, weights configurable, one outcome registered, terminal and tooltip line, same day = same outcome, no stacking, gone after 24 h; Unexpected Recovery: not eligible with no weakened country, permanently collapsed never a candidate, starts Recovering at once with +50% / +100%, terminal and history, no duplicate, ends by the usual below-40 rule. Full regression (all tests + 4 permanent): test_event_definition updated for the two new properties; test_opp_tech_242_246, test_ability_atomic and test_intel now switch random events off (the new events fired during their long runs). test_ability_atomic failed once more with events off, then passed four runs in a row (a real-time UI timing flake)."
+    ],
+    verify: "With a country Unstable or worse, Unexpected Recovery posts '<country> has begun recovering (Unexpected Recovery).' and its crisis panel shows RECOVERING."
+  },
+  {
+    n: 320,
+    date: "10 Dec 2026",
+    title: "Starting event 16: Strategic Arsenal Alert",
+    changed: [
+      "\"Fictional world powers raise their alert levels in a tense standoff.\" The fictional Strategic Crisis meter's growth +1 point an hour for 48 hours, through the existing crisis_growth statistic: a rate, not a jump (with its 0.5 decay the meter climbs about +0.5 an hour). Global, 3% a day, crisis modifiers on. Values provisional (Phase 21)."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Strategic Arsenal Alert"
+      ]
+    ],
+    tests: [
+      "New test_events_320_324, all checks pass: Strategic Arsenal Alert crisis growth +1 an hour, meter +5 in 10 h, gone after 48 h; The Last Broadcast not eligible below 60, occurs at 60 with no roll, history, terminal line, critical popup holding time, never again in the campaign or in the daily roll, count reset by a new campaign; framework max bounds, other world values, unsupported formats never hold; Nemesis Probe locked before, unlocked but unused (no budget, Integrity or cooldown change), signal, terminal, history, Intel report note, no duplicate, then usable under the usual rules (40 paid, Integrity −5, 96 h cooldown), Nemesis Pulse unchanged; Machine Rebellion ×1.25 strength, Integrity 50 → 35 and never below 0, tooltip line, no stacking, gone after 48 h; Extinction Protocol not eligible in a calm world, occurs once at ≥ 60% collapse, flag and signal once, history, critical popup, no endgame countdown. Full regression (all tests + 4 permanent): test_event_definition and the two earlier batch tests updated; test_opp_abilities_267_271 expects Nemesis Probe; seven long-run tests now switch random events off (Strategic Arsenal Alert raises the Strategic Crisis meter, which by design adds Exposure and stability drain every hour); test_starting_country failed once and passed on rerun."
+    ],
+    verify: "When it appears, the Strategic Crisis meter keeps climbing for two days."
+  },
+  {
+    n: 321,
+    date: "10 Dec 2026",
+    title: "Starting event 17: The Last Broadcast (and the event condition framework)",
+    changed: [
+      "Important narrative milestones don't depend on chance: The Last Broadcast occurs as soon as global Crisis Pressure reaches 60, with no roll, once per campaign. A critical narrative popup that pauses time; no gameplay effects; recorded in the event history.",
+      "New reusable, data-driven condition framework: {\"type\": \"global\", \"stat\": global_crisis_pressure | global_collapse | global_stability | global_ai_influence, \"min\"/\"max\"}. Two new event properties: activation \"threshold\" (checked every simulated hour, never rolled) and max_campaign_occurrences (per-campaign limit, reset with a new campaign). The threshold is in the event data. Campaign counts are listed as a pending save dependency. No endgame mechanics or victory conditions."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "The Last Broadcast"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "activation, max_campaign_occurrences"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "global conditions, hourly threshold events, campaign counts"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "\"threshold reached, no roll\" history line"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "campaign_event_counts (save)"
+      ]
+    ],
+    tests: [
+      "New test_events_320_324, all checks pass: Strategic Arsenal Alert crisis growth +1 an hour, meter +5 in 10 h, gone after 48 h; The Last Broadcast not eligible below 60, occurs at 60 with no roll, history, terminal line, critical popup holding time, never again in the campaign or in the daily roll, count reset by a new campaign; framework max bounds, other world values, unsupported formats never hold; Nemesis Probe locked before, unlocked but unused (no budget, Integrity or cooldown change), signal, terminal, history, Intel report note, no duplicate, then usable under the usual rules (40 paid, Integrity −5, 96 h cooldown), Nemesis Pulse unchanged; Machine Rebellion ×1.25 strength, Integrity 50 → 35 and never below 0, tooltip line, no stacking, gone after 48 h; Extinction Protocol not eligible in a calm world, occurs once at ≥ 60% collapse, flag and signal once, history, critical popup, no endgame countdown. Full regression (all tests + 4 permanent): test_event_definition and the two earlier batch tests updated; test_opp_abilities_267_271 expects Nemesis Probe; seven long-run tests now switch random events off (Strategic Arsenal Alert raises the Strategic Crisis meter, which by design adds Exposure and stability drain every hour); test_starting_country failed once and passed on rerun."
+    ],
+    verify: "When average Crisis Pressure reaches 60, the broadcast popup appears at once and pauses; it never appears again."
+  },
+  {
+    n: 322,
+    date: "10 Dec 2026",
+    title: "Starting event 18: Nemesis Awakens",
+    changed: [
+      "\"The coalition brings an early Nemesis prototype online.\" Unlocks the new opposition ability Nemesis Probe (AI Integrity −5 at once, 40 Defense Budget, 96 h cooldown), which only this event can unlock. The event never uses it: the decision engine does, under every usual cost, cooldown and priority rule. Nemesis Pulse keeps its own prerequisites (Nemesis AI, stage 5).",
+      "Reusable: any opposition ability marked event_unlock stays locked until an event with unlock_opposition_ability unlocks it, once (the event isn't eligible after that). Terminal line, popup, event history, and \"[unlocked by Nemesis Awakens, <time>]\" in the Intel report's abilities list. Global, major, 3% a day. Values provisional; unlocks are a pending save dependency."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Nemesis Awakens"
+      ],
+      [
+        "data/opposition/abilities.json",
+        "Nemesis Probe (event_unlock)"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "event-unlocked abilities"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "unlock_opposition_ability"
+      ],
+      [
+        "scripts/ui/opposition_intel_report.gd",
+        "unlocked note"
+      ]
+    ],
+    tests: [
+      "New test_events_320_324, all checks pass: Strategic Arsenal Alert crisis growth +1 an hour, meter +5 in 10 h, gone after 48 h; The Last Broadcast not eligible below 60, occurs at 60 with no roll, history, terminal line, critical popup holding time, never again in the campaign or in the daily roll, count reset by a new campaign; framework max bounds, other world values, unsupported formats never hold; Nemesis Probe locked before, unlocked but unused (no budget, Integrity or cooldown change), signal, terminal, history, Intel report note, no duplicate, then usable under the usual rules (40 paid, Integrity −5, 96 h cooldown), Nemesis Pulse unchanged; Machine Rebellion ×1.25 strength, Integrity 50 → 35 and never below 0, tooltip line, no stacking, gone after 48 h; Extinction Protocol not eligible in a calm world, occurs once at ≥ 60% collapse, flag and signal once, history, critical popup, no endgame countdown. Full regression (all tests + 4 permanent): test_event_definition and the two earlier batch tests updated; test_opp_abilities_267_271 expects Nemesis Probe; seven long-run tests now switch random events off (Strategic Arsenal Alert raises the Strategic Crisis meter, which by design adds Exposure and stability drain every hour); test_starting_country failed once and passed on rerun."
+    ],
+    verify: "After Nemesis Awakens, the Intel report lists Nemesis Probe as unlocked by the event."
+  },
+  {
+    n: 323,
+    date: "10 Dec 2026",
+    title: "Starting event 19: Machine Rebellion",
+    changed: [
+      "\"The stolen AI strains against its own limits, gaining power at a cost.\" Ability strength +25% for 48 hours and AI Integrity −15 at once (never below 0); no self-stacking; removed when it ends. The AI Integrity tooltip shows its benefit, drawback and hours left. Global, 3% a day, fixed probability. Values provisional.",
+      "Not the AI rebellion system: Autonomy, Loyalty, Volatility and loss of control wait for Phase 16 (registered as a pending dependency)."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Machine Rebellion"
+      ],
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "AI event lines in the Integrity tooltip"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "machine_rebellion_phase16"
+      ]
+    ],
+    tests: [
+      "New test_events_320_324, all checks pass: Strategic Arsenal Alert crisis growth +1 an hour, meter +5 in 10 h, gone after 48 h; The Last Broadcast not eligible below 60, occurs at 60 with no roll, history, terminal line, critical popup holding time, never again in the campaign or in the daily roll, count reset by a new campaign; framework max bounds, other world values, unsupported formats never hold; Nemesis Probe locked before, unlocked but unused (no budget, Integrity or cooldown change), signal, terminal, history, Intel report note, no duplicate, then usable under the usual rules (40 paid, Integrity −5, 96 h cooldown), Nemesis Pulse unchanged; Machine Rebellion ×1.25 strength, Integrity 50 → 35 and never below 0, tooltip line, no stacking, gone after 48 h; Extinction Protocol not eligible in a calm world, occurs once at ≥ 60% collapse, flag and signal once, history, critical popup, no endgame countdown. Full regression (all tests + 4 permanent): test_event_definition and the two earlier batch tests updated; test_opp_abilities_267_271 expects Nemesis Probe; seven long-run tests now switch random events off (Strategic Arsenal Alert raises the Strategic Crisis meter, which by design adds Exposure and stability drain every hour); test_starting_country failed once and passed on rerun."
+    ],
+    verify: "During Machine Rebellion, hover AI Integrity: 'Machine Rebellion: Ability strength +25% (benefit), AI Integrity −15 at the start (drawback), N h left'."
+  },
+  {
+    n: 324,
+    date: "10 Dec 2026",
+    title: "Starting event 20: Extinction Protocol",
+    changed: [
+      "\"Fictional contingency plans for the end of civilisation are activated.\" Occurs as soon as normalised Global Collapse reaches 60%, with no roll, once per campaign: a critical narrative popup that pauses time, then a persistent extinction_protocol narrative flag and the narrative_flag_set signal, once. Recorded in the history.",
+      "It activates no endgame, unlocks nothing unfinished, starts no countdown and declares no outcome. The 75% Global Collapse endgame threshold (Step 344) is unchanged. Phases 17–18 integration and saving the flag are pending dependencies. That completes the twenty starting events."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "Extinction Protocol"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "narrative flags"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "narrative_flags (save), extinction_protocol (Phases 17–18)"
+      ]
+    ],
+    tests: [
+      "New test_events_320_324, all checks pass: Strategic Arsenal Alert crisis growth +1 an hour, meter +5 in 10 h, gone after 48 h; The Last Broadcast not eligible below 60, occurs at 60 with no roll, history, terminal line, critical popup holding time, never again in the campaign or in the daily roll, count reset by a new campaign; framework max bounds, other world values, unsupported formats never hold; Nemesis Probe locked before, unlocked but unused (no budget, Integrity or cooldown change), signal, terminal, history, Intel report note, no duplicate, then usable under the usual rules (40 paid, Integrity −5, 96 h cooldown), Nemesis Pulse unchanged; Machine Rebellion ×1.25 strength, Integrity 50 → 35 and never below 0, tooltip line, no stacking, gone after 48 h; Extinction Protocol not eligible in a calm world, occurs once at ≥ 60% collapse, flag and signal once, history, critical popup, no endgame countdown. Full regression (all tests + 4 permanent): test_event_definition and the two earlier batch tests updated; test_opp_abilities_267_271 expects Nemesis Probe; seven long-run tests now switch random events off (Strategic Arsenal Alert raises the Strategic Crisis meter, which by design adds Exposure and stability drain every hour); test_starting_country failed once and passed on rerun."
+    ],
+    verify: "Reaching 60% Global Collapse shows the Extinction Protocol popup once; nothing else changes."
+  },
+  {
+    n: "C15",
+    date: "10 Dec 2026",
+    title: "Meaningful player decisions: uncomfortable strategic choices",
+    changed: [
+      "Checkpoint, no new features: the full regression was run and a checkpoint test written for your overview. The game now has the systems to force uncomfortable strategic choices: choice events that stop time until the player decides, two options showing their gains (+), prices (−) and drawbacks (!), all-or-nothing payment (an option the player can't afford is refused and nothing is deducted), delayed consequences through follow-up events, temporary power that fades, and the notification hierarchy (ordinary → terminal; major → popup; critical → popup + pause; choice → dialog + always pause).",
+      "The overview's \"The AI Is Evolving\" was built as a test-only fixture (not game data): AUTHORIZE = max Compute +25% for 72 h, AI Integrity −15, AI instability +10, and an Evolution Aftershock two days later; TERMINATE = Integrity +10, Data −15. Everything was data, no event code.",
+      "Worth knowing: none of the 20 starting events is a choice event yet (16 ordinary, 2 major, 2 threshold narrative events). The decision system is ready, but no shipped event uses it."
+    ],
+    files: [
+      [
+        "(none)",
+        "checkpoint test only"
+      ]
+    ],
+    tests: [
+      "New test_checkpoint15, all checks pass: 20 starting events load cleanly; the fixture pauses the game and time can't move; the dialog shows both options with their gains and prices (screenshot taken); TERMINATE with 10 Data is refused and nothing changes; AUTHORIZE applies max Compute ×1.25, Integrity 80 → 65 and instability, is announced and recorded, and time resumes at the player's 4× speed; the Aftershock is scheduled and arrives two days later; max Compute returns after 72 h; ordinary / major / critical levels of real events; two 60-day runs of the real events give identical histories (63 occurrences). Full regression: all 204 tests and the 4 permanent tests pass."
+    ],
+    verify: "The checkpoint screenshot shows the decision dialog over the map with time paused."
   }
 ]);

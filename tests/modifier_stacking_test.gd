@@ -55,6 +55,7 @@ func _init() -> void:
 	await process_frame
 	root.get_node("Synergies").load_entries([])   # fixtures only: the game's synergies and conflicts are switched off
 	root.get_node("AntiSynergies").load_entries([])
+	root.get_node("EventManager").load_entries([])   # random events (Phase 15) too: they register their own modifiers
 	await process_frame
 	clock = root.get_node("SimClock")
 	clock.print_each_hour = false

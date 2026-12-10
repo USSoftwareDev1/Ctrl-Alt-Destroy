@@ -943,9 +943,42 @@ func load_ability_entries(entries: Array) -> int:
 		_ability_problems.append_array(_engine.problems.slice(before))
 		_ability_defs[id] = {"id": id, "name": String(e.name), "description": String(e.get("description", "")), "cost": float(e.get("cost", 0)),
 			"cooldown_hours": int(e.get("cooldown_hours", 0)), "min_alert_stage": int(st), "prerequisites": PackedStringArray(e.get("prerequisites", [])),
-			"duration_hours": int(e.get("duration_hours", 0)), "requires": PackedStringArray(e.get("requires", [])), "effect": fx.duplicate(true), "ai_priority": prio}
+			"duration_hours": int(e.get("duration_hours", 0)), "requires": PackedStringArray(e.get("requires", [])), "effect": fx.duplicate(true), "ai_priority": prio,
+			"event_unlock": bool(e.get("event_unlock", false))}
 		_ability_order.append(id)
 	return _ability_order.size()
+
+
+## Abilities unlocked by events (Step 322): id -> {"event", "time"}.
+var _event_unlocks := {}
+
+
+## Whether an event could unlock this ability now: it is defined, marked
+## event_unlock, and not unlocked yet.
+func can_unlock_ability(id: String) -> bool:
+	return _ability_defs.has(id) and bool(_ability_defs[id].get("event_unlock", false)) and not _event_unlocks.has(id)
+
+
+## Unlocks an event_unlock ability (Step 322). It is never used here: the
+## decision engine decides when, under the usual cost, cooldown, stage and
+## prerequisite rules. False (nothing changes) if it can't be unlocked.
+func unlock_ability(id: String, event_name: String, time: String = "") -> bool:
+	if not can_unlock_ability(id):
+		return false
+	_event_unlocks[id] = {"event": event_name, "time": time}
+	return true
+
+
+func is_event_unlocked(id: String) -> bool:
+	return _event_unlocks.has(id)
+
+
+func get_event_unlocks() -> Dictionary:
+	return _event_unlocks.duplicate(true)
+
+
+func restore_event_unlocks(unlocks: Dictionary) -> void:
+	_event_unlocks = unlocks.duplicate(true)
 
 
 func get_ability_ids() -> PackedStringArray:
@@ -984,6 +1017,8 @@ func get_ability_blockers(id: String) -> PackedStringArray:
 	var d: Dictionary = _ability_defs.get(id, {})
 	if d.is_empty():
 		return PackedStringArray(["unknown ability"])
+	if d.get("event_unlock", false) and not _event_unlocks.has(id):
+		out.append("locked (an event unlocks it)")
 	if _state.alert_stage < d.min_alert_stage:
 		out.append("needs alert stage %d" % d.min_alert_stage)
 	for pr in d.prerequisites:
@@ -1751,4 +1786,5 @@ func reset() -> void:
 		_state.alert_stage = alert_stage_for(_state.awareness)
 	if had:
 		_refresh_modifiers("New game")
+	_event_unlocks.clear()
 	opposition_reset.emit()

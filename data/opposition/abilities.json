@@ -1,5 +1,5 @@
 {
-  "about": "Opposition active abilities (Phase 13): actions the fictional world coalition takes by itself, under the same kind of rules as the player's abilities. id: unique name; name, description; cost: Defense Budget paid when used (the only opposition resource, shared with research; all or nothing; a failed use spends nothing and starts no cooldown); cooldown_hours: simulated hours before it can be used again; min_alert_stage (0-5): the alert stage required; prerequisites: opposition technologies it needs (ids from upgrades.json; \"a|b\" = either); duration_hours: how long a timed effect lasts; requires: extra conditions it needs to make sense (\"tracing\" = trace progress is rising, \"researching\" = a technology is being researched, \"damaged_sectors\" = some sector in the world is below full Health); effect: what it does, one of {\"type\": \"modifiers\", \"modifiers\": [{target, operation add|percent|multiply, value}]} (temporary, world-wide, for duration_hours), {\"type\": \"repair_sectors\", \"sectors\": n, \"health\": h} (restores h Health to n randomly chosen damaged sectors, seeded), {\"type\": \"research_progress\", \"percent\": p} (completes p% of the current research), {\"type\": \"opposition_stat\", \"stat\": s, \"amount\": a} (adds a to one of the opposition's own statistics, within its limits), {\"type\": \"player_resource\", \"resource\": r, \"amount\": a} (changes one of the player's resources at once, within its limits); ai_priority ({base, weights}): how attractive the decision engine finds it under current game conditions (see decision_rules.json; it is used only if its score reaches ability_threshold). All values are provisional balancing values (Phase 21). A timed (modifiers) ability can't be used again while its effect is active (no stacking), and an ability whose every modifier targets a statistic no system reads yet (pending) is never used: no Defense Budget is spent on an effect that does nothing yet.",
+  "about": "Opposition active abilities (Phase 13): actions the fictional world coalition takes by itself, under the same kind of rules as the player's abilities. id: unique name; name, description; cost: Defense Budget paid when used (the only opposition resource, shared with research; all or nothing; a failed use spends nothing and starts no cooldown); cooldown_hours: simulated hours before it can be used again; min_alert_stage (0-5): the alert stage required; prerequisites: opposition technologies it needs (ids from upgrades.json; \"a|b\" = either); duration_hours: how long a timed effect lasts; requires: extra conditions it needs to make sense (\"tracing\" = trace progress is rising, \"researching\" = a technology is being researched, \"damaged_sectors\" = some sector in the world is below full Health); effect: what it does, one of {\"type\": \"modifiers\", \"modifiers\": [{target, operation add|percent|multiply, value}]} (temporary, world-wide, for duration_hours), {\"type\": \"repair_sectors\", \"sectors\": n, \"health\": h} (restores h Health to n randomly chosen damaged sectors, seeded), {\"type\": \"research_progress\", \"percent\": p} (completes p% of the current research), {\"type\": \"opposition_stat\", \"stat\": s, \"amount\": a} (adds a to one of the opposition's own statistics, within its limits), {\"type\": \"player_resource\", \"resource\": r, \"amount\": a} (changes one of the player's resources at once, within its limits); event_unlock (Step 322, default false): true = locked until a random event unlocks it (e.g. Nemesis Awakens); after that it follows every usual rule; ai_priority ({base, weights}): how attractive the decision engine finds it under current game conditions (see decision_rules.json; it is used only if its score reaches ability_threshold). All values are provisional balancing values (Phase 21). A timed (modifiers) ability can't be used again while its effect is active (no stacking), and an ability whose every modifier targets a statistic no system reads yet (pending) is never used: no Defense Budget is spent on an effect that does nothing yet.",
   "abilities": [
     {
       "id": "trace_surge",
@@ -274,6 +274,30 @@
           "trace_progress": 10
         }
       }
+    },
+    {
+      "id": "nemesis_probe",
+      "name": "Nemesis Probe",
+      "description": "An early Nemesis prototype probes the stolen AI. AI Integrity −5 at once (never below 0).",
+      "cost": 40,
+      "cooldown_hours": 96,
+      "min_alert_stage": 0,
+      "prerequisites": [],
+      "duration_hours": 0,
+      "requires": [],
+      "effect": {
+        "type": "player_resource",
+        "resource": "ai_integrity",
+        "amount": -5
+      },
+      "ai_priority": {
+        "base": 10,
+        "weights": {
+          "player_exposure": 15,
+          "trace_progress": 10
+        }
+      },
+      "event_unlock": true
     }
   ]
 }

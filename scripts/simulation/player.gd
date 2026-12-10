@@ -123,6 +123,14 @@ func upgrade_factor(target: StringName) -> float:
 	return maxf(0.0, mods.get_value(String(target), 1.0)) if mods else 1.0
 
 
+## The country's "influence_generation" multiplier (Step 314; ×1 normally,
+## e.g. ×0.7 during Digital Exodus): scales its passive influence gains once
+## per calculation. Never negative.
+func generation_factor(country_id: String) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value_for("influence_generation", country_id, 1.0)) if mods else 1.0
+
+
 ## Countries with enough influence generate influence in the countries they
 ## are linked to (see influence_spread.gd). Amounts are worked out from this
 ## hour's values first, then applied in world order through WorldState.
@@ -161,7 +169,7 @@ func _grow_starting_influence() -> void:
 	# change at MAX_VALUE, so influence can never exceed 100).
 	if country.ai_influence >= country.MAX_VALUE:
 		return
-	var amount: float = INFLUENCE_SPREAD.snap_gain(country.ai_influence, influence_growth_per_hour(country.security, _config, country.ai_influence) * upgrade_factor(&"ai_growth") * upgrade_factor(&"influence_growth"), _config)
+	var amount: float = INFLUENCE_SPREAD.snap_gain(country.ai_influence, influence_growth_per_hour(country.security, _config, country.ai_influence) * upgrade_factor(&"ai_growth") * upgrade_factor(&"influence_growth") * generation_factor(starting_country_id), _config)
 	if amount > 0.0:
 		world.change_attribute(starting_country_id, &"ai_influence", amount)
 

@@ -127,8 +127,12 @@ func tooltip_for(r: StringName) -> String:
 			tip += "\n%s: %s. %s" % [c.name, "ACTIVE" if anti.is_active(cid) else "inactive", c.result]
 	if r == &"ai_integrity":
 		tip += integrity_drain_text()
+		tip += event_capacity_text(&"max_ai_integrity")
+		tip += random_event_text()
+		tip += ai_event_text()
 	if r == &"compute":
 		tip += max_compute_effects_text()
+		tip += event_capacity_text(&"max_compute")
 	if r == &"data":
 		tip += crisis_data_text()
 	return tip
@@ -159,6 +163,79 @@ func max_compute_effects_text() -> String:
 		for m in mods.get_registered("opposition_ability:" + aid):
 			if String(m.stat) == "max_compute":
 				out += "\n%s: max Compute %s%s, %d h left" % [opp.get_ability_definition(aid).name, "−" if float(m.value) < 0 else "+", str(absf(float(m.value))).trim_suffix(".0") + ("%" if String(m.kind) == "percent" else ""), int(m.get("hours_left", 0))]
+	return out
+
+
+## Random events temporarily changing a resource's capacity (Step 309), one
+## line each, e.g. "\nProcessing Instability: max AI Integrity −20%, 18 h
+## left (the cap returns when it ends; lost Integrity isn't refilled)"; ""
+## if none.
+func event_capacity_text(limit: StringName) -> String:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return ""
+	var out := ""
+	for m in mods.get_registered():
+		if String(m.source).begins_with("event:") and String(m.stat) == String(limit):
+			var v := float(m.value)
+			var amount := ("×" + str(v)) if String(m.kind) == "multiplier" else (("+" if v >= 0.0 else "−") + str(absf(v)).trim_suffix(".0") + ("%" if String(m.kind) == "percent" else ""))
+			var res := "AI Integrity" if limit == &"max_ai_integrity" else "Compute"
+			out += "\n%s: max %s %s, %d h left (the cap returns when it ends; lost %s isn't refilled)" % [String(m.source).substr(6).get_slice(":", 0), res, amount, int(m.get("hours_left", 0)), res]
+	return out
+
+
+## Random events affecting the AI itself (Step 318: AI Hallucination), one
+## line each with the outcome and time left, e.g. "AI Hallucination:
+## Research efficiency −20%, 18 h left" on its own line; "" if none.
+func random_event_text() -> String:
+	var ev := get_node_or_null(^"/root/EventManager")
+	if ev == null or not ev.has_method("get_active_random_effect"):
+		return ""
+	var out := ""
+	for n in ev.get_names():
+		var a: Dictionary = ev.get_active_random_effect(n)
+		if a.is_empty():
+			continue
+		var d = ev.get_definition(n)
+		out += "
+%s: %s, %d h left" % [n, ev.describe_effect_entry(d, a.effect).text.get_slice(" world-wide", 0), a.hours_left]
+	return out
+
+
+## Other random events acting on the AI (Step 323, e.g. Machine Rebellion),
+## one line each: their benefits and drawbacks (timed effects on statistics
+## the player's systems read, plus instant resource changes) and the time
+## left, e.g. "\nMachine Rebellion: Ability strength +25% (benefit), AI
+## Integrity −15 at the start (drawback), 30 h left". Capacity changes and
+## random-pool events have their own lines.
+func ai_event_text() -> String:
+	var ev := get_node_or_null(^"/root/EventManager")
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if ev == null or mods == null:
+		return ""
+	var out := ""
+	for n in ev.get_names():
+		var d = ev.get_definition(n)
+		if not d.random_effects.is_empty():
+			continue
+		var reg: Array = mods.get_registered("event:" + n)
+		if reg.is_empty():
+			continue
+		var parts := PackedStringArray()
+		for f in d.effects:
+			var t := String(f.get("target", ""))
+			if t in ["max_ai_integrity", "max_compute"] or d.get_effect_scope(f) != "world":
+				continue
+			var who: String = String(mods.registry.get_stat(t).get("read_by", "")) if mods.registry else ""
+			if not who in ["Player", "Abilities", "Upgrades", "Upgrades, Abilities"]:
+				continue
+			var e: Dictionary = ev.describe_effect_entry(d, f)
+			parts.append("%s (%s)" % [e.text.get_slice(" world-wide", 0), e.kind])
+		if parts.is_empty():
+			continue
+		for e in ev.describe_resources(d):
+			parts.append("%s at the start (%s)" % [e.text, e.kind])
+		out += "\n%s: %s, %d h left" % [n, ", ".join(parts), int(reg[0].get("hours_left", 0))]
 	return out
 
 

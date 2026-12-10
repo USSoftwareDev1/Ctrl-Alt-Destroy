@@ -119,6 +119,19 @@ func _add_event_rows() -> void:
 	rows.add_child(_row("RANDOM EVENTS (%s)" % ("not checked yet" if last.is_empty() else "Day %d check" % last.day), false))
 	for line in describe_event_check(last, ev):
 		rows.add_child(_row("    " + line, false))
+	rows.add_child(_row("FOLLOW-UP EVENTS (pending)", false))
+	var pend: Array = ev.get_scheduled()
+	if pend.is_empty():
+		rows.add_child(_row("    none", true))
+	for f in pend:
+		rows.add_child(_row("    " + describe_follow_up(f), false))
+	rows.add_child(_row("FOLLOW-UP EVENTS (completed and cancelled, latest first)", false))
+	var flog: Array = ev.get_follow_up_log()
+	flog.reverse()
+	if flog.is_empty():
+		rows.add_child(_row("    none yet", true))
+	for f in flog.slice(0, decision_rows):
+		rows.add_child(_row("    " + describe_follow_up(f), f.outcome != "occurred"))
 	var hist: Array = ev.get_history()
 	hist.reverse()
 	rows.add_child(_row("RANDOM EVENTS (latest occurrences)", false))
@@ -126,6 +139,140 @@ func _add_event_rows() -> void:
 		rows.add_child(_row("    none yet", true))
 	for h in hist.slice(0, decision_rows):
 		rows.add_child(_row("    " + describe_occurrence(h), false))
+	rows.add_child(_row("STATUS SHARES OF WORLD-WIDE EFFECTS (each country's contribution)", false))
+	var sh := describe_share_contributions(decision_rows)
+	if sh.is_empty():
+		rows.add_child(_row("    none", true))
+	for line in sh:
+		rows.add_child(_row("    " + line, false))
+	rows.add_child(_row("INFLUENCE GENERATION BY COUNTRY (each contribution)", false))
+	var ig := describe_country_contributions("influence_generation", decision_rows)
+	if ig.is_empty():
+		rows.add_child(_row("    none: ×1 everywhere", true))
+	for line in ig:
+		rows.add_child(_row("    " + line, false))
+	rows.add_child(_row("EVENT MODIFIERS BY COUNTRY (base → modified, time left)", false))
+	var em := describe_event_country_modifiers(decision_rows)
+	if em.is_empty():
+		rows.add_child(_row("    none active", true))
+	for line in em:
+		rows.add_child(_row("    " + line, false))
+
+
+## The world-wide status effects (global_share columns: Research →
+## research_efficiency, Upkeep → upkeep) and what each country adds: one
+## modifier per effect for the whole world, the sum of every country's
+## (combined multiplier − 1) ÷ number of countries, e.g.
+## "Research → Research efficiency: +0.25% world-wide (1 country)" then
+## "    Japan: Quarantine ×1.15 → +0.25%". At most `limit` countries per effect.
+static func describe_share_contributions(limit: int = 10) -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var world: Node = root.get_node_or_null(^"WorldState") if root else null
+	var si: Node = root.get_node_or_null(^"StatusInteractions") if root else null
+	var mods: Node = root.get_node_or_null(^"Modifiers") if root else null
+	if world == null or si == null:
+		return out
+	var ids: PackedStringArray = world.get_country_ids()
+	var total := {}
+	for m in world.get_status_share_modifier_list():
+		total[m.effect] = float(m.value)
+	for eid in si.get_effect_ids():
+		var target: String = si.get_effect_target(eid)
+		if target == "" or si.get_effect_scope(eid) != "global_share":
+			continue
+		var parts := PackedStringArray()
+		for cid in ids:
+			var st: PackedStringArray = world.get_country_statuses(cid)
+			if st.is_empty():
+				continue
+			var counts := {}
+			for sid in st:
+				counts[sid] = world.get_status_stacks(cid, sid)
+			var mult: float = si.get_stacked_multiplier(counts, eid)
+			if is_equal_approx(mult, 1.0):
+				continue
+			var names := PackedStringArray()
+			for sid in st:
+				names.append("%s ×%s" % [si.get_status_name(sid), _num(snappedf(si.get_multiplier(sid, eid), 0.01))])
+			parts.append("%s: %s → combined ×%s → %s%%" % [_country_name(cid), ", ".join(names), _num(snappedf(mult, 0.001)), _signed(snappedf(100.0 * (mult - 1.0) / ids.size(), 0.001))])
+		if parts.is_empty():
+			continue
+		out.append("%s → %s: %s%% world-wide (%d countr%s)" % [si.get_effect_name(eid), mods.get_label(target) if mods else target, _signed(snappedf(float(total.get(eid, 0.0)), 0.001)), parts.size(), "y" if parts.size() == 1 else "ies"])
+		for p in parts.slice(0, limit):
+			out.append("    " + p)
+		if parts.size() > limit:
+			out.append("    … and %d more" % (parts.size() - limit))
+	return out
+
+
+## Every per-country contribution to one statistic (Step 314: statuses and
+## events on influence_generation), per country: the final value, each
+## modifier with its source and time left, then the status group's combined
+## multiplier before and after its limit, e.g.
+## "Japan: ×1 → ×0.455", "    −30%   Event: Digital Exodus (Japan)   in Japan   60 h left",
+## "    ×0.65   Status: Quarantine (Japan) …", "    = status group in Japan: ×0.65 combined (within limit [0.5–2]) (1 source)".
+## At most `limit` countries.
+static func describe_country_contributions(stat: String, limit: int = 10) -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var mods: Node = root.get_node_or_null(^"Modifiers") if root else null
+	if mods == null:
+		return out
+	var by_c := {}
+	for s in mods.get_inspection():
+		if s.stat != stat:
+			continue
+		for m in s.modifiers:
+			if m.country != "":
+				by_c.get_or_add(m.country, []).append(m)
+	var ids: Array = by_c.keys()
+	for cid in ids.slice(0, limit):
+		out.append("%s: ×1 → ×%s" % [_country_name(cid), _num(snappedf(mods.get_value_for(stat, cid, 1.0), 0.001))])
+		for m in by_c[cid]:
+			out.append("    " + describe_modifier(m))
+		var g: Dictionary = mods.get_group_combination("status", stat, cid)
+		if not g.is_empty() and not g.get("sources", []).is_empty():
+			out.append("    " + describe_group(g))
+	if ids.size() > limit:
+		out.append("… and %d more" % (ids.size() - limit))
+	return out
+
+
+## Active per-country event modifiers (Steps 312–314), per statistic, e.g.
+## "Crisis Pressure target (crisis_pressure_target): 59 countries" then
+## "    France: base 12 → 22   +10   Event: Market Panic (France)   in France   60 h left".
+## The base of crisis_pressure_target is the sectors' target; other stats ×1.
+## At most `limit` countries per statistic.
+static func describe_event_country_modifiers(limit: int = 10) -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var mods: Node = root.get_node_or_null(^"Modifiers") if root else null
+	var world: Node = root.get_node_or_null(^"WorldState") if root else null
+	if mods == null:
+		return out
+	for s in mods.get_inspection():
+		var by_c := {}
+		for m in s.modifiers:
+			if m.country != "" and String(m.source).begins_with("event:"):
+				by_c.get_or_add(m.country, []).append(m)
+		if by_c.is_empty():
+			continue
+		out.append("%s (%s): %d countr%s" % [s.name, s.stat, by_c.size(), "y" if by_c.size() == 1 else "ies"])
+		var ids: Array = by_c.keys()
+		for cid in ids.slice(0, limit):
+			var base := 1.0
+			var now: float
+			if s.stat == "crisis_pressure_target" and world:
+				base = world.get_base_target_crisis_pressure(cid)
+				now = world.get_target_crisis_pressure(cid)
+			else:
+				now = mods.get_value_for(s.stat, cid, base)
+			for m in by_c[cid]:
+				out.append("    %s: base %s → %s   %s" % [_country_name(cid), _num(snappedf(base, 0.01)), _num(snappedf(now, 0.01)), describe_modifier(m)])
+		if ids.size() > limit:
+			out.append("    … and %d more" % (ids.size() - limit))
+	return out
 
 
 ## The lines for one daily check, e.g. "Unrest (country): 59 rolled, 5
@@ -161,6 +308,16 @@ static func describe_event_check(last: Dictionary, ev: Node) -> PackedStringArra
 	return out
 
 
+## One follow-up, e.g. "Day 14  Aftershock in France (follow-up of Quake
+## on Day 11, chain 1, chance 0.6 rolled 0.21)" plus " — cancelled" etc.
+static func describe_follow_up(f: Dictionary) -> String:
+	var where := "worldwide" if f.scope == "global" else (("across " + String(f.continent)) if f.scope == "continent" else "in " + _country_name(String(f.country)))
+	var s := "Day %d  %s %s (follow-up of %s on Day %d, chain %d, chance %s rolled %s)" % [f.due_day, f.event, where, f.parent, f.parent_day, f.depth, _num(snappedf(f.chance, 0.001)), _num(snappedf(f.roll, 0.001))]
+	if f.has("outcome"):
+		s += " — " + String(f.outcome) + ("" if f.outcome == "occurred" else " (Day %d)" % f.day)
+	return s
+
+
 ## One occurrence, e.g. "Day 12  Unrest in France (rolled 0.031 vs 0.075)".
 static func describe_occurrence(h: Dictionary) -> String:
 	var where: String = ""
@@ -170,6 +327,10 @@ static func describe_occurrence(h: Dictionary) -> String:
 		where = " worldwide (%d countries)" % h.countries.size()
 	elif h.get("country", "") != "":
 		where = " in " + _country_name(h.country)
+	if h.has("follow_up_of"):
+		return "Day %d  %s%s (follow-up of %s)" % [h.day, h.name, where, h.follow_up_of]
+	if h.get("threshold", false):
+		return "%s  %s%s (threshold reached, no roll)" % [h.get("time", "Day %d" % h.day), h.name, where]
 	return "Day %d  %s%s (rolled %s vs %s)" % [h.day, h.name, where, _num(snappedf(h.roll, 0.001)), _num(snappedf(h.probability, 0.001))]
 
 

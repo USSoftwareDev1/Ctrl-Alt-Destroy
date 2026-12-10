@@ -60,6 +60,9 @@ func _ready() -> void:
 		_opp.ability_effect_ended.connect(func(_a): refresh())
 	if _mods:
 		_mods.modifiers_changed.connect(refresh)
+	var ev := get_node_or_null(^"/root/EventManager")
+	if ev and ev.has_signal("leak_changed"):
+		ev.leak_changed.connect(func(_l): refresh())
 	var clock := get_node_or_null(^"/root/SimClock")
 	if clock:
 		# research progress moves every simulated hour; only redrawn while shown
@@ -134,6 +137,8 @@ func build_report() -> String:
 		var ad = _opp.get_upgrade_definition(active)
 		var left: float = _opp.get_research_hours_left()
 		lines.append("Researching %s — %s complete, %s" % [ad.name if ad else active, _val("%d%%" % int(floor(st.research_progress))), "stalled" if is_inf(left) else "about %d h left" % int(ceil(left - 1e-6))])
+	# Leaked intelligence (Step 311), newest first
+	lines.append_array(leaked_intelligence_lines())
 	# Recurring capabilities
 	var caps: Array = _opp.get_owned_capabilities()
 	if not caps.is_empty():
@@ -173,7 +178,11 @@ func build_report() -> String:
 			else:
 				var why: PackedStringArray = _opp.get_ability_blockers(aid)
 				status = "ready" if why.is_empty() else "; ".join(why)
-			lines.append("%s (%s Defense Budget, cooldown %d h) — %s" % [ad.name, _num(ad.cost), ad.cooldown_hours, status])
+			var unl: String = ""
+			if _opp.has_method("is_event_unlocked") and _opp.is_event_unlocked(aid):
+				var u: Dictionary = _opp.get_event_unlocks()[aid]
+				unl = "   [unlocked by %s, %s]" % [u.event, u.time]
+			lines.append("%s (%s Defense Budget, cooldown %d h) — %s%s" % [ad.name, _num(ad.cost), ad.cooldown_hours, status, unl])
 	# Active modifiers on the opposition's statistics
 	lines.append("")
 	lines.append(_section("ACTIVE MODIFIERS ON OPPOSITION STATISTICS"))
@@ -207,6 +216,28 @@ func build_report() -> String:
 	if hits == 0:
 		lines.append("None yet.")
 	return "\n".join(lines)
+
+
+## The Leaked Intelligence section (Step 311; empty until a leak): one entry
+## per Government Research Leak, newest first, with when it was obtained and
+## whether it is current, fulfilled (the technology was bought) or outdated
+## (the opposition's plans changed). Snapshots: never recalculated.
+func leaked_intelligence_lines() -> PackedStringArray:
+	var out := PackedStringArray()
+	var ev := get_node_or_null(^"/root/EventManager")
+	if ev == null or not ev.has_method("get_leaks"):
+		return out
+	var leaks: Array = ev.get_leaks()
+	if leaks.is_empty():
+		return out
+	leaks.reverse()
+	out.append("")
+	out.append(_section("LEAKED INTELLIGENCE"))
+	for l in leaks:
+		var state: String = {"current": _val("CURRENT"), "fulfilled": "FULFILLED (purchased %s)" % l.get("status_time", ""),
+			"outdated": "OUTDATED (plans changed %s)" % l.get("status_time", ""), "none": "nothing found"}.get(l.status, l.status)
+		out.append("%s — %s — %s" % [l.time, ev.leak_summary(l), state])
+	return out
 
 
 ## Every statistic the opposition reads (stat registry read_by "Opposition"),

@@ -1027,12 +1027,25 @@ func get_sector_condition(country_id: String) -> float:
 ## (config/crisis_config.tres), i.e. (100 − condition) × scale, within 0–100.
 ## Sectors at full Health → 0. Only a calculation: it doesn't change the
 ## country's Crisis Pressure. 0 if the country is unknown.
-func get_target_crisis_pressure(country_id: String) -> float:
+func get_base_target_crisis_pressure(country_id: String) -> float:
 	var condition := get_sector_condition(country_id)
 	if condition < 0.0:
 		return 0.0
 	var scale: float = maxf(0.0, load_crisis_config().sector_pressure_scale)
 	return clampf((100.0 - condition) * scale, 0.0, 100.0)
+
+
+## The effective target Crisis Pressure (Step 312): the sectors' base target
+## (get_base_target_crisis_pressure) combined with the country's
+## "crisis_pressure_target" modifiers (e.g. Market Panic +10) through the
+## central modifier manager, within 0–100. A derived value, never stored:
+## update_crisis_pressure moves the real pressure toward it gradually.
+func get_target_crisis_pressure(country_id: String) -> float:
+	var base := get_base_target_crisis_pressure(country_id)
+	if not has_country(country_id):
+		return base
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return clampf(mods.get_value_for("crisis_pressure_target", country_id, base) if mods else base, 0.0, 100.0)
 
 
 ## One simulated hour of Crisis Pressure, the last sector work of the tick
@@ -1307,6 +1320,25 @@ func _start_recovery(country_id: String, cfg: Resource) -> void:
 	_register_recovery_modifiers(country_id, cfg)
 	_post_crisis("%s has begun recovering (no new damage for %d hours)." % [_country_label(country_id), _states[country_id].quiet_hours])
 	recovery_started.emit(country_id)
+
+
+## Starts Recovering for a country now because of `cause` (Step 319: a random
+## event), skipping the usual Collapsed + quiet-hours requirement. Same
+## modifiers and the same ending rules (recovered below recovery_end_pressure,
+## new damage, permanent collapse). False if it can't (unknown, already
+## Recovering or permanently collapsed).
+func begin_recovery(country_id: String, cause: String) -> bool:
+	var c = get_country(country_id)
+	if c == null or c.recovering or c.permanently_collapsed:
+		return false
+	c.recovering = true
+	_register_recovery_modifiers(country_id, load_crisis_config())
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods:
+		mods.refresh("Regional recovery")
+	_post_crisis("%s has begun recovering (%s)." % [_country_label(country_id), cause])
+	recovery_started.emit(country_id)
+	return true
 
 
 func _end_recovery(country_id: String, reason: String) -> void:

@@ -14,6 +14,9 @@ extends RichTextLabel
 @export var tag_color: Color = Color(0.85, 0.45, 0.95)
 ## Tag shown before each notification.
 @export var tag_text: String = "INTEL"
+## Tag and colour per notification kind, used instead of the default tag
+## (Step 302: random events show as EVENT).
+@export var kind_tags: Dictionary = {"event": ["EVENT", Color(0.96, 0.7, 0.3)]}
 ## Most lines shown (older ones are removed from the panel).
 @export_range(10, 5000, 1) var max_lines: int = 300
 
@@ -38,8 +41,9 @@ func _ready() -> void:
 
 ## Text of one notification line, with colour tags.
 func format_line(n: Dictionary) -> String:
+	var tag: Array = kind_tags.get(n.get("kind", ""), [tag_text, tag_color])
 	return "[color=#%s][Day %d, Hour %02d][/color]  [color=#%s]%s[/color]  %s" % [
-		time_color.to_html(false), n.day, n.hour, tag_color.to_html(false), tag_text, n.text.replace("[", "[lb]")]
+		time_color.to_html(false), n.day, n.hour, (tag[1] as Color).to_html(false), tag[0], n.text.replace("[", "[lb]")]
 
 
 ## The lines currently shown, without colour tags.

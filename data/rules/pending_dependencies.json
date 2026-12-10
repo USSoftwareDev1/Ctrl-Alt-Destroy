@@ -92,15 +92,6 @@
       "note": "Temporary and permanent collapse stay distinct; outcomes only through the GameOutcomeManager."
     },
     {
-      "id": "status_interaction_matrix",
-      "kind": "hook",
-      "what": "The status interaction matrix (StatusInteractions autoload, data/rules/status_interactions.json): get_multiplier / get_combined_multiplier / apply for the fictional statuses Volatile, Quarantine, Exhausted, Adapted and Resonant on Damage, Recovery, Influence, Research and Upkeep. Step 285 only builds the table; no system places these statuses or reads the multipliers yet.",
-      "source": "Step 285",
-      "phase": "The step that introduces these statuses (not yet scheduled); balance in Phase 21",
-      "note": "Apply through the central modifier manager when connected; a status never stacks with itself; values are invented, provisional balance coefficients.",
-      "status": "Step 286: connected (Damage → incoming_damage per country, Recovery → country_recovery per country, Upkeep → upkeep world-wide by share). Step 286 (revised): all five statuses available as temporary regional statuses (duration_hours, automatic expiry, no self-stacking). The Influence and Research columns have no statistic yet, so their cells change nothing in play."
-    },
-    {
       "id": "status_activation",
       "kind": "hook",
       "what": "Natural gameplay activation of the regional statuses (Volatile, Quarantine, Exhausted, Adapted, Resonant): what gives a country a status during play. WorldState.set_country_status(country, status, true[, hours]) is the entry point; today only the DEBUG toggles call it.",
@@ -123,6 +114,62 @@
       "source": "Step 300",
       "phase": "Saving and loading (not yet scheduled)",
       "note": "Save them with the world; restoring pauses the game again until every decision is made."
+    },
+    {
+      "id": "scheduled_follow_ups",
+      "kind": "save",
+      "what": "EventManager's scheduled follow-up events (get_scheduled / restore_scheduled)",
+      "source": "Step 301",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save them with the world so chained consequences still arrive after loading."
+    },
+    {
+      "id": "leaked_intelligence",
+      "kind": "save",
+      "what": "EventManager's leaked intelligence (get_leaks / restore_leaks): each Government Research Leak snapshot with its date and status",
+      "source": "Step 311",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the world so the Intel report keeps its Leaked Intelligence entries after loading."
+    },
+    {
+      "id": "campaign_event_counts",
+      "kind": "save",
+      "what": "EventManager's per-campaign occurrence counts (get_campaign_counts / restore_campaign_counts), which once-per-campaign events such as The Last Broadcast and Extinction Protocol check",
+      "source": "Step 321",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save them with the world, or once-per-campaign events could occur again after loading."
+    },
+    {
+      "id": "event_unlocked_abilities",
+      "kind": "save",
+      "what": "Opposition's event-unlocked abilities (get_event_unlocks / restore_event_unlocks), e.g. Nemesis Probe from Nemesis Awakens",
+      "source": "Step 322",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save them with the opposition so unlocked abilities stay unlocked after loading."
+    },
+    {
+      "id": "machine_rebellion_phase16",
+      "kind": "hook",
+      "what": "Machine Rebellion (random event): ability strength +25% for 48 h and AI Integrity −15, a temporary fictional AI instability event",
+      "source": "Step 323",
+      "phase": "Phase 16: AI personality events",
+      "note": "Integrate with Phase 16 (Autonomy, Loyalty, Volatility, loss of player control, the full AI rebellion system); none of those exist yet."
+    },
+    {
+      "id": "narrative_flags",
+      "kind": "save",
+      "what": "EventManager's campaign narrative flags (get_narrative_flags / restore_narrative_flags), e.g. extinction_protocol",
+      "source": "Step 324",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save them with the world so narrative branches survive loading."
+    },
+    {
+      "id": "extinction_protocol",
+      "kind": "signal",
+      "what": "The extinction_protocol narrative flag (EventManager.has_narrative_flag) and signal narrative_flag_set(\"extinction_protocol\", \"Extinction Protocol\"), set once when normalised Global Collapse reaches 60%",
+      "source": "Step 324",
+      "phase": "Phases 17 and 18 (endgame; outcomes only through the GameOutcomeManager)",
+      "note": "An endgame narrative branch for later phases to read. It activates no endgame, countdown or outcome; the 75% Global Collapse endgame threshold (Step 344) is unchanged."
     }
   ]
 }

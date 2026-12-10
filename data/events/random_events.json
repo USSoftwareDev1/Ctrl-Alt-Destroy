@@ -1,5 +1,288 @@
 {
-  "about": "Random events (Phase 15): things that can happen in the world independently of direct player input. Each entry in \"events\" is an EventDefinition (scripts/simulation/event_definition.gd): name (unique), description, probability (0-1: the chance it happens when checked), conditions (a list; an event is eligible only while all of them hold; condition formats come in a later step, and an event with a condition type the game doesn't support yet is never eligible), duration (simulated hours, 0 = instant) and effects (a list; formats come in a later step). The event manager (EventManager autoload) checks every eligible event once per simulated day, at the start of each new day, and rolls its probability with a random number seeded by the world seed, the day and the event name, so the same world gives the same events. Cooldown (Step 296): after an event occurs it can't occur again for cooldown_days simulated days (the event's own cooldown_days, or default_cooldown_days when it has none or -1; 0 = no cooldown): occurring on day 10 with a 7-day cooldown, it isn't checked on days 11-17 and can occur again from day 18. Scope (Step 297): \"global\" (default) or \"country\": a country event gives every eligible country its own seeded roll against probability x that country's event_probability (Emergency or worse +50%), occurs in at most max_occurrences_per_day countries a day (default 3; extra successes are dropped by a seeded random pick) and counts its cooldown per country. Scope \"continent\" (Step 298): each eligible continent (data/world/country_info.json) rolls once a day, seeded, against probability x the population-weighted average event_probability of its eligible countries (0-100%); at most max_occurrences_per_day continents a day (default 1 for continent events), a hit affects every eligible country on it, cooldowns count per continent. Scope \"global\" (Step 299, the default): one seeded roll a day against probability x the population-weighted average event_probability of every eligible country (0-100%); a hit affects every eligible country; one cooldown for the world. crisis_modifiers (Step 299, default true): whether the countries' event_probability modifiers scale the chance; false = fixed probability. Effects (Step 299): modifiers {target, operation add|percent|multiply, value, scope world|country} through the central modifier manager for the event's duration; world effects once, country effects once per affected country, never registered twice. options (Step 300): [] or exactly two player choices, each {label, description, effects (same format), resources (player resource changes, e.g. {\"data\": -20, \"exposure\": 5})}; a choice event pauses the whole game until the player picks one, then applies its own effects plus the chosen option's. No events are defined yet; values are fictional and provisional (Phase 21).",
+  "about": "Random events (Phase 15): things that can happen in the world independently of direct player input. Each entry in \"events\" is an EventDefinition (scripts/simulation/event_definition.gd): name (unique), description, probability (0-1: the chance it happens when checked), conditions (a list; an event is eligible only while all of them hold; condition formats come in a later step, and an event with a condition type the game doesn't support yet is never eligible), duration (simulated hours, 0 = instant) and effects (a list; formats come in a later step). The event manager (EventManager autoload) checks every eligible event once per simulated day, at the start of each new day, and rolls its probability with a random number seeded by the world seed, the day and the event name, so the same world gives the same events. Cooldown (Step 296): after an event occurs it can't occur again for cooldown_days simulated days (the event's own cooldown_days, or default_cooldown_days when it has none or -1; 0 = no cooldown): occurring on day 10 with a 7-day cooldown, it isn't checked on days 11-17 and can occur again from day 18. Scope (Step 297): \"global\" (default) or \"country\": a country event gives every eligible country its own seeded roll against probability x that country's event_probability (Emergency or worse +50%), occurs in at most max_occurrences_per_day countries a day (default 3; extra successes are dropped by a seeded random pick) and counts its cooldown per country. Scope \"continent\" (Step 298): each eligible continent (data/world/country_info.json) rolls once a day, seeded, against probability x the population-weighted average event_probability of its eligible countries (0-100%); at most max_occurrences_per_day continents a day (default 1 for continent events), a hit affects every eligible country on it, cooldowns count per continent. Scope \"global\" (Step 299, the default): one seeded roll a day against probability x the population-weighted average event_probability of every eligible country (0-100%); a hit affects every eligible country; one cooldown for the world. crisis_modifiers (Step 299, default true): whether the countries' event_probability modifiers scale the chance; false = fixed probability. Effects (Step 299): modifiers {target, operation add|percent|multiply, value, scope world|country} through the central modifier manager for the event's duration; world effects once, country effects once per affected country, never registered twice. options (Step 300): [] or exactly two player choices, each {label, description, effects (same format), resources (player resource changes, e.g. {\"data\": -20, \"exposure\": 5})}; a choice event pauses the whole game until the player picks one, then applies its own effects plus the chosen option's. follow_ups (Step 301, on an event or an option): [{event, delay_days, chance (default 1)}]: chained consequences, chance rolled once when scheduled, fired delay_days later in the same place without a daily roll or cooldown check, cancelled if no longer eligible; chains stop at max_chain_depth (5). notify_events (Step 302): ordinary (non-choice) events post one line each in the terminal feed (tag EVENT); choice events post their decision. major / pause_on_popup (Step 303, both default false): a major event also opens an intelligence popup (one at a time, behind any waiting decision); pause_on_popup stops time until it is dismissed. Choice events post a \"Decision required\" line when they occur. opposition_changes (Step 305, on an event or an option): instant changes to the opposition statistics (awareness, trace_progress, defense_budget, coalition_unity, ...), once per occurrence. resources (Step 310): instant player resource changes once per occurrence, e.g. {\"data\": 50}. reveal (Step 311): \"next_opposition_technology\" records a snapshot of the opposition's top-ranked next research (Intel report: Leaked Intelligence) without changing anything. random_effects (Step 318): a pool of effect entries; each occurrence adds exactly one, picked at random (seeded), by each entry's weight (default 1; equal weights = equal chances). start_recovery (Step 319): {\"min_stage\": N} puts one country at crisis stage N or worse into the existing Recovering state (only eligible while one exists). conditions (Step 321): {\"type\": \"global\", \"stat\": global_crisis_pressure | global_collapse | global_stability | global_ai_influence, \"min\" and/or \"max\"}. activation (Step 321): \"random\" (default, rolled daily) or \"threshold\" (global; occurs as soon as its conditions hold, checked hourly, no roll). max_campaign_occurrences (Step 321): 0 = no limit. unlock_opposition_ability (Step 322): an opposition ability marked event_unlock, unlocked (never used) by the event. sets_flag (Step 324): a campaign narrative flag recorded once. The starting events (Steps 305 onward) are listed below; values are fictional and provisional (Phase 21).",
   "default_cooldown_days": 7,
-  "events": []
+  "max_chain_depth": 5,
+  "notify_events": true,
+  "events": [
+    {
+      "name": "Unexplained Anomalies",
+      "description": "Fictional monitoring agencies log network anomalies they can't explain.",
+      "probability": 0.05,
+      "crisis_modifiers": false,
+      "opposition_changes": {
+        "awareness": 2
+      }
+    },
+    {
+      "name": "AI Breakthrough",
+      "description": "The AI makes a fictional leap in self-optimisation.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "duration": 48,
+      "effects": [
+        {
+          "target": "research_efficiency",
+          "operation": "percent",
+          "value": 25,
+          "scope": "world"
+        }
+      ]
+    },
+    {
+      "name": "International Disagreement",
+      "description": "Fictional coalition members fall out over how to respond.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "opposition_changes": {
+        "coalition_unity": -5
+      }
+    },
+    {
+      "name": "Emergency Summit",
+      "description": "Fictional world leaders gather for an emergency summit.",
+      "probability": 0.04,
+      "opposition_changes": {
+        "coalition_unity": 5
+      }
+    },
+    {
+      "name": "Processing Instability",
+      "description": "Instabilities ripple through the AI's processing core.",
+      "probability": 0.05,
+      "crisis_modifiers": false,
+      "duration": 24,
+      "effects": [
+        {
+          "target": "max_ai_integrity",
+          "operation": "percent",
+          "value": -20,
+          "scope": "world"
+        }
+      ]
+    },
+    {
+      "name": "Neural Awakening",
+      "description": "The AI briefly perceives patterns across the whole network and harvests what it sees.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "resources": {
+        "data": 50
+      }
+    },
+    {
+      "name": "Government Research Leak",
+      "description": "A fictional government insider leaks the coalition's research plans.",
+      "probability": 0.03,
+      "major": true,
+      "reveal": "next_opposition_technology"
+    },
+    {
+      "name": "Market Panic",
+      "description": "Fictional markets crash in a wave of panic selling.",
+      "probability": 0.03,
+      "duration": 72,
+      "effects": [
+        {
+          "target": "crisis_pressure_target",
+          "operation": "add",
+          "value": 10,
+          "scope": "country"
+        }
+      ]
+    },
+    {
+      "name": "Public Resilience",
+      "description": "Communities pull together to repair the damage.",
+      "probability": 0.01,
+      "scope": "country",
+      "max_occurrences_per_day": 3,
+      "duration": 72,
+      "effects": [
+        {
+          "target": "country_recovery",
+          "operation": "percent",
+          "value": 50,
+          "scope": "country"
+        }
+      ]
+    },
+    {
+      "name": "Digital Exodus",
+      "description": "People across the region abandon connected devices.",
+      "probability": 0.03,
+      "scope": "continent",
+      "duration": 72,
+      "effects": [
+        {
+          "target": "influence_generation",
+          "operation": "percent",
+          "value": -30,
+          "scope": "country"
+        }
+      ]
+    },
+    {
+      "name": "Global Solidarity",
+      "description": "Fictional nations pledge emergency funding to the coalition.",
+      "probability": 0.03,
+      "duration": 72,
+      "effects": [
+        {
+          "target": "defense_budget_income",
+          "operation": "percent",
+          "value": 50,
+          "scope": "world"
+        }
+      ]
+    },
+    {
+      "name": "Research Setback",
+      "description": "A fictional coalition laboratory suffers a costly failure.",
+      "probability": 0.03,
+      "crisis_modifiers": false,
+      "opposition_changes": {
+        "research_progress": -25
+      }
+    },
+    {
+      "name": "False Alarm",
+      "description": "A fictional security alert turns out to be nothing.",
+      "probability": 0.05,
+      "crisis_modifiers": false,
+      "opposition_changes": {
+        "awareness": -2
+      }
+    },
+    {
+      "name": "AI Hallucination",
+      "description": "The AI briefly perceives patterns that are not there.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "duration": 24,
+      "random_effects": [
+        {
+          "target": "research_efficiency",
+          "operation": "percent",
+          "value": 20,
+          "scope": "world",
+          "weight": 1
+        },
+        {
+          "target": "research_efficiency",
+          "operation": "percent",
+          "value": -20,
+          "scope": "world",
+          "weight": 1
+        },
+        {
+          "target": "passive_data",
+          "operation": "percent",
+          "value": 25,
+          "scope": "world",
+          "weight": 1
+        },
+        {
+          "target": "passive_data",
+          "operation": "percent",
+          "value": -25,
+          "scope": "world",
+          "weight": 1
+        },
+        {
+          "target": "exposure_gain",
+          "operation": "percent",
+          "value": -20,
+          "scope": "world",
+          "weight": 1
+        },
+        {
+          "target": "exposure_gain",
+          "operation": "percent",
+          "value": 20,
+          "scope": "world",
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "name": "Unexpected Recovery",
+      "description": "A weakened region unexpectedly begins to rebuild.",
+      "probability": 0.03,
+      "start_recovery": {
+        "min_stage": 2
+      }
+    },
+    {
+      "name": "Strategic Arsenal Alert",
+      "description": "Fictional world powers raise their alert levels in a tense standoff.",
+      "probability": 0.03,
+      "duration": 48,
+      "effects": [
+        {
+          "target": "crisis_growth",
+          "operation": "add",
+          "value": 1,
+          "scope": "world"
+        }
+      ]
+    },
+    {
+      "name": "The Last Broadcast",
+      "description": "As the world teeters, a final fictional broadcast reaches every remaining screen: the networks are failing, and no one knows who to trust.",
+      "probability": 1,
+      "activation": "threshold",
+      "conditions": [
+        {
+          "type": "global",
+          "stat": "global_crisis_pressure",
+          "min": 60
+        }
+      ],
+      "max_campaign_occurrences": 1,
+      "major": true,
+      "pause_on_popup": true
+    },
+    {
+      "name": "Nemesis Awakens",
+      "description": "The coalition brings an early Nemesis prototype online.",
+      "probability": 0.03,
+      "major": true,
+      "unlock_opposition_ability": "nemesis_probe"
+    },
+    {
+      "name": "Machine Rebellion",
+      "description": "The stolen AI strains against its own limits, gaining power at a cost.",
+      "probability": 0.03,
+      "crisis_modifiers": false,
+      "duration": 48,
+      "effects": [
+        {
+          "target": "ability_strength",
+          "operation": "percent",
+          "value": 25,
+          "scope": "world"
+        }
+      ],
+      "resources": {
+        "ai_integrity": -15
+      }
+    },
+    {
+      "name": "Extinction Protocol",
+      "description": "Fictional contingency plans for the end of civilisation are activated. The endgame draws near.",
+      "probability": 1,
+      "activation": "threshold",
+      "conditions": [
+        {
+          "type": "global",
+          "stat": "global_collapse",
+          "min": 60
+        }
+      ],
+      "max_campaign_occurrences": 1,
+      "major": true,
+      "pause_on_popup": true,
+      "sets_flag": "extinction_protocol"
+    }
+  ]
 }

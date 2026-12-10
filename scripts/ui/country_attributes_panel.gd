@@ -253,6 +253,7 @@ func crisis_effects_text(country_id: String) -> String:
 		lines.append("RECOVERING until Crisis Pressure is below %s (new damage interrupts it):" % str(snappedf(cfg_r.recovery_end_pressure, 0.1)).trim_suffix(".0"))
 		for m in _world.get_recovery_modifier_list(cfg_r):
 			lines.append("    " + ("Sector recovery" if m.target == &"country_recovery" else "Crisis Pressure falls") + " +%s%%%s" % [str(snappedf(m.value, 0.1)).trim_suffix(".0"), "" if m.target == &"country_recovery" else " faster"])
+	lines.append_array(event_effects_lines(country_id))
 	lines.append_array(status_effects_lines(country_id))
 	if _world.is_permanently_collapsed(country_id):
 		lines.append("PERMANENTLY COLLAPSED (cannot recover)")
@@ -262,6 +263,23 @@ func crisis_effects_text(country_id: String) -> String:
 		if not _world.is_recovering(country_id):
 			lines.append("Recovery begins after %d h without new damage — %d of %d h" % [maxi(1, cfg_p.recovery_quiet_hours), mini(_world.get_quiet_hours(country_id), maxi(1, cfg_p.recovery_quiet_hours)), maxi(1, cfg_p.recovery_quiet_hours)])
 	return "\n".join(lines)
+
+
+## The random events acting on this country (Steps 312–314), one line per
+## modifier, e.g. "EVENT: Digital Exodus — Influence generation −30% (60 h left)".
+func event_effects_lines(country_id: String) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var mods := get_node_or_null(^"/root/Modifiers")
+	if mods == null:
+		return lines
+	for s in mods.get_inspection():
+		for m in s.modifiers:
+			if m.country != country_id or not String(m.source).begins_with("event:"):
+				continue
+			var v := float(m.value)
+			var amount: String = ("×" + _short(v)) if m.kind == "multiplier" else (("+" if v >= 0.0 else "−") + _short(absf(v)) + ("%" if m.kind == "percent" else ""))
+			lines.append("EVENT: %s — %s %s%s" % [String(m.source).split(":")[1], s.name, amount, "" if int(m.hours_left) <= 0 else " (%d h left)" % int(m.hours_left)])
+	return lines
 
 
 ## The country's gameplay statuses (Step 286) with their matrix effects, e.g.

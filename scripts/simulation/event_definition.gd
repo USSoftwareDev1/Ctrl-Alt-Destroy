@@ -49,14 +49,58 @@ extends RefCounted
 ##                resource changes, e.g. {"data": -20, "exposure": 5})}. A
 ##                choice event applies nothing when it occurs: its own effects
 ##                and the chosen option's apply when the player decides.
+##   follow_ups   (Step 301) chained consequences: [{"event" (name of another
+##                event), "delay_days" (at least 1), "chance" (0–1, default
+##                1)}]. Scheduled when the event occurs (a choice event: when
+##                the player decides); options can list their own follow_ups.
+##   opposition_changes  (Step 305) instant changes to the opposition's
+##                statistics, applied once per occurrence (not per country),
+##                e.g. {"awareness": 2}; options can have their own. Names are
+##                OppositionState statistics (awareness, trace_progress,
+##                defense_budget, coalition_unity, …).
+##   major        (Step 303) false (default): terminal line only; true: also an
+##                intelligence popup
+##   pause_on_popup  (Step 303) false (default): the popup doesn't stop time;
+##                true: time pauses until it is dismissed (a critical event).
+##                Importance and interruption are set independently.
+##   resources    (Step 310) instant player resource changes when an ordinary
+##                event occurs, once per occurrence, e.g. {"data": 50}
+##                (a choice event: applied with the chosen option's)
+##   reveal       (Step 311) "" (default) or an intelligence kind the event
+##                reveals when it occurs: "next_opposition_technology". It
+##                only observes the simulation, never changes it.
+##   random_effects  (Step 318) a pool of effect entries (same format as
+##                effects); each occurrence adds exactly one of them, picked
+##                at random (seeded by world, day and event) for its duration
+##   start_recovery  (Step 319) {} (default) or {"min_stage": N}: the event
+##                puts one weakened country (crisis stage N or worse, not
+##                already Recovering, not permanently collapsed; seeded pick)
+##                into the existing Recovering state; it is only eligible
+##                while such a country exists
+##   activation   (Step 321) "random" (default: rolled once a day against
+##                probability) or "threshold" (a global event that occurs as
+##                soon as all its conditions hold, checked every simulated
+##                hour, with no roll; probability is ignored)
+##   max_campaign_occurrences  (Step 321) the most times it can occur in one
+##                campaign (0 = no limit), counted per occurrence
+##   unlock_opposition_ability  (Step 322) "" or the id of an opposition
+##                ability marked event_unlock: the event unlocks it (never
+##                uses it); not eligible once it is unlocked
+##   sets_flag    (Step 324) "" or a narrative flag the event records for the
+##                rest of the campaign (signal narrative_flag_set, once)
+## Conditions (Step 321): {"type": "global", "stat": one of global_crisis_pressure,
+## global_collapse, global_stability, global_ai_influence, "min": n and/or
+## "max": n}: holds while that world value is at least min / at most max.
 
-const PROPERTIES: Array[StringName] = [&"name", &"description", &"probability", &"conditions", &"duration", &"effects", &"cooldown_days", &"scope", &"max_occurrences_per_day", &"crisis_modifiers", &"options"]
+const PROPERTIES: Array[StringName] = [&"name", &"description", &"probability", &"conditions", &"duration", &"effects", &"cooldown_days", &"scope", &"max_occurrences_per_day", &"crisis_modifiers", &"options", &"follow_ups", &"major", &"pause_on_popup", &"opposition_changes", &"resources", &"reveal", &"random_effects", &"start_recovery", &"activation", &"max_campaign_occurrences", &"unlock_opposition_ability", &"sets_flag"]
 ## Where an effect entry applies (Step 299).
 const EFFECT_SCOPES := ["world", "country"]
 ## Where an event happens (Step 297).
 const SCOPES := ["global", "country", "continent"]
 ## max_occurrences_per_day when the data doesn't set it, by scope.
 const DEFAULT_MAX_OCCURRENCES := {"global": 3, "country": 3, "continent": 1}
+## What an event can reveal (Step 311).
+const REVEALS := ["", "next_opposition_technology"]
 
 var name: String = ""
 var description: String = ""
@@ -73,6 +117,19 @@ var max_occurrences_per_day: int = 3:
 	set(v): max_occurrences_per_day = maxi(1, v)
 var crisis_modifiers: bool = true
 var options: Array = []
+var follow_ups: Array = []
+var major: bool = false
+var pause_on_popup: bool = false
+var opposition_changes: Dictionary = {}
+var resources: Dictionary = {}
+var reveal: String = ""
+var random_effects: Array = []
+var start_recovery: Dictionary = {}
+var activation: String = "random"
+var max_campaign_occurrences: int = 0:
+	set(v): max_campaign_occurrences = maxi(0, v)
+var unlock_opposition_ability: String = ""
+var sets_flag: String = ""
 
 
 ## Builds a definition from a Dictionary (e.g. one entry of a JSON file).
@@ -93,7 +150,20 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	e.options = []
 	for o in _dict_list(d.get("options", [])):
 		e.options.append({"label": String(o.get("label", "")), "description": String(o.get("description", "")),
-			"effects": _dict_list(o.get("effects", [])), "resources": (o.get("resources", {}) as Dictionary).duplicate() if o.get("resources", {}) is Dictionary else {}})
+			"effects": _dict_list(o.get("effects", [])), "resources": (o.get("resources", {}) as Dictionary).duplicate() if o.get("resources", {}) is Dictionary else {},
+			"follow_ups": _follow_up_list(o.get("follow_ups", [])), "opposition_changes": _number_dict(o.get("opposition_changes", {}))})
+	e.follow_ups = _follow_up_list(d.get("follow_ups", []))
+	e.major = bool(d.get("major", false))
+	e.pause_on_popup = bool(d.get("pause_on_popup", false))
+	e.opposition_changes = _number_dict(d.get("opposition_changes", {}))
+	e.resources = _number_dict(d.get("resources", {}))
+	e.reveal = String(d.get("reveal", ""))
+	e.random_effects = _dict_list(d.get("random_effects", []))
+	e.start_recovery = _number_dict(d.get("start_recovery", {}))
+	e.activation = String(d.get("activation", "random"))
+	e.max_campaign_occurrences = roundi(_to_float(d.get("max_campaign_occurrences", 0)))
+	e.unlock_opposition_ability = String(d.get("unlock_opposition_ability", ""))
+	e.sets_flag = String(d.get("sets_flag", ""))
 	e.max_occurrences_per_day = roundi(_to_float(d.get("max_occurrences_per_day", DEFAULT_MAX_OCCURRENCES.get(e.scope, 3))))
 	return e
 
@@ -102,7 +172,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 func to_dict() -> Dictionary:
 	return {"name": name, "description": description, "probability": probability,
 		"conditions": conditions.duplicate(true), "duration": duration, "effects": effects.duplicate(true), "cooldown_days": cooldown_days,
-		"scope": scope, "max_occurrences_per_day": max_occurrences_per_day, "crisis_modifiers": crisis_modifiers, "options": options.duplicate(true)}
+		"scope": scope, "max_occurrences_per_day": max_occurrences_per_day, "crisis_modifiers": crisis_modifiers, "options": options.duplicate(true), "follow_ups": follow_ups.duplicate(true), "major": major, "pause_on_popup": pause_on_popup, "opposition_changes": opposition_changes.duplicate(), "resources": resources.duplicate(), "reveal": reveal, "random_effects": random_effects.duplicate(true), "start_recovery": start_recovery.duplicate(), "activation": activation, "max_campaign_occurrences": max_campaign_occurrences, "unlock_opposition_ability": unlock_opposition_ability, "sets_flag": sets_flag}
 
 
 func copy() -> RefCounted:
@@ -129,7 +199,25 @@ func validate() -> PackedStringArray:
 		for r in o.resources:
 			if not StringName(r) in load("res://scripts/simulation/player_state.gd").RESOURCES:
 				out.append("event \"%s\": option \"%s\" changes unknown resource \"%s\"" % [name, o.label, r])
+	for r in resources:
+		if not StringName(r) in load("res://scripts/simulation/player_state.gd").RESOURCES:
+			out.append("event \"%s\" changes unknown resource \"%s\"" % [name, r])
+	if not activation in ["random", "threshold"]:
+		out.append("event \"%s\": unknown activation \"%s\" (random or threshold)" % [name, activation])
+	elif activation == "threshold" and (scope != "global" or conditions.is_empty() or is_choice()):
+		out.append("event \"%s\": a threshold event must be global, ordinary and have at least one condition" % name)
+	if not reveal in REVEALS:
+		out.append("event \"%s\": unknown reveal \"%s\" (next_opposition_technology)" % [name, reveal])
+	var opp_stats: Array = load("res://scripts/simulation/opposition_state.gd").STATS
+	for s in opposition_changes:
+		if not StringName(s) in opp_stats:
+			out.append("event \"%s\": unknown opposition statistic \"%s\"" % [name, s])
+	for o in options:
+		for s in o.opposition_changes:
+			if not StringName(s) in opp_stats:
+				out.append("event \"%s\": option \"%s\" changes unknown opposition statistic \"%s\"" % [name, o.label, s])
 	var all_effects: Array = effects.duplicate()
+	all_effects.append_array(random_effects)
 	for o in options:
 		all_effects.append_array(o.effects)
 	for f in all_effects:
@@ -156,6 +244,24 @@ static func _to_float(v) -> float:
 	if v is String and v.is_valid_float():
 		return v.to_float()
 	return 0.0
+
+
+## Follow-up entries, normalised: {"event", "delay_days" (at least 1),
+## "chance" (0–1)}.
+static func _follow_up_list(v) -> Array:
+	var out := []
+	for f in _dict_list(v):
+		out.append({"event": String(f.get("event", "")), "delay_days": maxi(1, roundi(_to_float(f.get("delay_days", 1)))),
+			"chance": clampf(_to_float(f.get("chance", 1.0)), 0.0, 1.0)})
+	return out
+
+
+static func _number_dict(v) -> Dictionary:
+	var out := {}
+	if v is Dictionary:
+		for k in v:
+			out[String(k)] = _to_float(v[k])
+	return out
 
 
 static func _dict_list(v) -> Array:

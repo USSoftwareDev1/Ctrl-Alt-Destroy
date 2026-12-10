@@ -4,8 +4,8 @@
   "effects": [
     { "id": "damage",    "name": "Damage",    "description": "Harm dealt to the target", "target": "incoming_damage", "scope": "country" },
     { "id": "recovery",  "name": "Recovery",  "description": "How fast the target recovers", "target": "country_recovery", "scope": "country" },
-    { "id": "influence", "name": "Influence", "description": "AI influence growth and spread in the target", "target": "", "scope": "country" },
-    { "id": "research",  "name": "Research",  "description": "Research speed tied to the target", "target": "", "scope": "global_share" },
+    { "id": "influence", "name": "Influence", "description": "AI influence growth and spread in the target", "target": "influence_generation", "scope": "country" },
+    { "id": "research",  "name": "Research",  "description": "Research speed tied to the target", "target": "research_efficiency", "scope": "global_share" },
     { "id": "upkeep",    "name": "Upkeep",    "description": "Ongoing resource costs tied to the target", "target": "upkeep", "scope": "global_share" }
   ],
   "statuses": [
