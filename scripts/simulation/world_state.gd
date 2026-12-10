@@ -1369,6 +1369,89 @@ func get_country_crisis_modifiers(country_id: String) -> Array:
 ## An eligible regional event's chance in this country (for Phase 15's random
 ## regional events, pending): `base` × the country's "event_probability"
 ## (×1.5 at Emergency or worse), at most 1 (100%).
+## A country's raw event_probability modifier (×1 normally, ×1.5 at
+## Emergency or worse), not limited.
+func get_event_factor(country_id: String) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value_for("event_probability", country_id, 1.0)) if mods else 1.0
+
+
+# ---- continents (Step 298) --------------------------------------------------
+# Each gameplay country's continent comes from data/world/country_info.json.
+
+const COUNTRY_INFO_PATH := "res://data/world/country_info.json"
+var _continent_of := {}          # country id -> continent name
+var _continent_order := PackedStringArray()
+
+
+func _load_continents() -> void:
+	if not _continent_of.is_empty():
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(COUNTRY_INFO_PATH))
+	if not data is Dictionary:
+		return
+	for e in data.get("countries", []):
+		var c := String(e.get("continent", ""))
+		_continent_of[String(e.get("id", ""))] = c
+		if c != "" and not c in _continent_order:
+			_continent_order.append(c)
+
+
+## The continent of a country ("" if unknown).
+func get_continent(country_id: String) -> String:
+	_load_continents()
+	return _continent_of.get(country_id, "")
+
+
+## Every continent with at least one country, in file order.
+func get_continents() -> PackedStringArray:
+	_load_continents()
+	var out := PackedStringArray()
+	for c in _continent_order:
+		if not get_continent_countries(c).is_empty():
+			out.append(c)
+	return out
+
+
+## The countries on a continent, in world order.
+func get_continent_countries(continent: String) -> PackedStringArray:
+	_load_continents()
+	var out := PackedStringArray()
+	for id in _ids:
+		if _continent_of.get(id, "") == continent:
+			out.append(id)
+	return out
+
+
+## The continent's event_probability factor: the population-weighted average
+## of its countries' factors (the fictional population weights used for
+## global statistics). With zero total weight, the plain average; with no
+## countries, 1. Pass `only` to average just some of its countries.
+func get_continent_event_factor(continent: String, only: Array = []) -> float:
+	return get_weighted_event_factor(Array(get_continent_countries(continent)) if only.is_empty() else only)
+
+
+## The population-weighted average event_probability factor of some
+## countries (every country when `ids` is empty; Step 299 uses it for global
+## events). Zero total weight → the plain average.
+func get_weighted_event_factor(ids: Array = []) -> float:
+	if ids.is_empty():
+		ids = Array(_ids)
+	if ids.is_empty():
+		return 1.0
+	var weight_attr: StringName = load(GLOBAL_STATS.CONFIG_PATH).weight_attribute
+	var total := 0.0
+	var weights := 0.0
+	var plain := 0.0
+	for id in ids:
+		var f := get_event_factor(id)
+		var w: float = maxf(0.0, _states[id].get_value(weight_attr))
+		total += f * w
+		weights += w
+		plain += f
+	return total / weights if weights > 0.0 else plain / ids.size()
+
+
 func get_event_probability(country_id: String, base: float) -> float:
 	var mods := get_node_or_null(^"/root/Modifiers")
 	var f: float = maxf(0.0, mods.get_value_for("event_probability", country_id, 1.0)) if mods else 1.0

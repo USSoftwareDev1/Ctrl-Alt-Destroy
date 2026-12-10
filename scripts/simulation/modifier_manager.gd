@@ -382,6 +382,10 @@ func get_used_targets() -> Array:
 	if world and world.has_method("get_recovery_modifier_list"):
 		for m in world.get_recovery_modifier_list():
 			out.append({"target": String(m.target), "source": "regional recovery"})
+	var evm := get_node_or_null(^"/root/EventManager")
+	if evm and evm.has_method("get_effect_targets"):
+		for t in evm.get_effect_targets():
+			out.append({"target": t, "source": "random event"})
 	var si := get_node_or_null(^"/root/StatusInteractions")
 	if si:
 		for eid in si.get_effect_ids():

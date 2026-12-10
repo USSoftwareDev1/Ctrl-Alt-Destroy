@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=39 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -37,6 +37,7 @@
 [ext_resource type="Script" path="res://scripts/ui/alert_stage_toast.gd" id="37_alerttoast"]
 [ext_resource type="Script" path="res://scripts/ui/opposition_intel_report.gd" id="38_intelreport"]
 [ext_resource type="Script" path="res://scripts/ui/global_collapse_display.gd" id="39_globcollapse"]
+[ext_resource type="Script" path="res://scripts/ui/event_choice_dialog.gd" id="40_eventchoice"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -748,3 +749,13 @@ offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("38_intelreport")
+
+[node name="EventChoiceDialog" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("40_eventchoice")

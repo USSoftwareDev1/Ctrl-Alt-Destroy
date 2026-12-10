@@ -120,7 +120,27 @@ func tick(real_seconds: float) -> int:
 
 
 ## Freezes (true) or resumes (false) the clock. Does nothing if already in that state.
+## Holds (Step 300): while any hold is active the clock stays paused and
+## set_paused(false) is refused (e.g. a mandatory event decision is waiting).
+var _holds := {}
+
+
+## Adds or removes a named hold. Adding one pauses the clock at once.
+func set_hold(reason: String, on: bool) -> void:
+	if on:
+		_holds[reason] = true
+		set_paused(true)
+	else:
+		_holds.erase(reason)
+
+
+func is_held() -> bool:
+	return not _holds.is_empty()
+
+
 func set_paused(value: bool) -> void:
+	if not value and is_held():
+		return   # a mandatory decision is waiting: time can't run
 	if value == paused:
 		return
 	paused = value

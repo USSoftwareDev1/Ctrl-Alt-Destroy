@@ -3249,5 +3249,304 @@ window.STEPS = (window.STEPS || []).concat([
       "Edit a value in data/rules/status_interactions.json (for example Volatile damage 1.25 → 1.5), restart, make a country Volatile with DEBUG and hover its Crisis Pressure row: the new number is used and explained. Put the value back afterwards."
     ],
     note: "The test's Influence connection is only a demonstration; which statistic the Influence and Research columns should scale is still to be decided."
+  },
+  {
+    n: 294,
+    date: "9 Dec 2026",
+    title: "EventDefinition structure (Phase 15 begins)",
+    changed: [
+      "Phase 15 begins: random events and world news, so every playthrough is unpredictable. Events happen independently of direct player input; some help the player, some help the opposition, some complicate things for both.",
+      "New EventDefinition structure with exactly the six properties named: name, description, probability (0–1, kept in range), conditions (a list of entries), duration (simulated hours, 0 = instant, never negative) and effects (a list of entries).",
+      "Events will be written as data, never custom code: from_dict / to_dict / copy / equals, with condition and effect entries deep-copied. validate() reports a missing name.",
+      "Structure only: the format of conditions and effects, and anything that rolls, starts or applies an event, come in later steps. No gameplay changes."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_definition.gd",
+        "new: EventDefinition"
+      ]
+    ],
+    tests: [
+      "New test_event_definition, 10 checks, all pass: exactly the six properties; defaults; from_dict reads every property and ignores unknown keys; entries are copies; round trip and independent copy; probability kept within 0–1; duration never negative and rounded; non-dictionary entries skipped; a name is required. The 4 permanent tests also pass."
+    ],
+    verify: [
+      "Nothing visible yet. In the Godot script editor, open scripts/simulation/event_definition.gd to see the six properties."
+    ],
+    note: "There is no id yet because the step didn't name one; it can come with the step that loads or registers events."
+  },
+  {
+    n: 295,
+    date: "9 Dec 2026",
+    title: "Event manager",
+    changed: [
+      "New EventManager (autoload) checks the random events once per simulated day, at the start of each new day. Paused time never reaches a new day, and game speed changes nothing.",
+      "Definitions come from a new data file, data/events/random_events.json, one EventDefinition each. No events are defined yet. Entries without a name, duplicates and non-objects are skipped and reported.",
+      "An event is eligible while all its conditions hold; with no conditions it's always eligible. Condition formats come in a later step, so a condition the game can't check yet is never met and is reported once at load.",
+      "Each eligible event rolls its probability once a day, with a random number seeded by the world seed, the day and the event name: the same world always gives the same events, and adding an event never changes another's roll.",
+      "A successful roll triggers the event: it's announced (event_triggered) and recorded in a history (day, name, roll, probability). Starting it, its duration and applying its effects come in later steps, so nothing else in the world changes. A new game clears the history."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "new: EventManager"
+      ],
+      [
+        "data/events/random_events.json",
+        "new: the event list (empty)"
+      ],
+      [
+        "project.godot",
+        "EventManager autoload"
+      ]
+    ],
+    tests: [
+      "New test_event_manager, 17 checks, all pass: loads the empty list; evaluates once per new day and never while paused; skips and reports bad entries and unsupported conditions; eligibility; probability 1 always and 0 never; one roll per eligible event; seeded and repeatable; about half of 1000 days for a 50% event; adding an event doesn't change other rolls; a new game clears the history; a clock-driven run matches the seeded rolls exactly. The 9 tests it touches (EventDefinition, Checkpoint 3, ability and modifier managers, opposition state, day and sim ticks, determinism, daily budget) and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Run the game: the console shows \"EventManager: loaded 0 events\". Nothing visible happens yet, since there are no events and effects aren't applied."
+    ],
+    note: "The Checkpoint 3 test now lists EventManager among the autoloads and the daily event check among the tick listeners."
+  },
+  {
+    n: 296,
+    date: "9 Dec 2026",
+    title: "Event cooldowns",
+    changed: [
+      "After an event occurs it can't occur again for a configurable cooldown, counted in simulated days. Each event can set its own cooldown_days (a new EventDefinition property; 0 = no cooldown), otherwise it uses default_cooldown_days in data/events/random_events.json (7, provisional).",
+      "Example: occurring on day 10 with a 7-day cooldown, it is skipped on days 11–17 and can occur again from day 18. While cooling down an event isn't checked or rolled at all; only an event that actually occurs starts a cooldown.",
+      "The daily evaluation lists the events skipped for cooldown, and the manager can say whether an event is cooling down and the first day it can occur again. An invalid default is reported and falls back to 7.",
+      "A new game clears every cooldown. The last-occurred days can be read and restored for saving, registered as a pending save dependency (event_cooldowns)."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "cooldowns"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "cooldown_days"
+      ],
+      [
+        "data/events/random_events.json",
+        "default_cooldown_days 7"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "event_cooldowns (save)"
+      ]
+    ],
+    tests: [
+      "New test_event_cooldown, 17 checks, all pass: own cooldown or the default; a 7-day cooldown gives days 10, 18, 26; 2 days gives every third day; 0 gives every day; cooling events aren't rolled; first available day; never within its cooldown over 199 days of a 50% event; configurable default; invalid default reported; through the clock once every 8 days; save/restore; a new game clears cooldowns. The Step 294–295 tests were updated for the new property and still pass, as do the 4 permanent tests."
+    ],
+    verify: [
+      "Nothing visible yet: there are no events. The default is default_cooldown_days in data/events/random_events.json."
+    ],
+    note: ""
+  },
+  {
+    n: 297,
+    date: "9 Dec 2026",
+    title: "Events that affect one country",
+    changed: [
+      "New permanent rule: event probability, eligibility, cooldown and occurrence limits are independently configurable properties of each event. Event frequency is refined in Phase 21 (The Simulation Laboratory).",
+      "Events get a scope: \"global\" (default, as before) or \"country\". A country event gives every eligible country that isn't cooling down its own seeded roll (world seed, day, event, country) against probability × that country's event_probability, at most 100%. This connects the Phase 14 hook: Emergency or worse gets +50%.",
+      "New per-event max_occurrences_per_day (default 3, provisional). When more countries succeed than the limit, that many are picked at random among the successes with a seeded random number, preserving variety; the rest don't occur.",
+      "Cooldowns count per country and start only where the event actually occurred. An event occurs at most once per country per day, and results are identical whatever the game speed.",
+      "event_triggered now also names the country (\"\" for a global event). The developer modifier inspector has a RANDOM EVENTS section: each event's rolls, successful rolls and actual occurrences in the latest daily check, and the latest occurrences."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "country events: per-country rolls, limit, per-country cooldowns"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "scope, max_occurrences_per_day"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "RANDOM EVENTS section"
+      ],
+      [
+        "data/events/random_events.json",
+        "description of the new properties"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "event_probability connected"
+      ]
+    ],
+    tests: [
+      "New test_country_events, 19 checks, all pass: defaults and scope validation; every eligible country rolls, seeded per country; one occurrence per country, no duplicates; limit of 3 with a seeded, repeatable, varied pick; configurable limit; Emergency 0.1 → 0.15, capped at 100%, about 15% vs 10% over 1000 days; unsupported conditions make no country eligible; per-country cooldowns that start only where it occurred; global events unchanged alongside; identical at 1 h and 24 h per step; inspector lines. The earlier event tests (updated for the new properties and the country argument), the modifier inspector, status sources, crisis stages and Checkpoint 3 tests and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Nothing in play yet: no events are defined. The DEBUG modifier inspector shows RANDOM EVENTS (not checked yet / Day N check) once a new day starts."
+    ],
+    note: "Values (max 3 per day, default cooldown 7 days) are provisional until Phase 21."
+  },
+  {
+    n: 298,
+    date: "9 Dec 2026",
+    title: "Events that affect a whole continent",
+    changed: [
+      "Events can now have scope \"continent\". Continents come from data/world/country_info.json (six, every country on one).",
+      "Each eligible continent (one with at least one eligible country) that isn't cooling down gets one seeded roll per day (world seed, day, event, continent). Its chance is the event's probability × the population-weighted average of its eligible countries' event_probability (the existing fictional population weights), kept within 0–100%. With zero total weight the plain average is used.",
+      "max_occurrences_per_day defaults to 1 for continent events (3 for country events) and stays configurable per event; when more continents succeed, the hit ones are picked at random with a seeded random number.",
+      "A hit affects every eligible country on the continent: continent_event_triggered is announced once with the countries, and each affected country also gets event_triggered. Cooldowns count per continent and start only where the event occurred. Results don't depend on game speed.",
+      "The developer inspector shows each continent's calculation (probability × weighted factor = chance, the roll) and its outcome (occurred with N countries, succeeded but not picked, or no), and occurrences read \"Storm across Europe (13 countries)\"."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "continent events"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "continents and the weighted event factor"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "continent scope, default limit 1"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "continent calculations and outcomes"
+      ],
+      [
+        "data/events/random_events.json",
+        "description"
+      ]
+    ],
+    tests: [
+      "New test_continent_events, 19 checks, all pass: six continents covering every country; default limit 1; factors 1 without modifiers; one country ×3 gives 1 + 2 × its population share; zero weights fall back to the plain average; one roll per continent; every country on a hit continent affected once; seeded rolls; limit 1 with a varied seeded pick; chance capped at 100% and 0 never occurs; continents without eligible countries don't roll; per-continent cooldowns started only where it occurred; history; identical at 1 h and 24 h per step; inspector lines. The 9 tests it touches (the other event tests, modifier inspector, crisis stages, world state, global crisis, Checkpoint 3) and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Nothing in play yet: no events are defined. Once a continent event exists, the DEBUG modifier inspector's RANDOM EVENTS section shows each continent's calculation and outcome."
+    ],
+    note: "Default values are provisional until Phase 21."
+  },
+  {
+    n: 299,
+    date: "9 Dec 2026",
+    title: "Global events",
+    changed: [
+      "New permanent rule: an event's geographic scope, probability modifiers and effect scope are independently configurable. Ignoring crisis modifiers is deliberate: some global events grow likelier in a crisis, others (e.g. independent scientific breakthroughs) keep a fixed probability.",
+      "Global events (the default scope) treat the world as one region: one seeded roll per event per day against probability × the population-weighted average event_probability of every eligible country, kept within 0–100%, and one cooldown per event. Eligible while at least one country is.",
+      "New per-event crisis_modifiers (default true): false gives a fixed probability, applied the same way to global, continent and country events.",
+      "Effects now apply through the central modifier manager for the event's duration and expire by themselves. Each effect is a modifier {target, operation, value, scope}: world-scope effects register exactly once (source event:<name>), country-scope effects once per affected country (event:<name>:<country>). Sources are replaced, never added twice, so an event occurring again renews instead of stacking. Unknown targets are reported and skipped; an unknown operation or scope rejects the event. A new game removes every event modifier.",
+      "A global event announces itself once (global_event_triggered) and then per affected country (event_triggered), and posts one consolidated terminal notice instead of 59: \"Global event: Solar Flare — … (59 countries affected, 6 h).\"",
+      "The developer inspector shows the calculation (probability × weighted factor, or fixed when crisis modifiers are off) and outcome, each country's effect under its own source (\"Event: Solar Flare (France)\"), and occurrences as \"worldwide (59 countries)\"."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "global events, effects, notice"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "crisis_modifiers, effect format and scope"
+      ],
+      [
+        "scripts/simulation/world_state.gd",
+        "weighted event factor for any countries"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "event effect targets checked"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "global calculation, event sources"
+      ],
+      [
+        "data/events/random_events.json",
+        "description"
+      ]
+    ],
+    tests: [
+      "New test_global_events, 20 checks, all pass: defaults; one roll, announced once and per country; one notice; world effect once; country effect per country; no duplicates when it recurs; effects expire with the duration; ×1.5 everywhere gives 0.6 while a fixed-probability event stays 0.4; population weighting; capped at 100%; one cooldown per event; eligibility; identical at 1 h and 24 h per step; a new game clears event modifiers; inspector lines; bad effects reported. The Step 294–298 event tests (updated for the new fields, the per-country announcements and the effect format), the modifier inspector, modifier manager, status sources, crisis stages, world state, Checkpoint 3 and Intel tests and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Nothing in play yet: no events are defined. Once one is, its occurrence posts one \"Global event: …\" line in the terminal, and its modifiers appear in the DEBUG modifier inspector."
+    ],
+    note: "Effects apply the same way for continent and country events (country-scope effects for each affected country). Values are provisional until Phase 21."
+  },
+  {
+    n: 300,
+    date: "9 Dec 2026",
+    title: "Choice events",
+    changed: [
+      "New permanent rule: mandatory narrative decisions never advance simulation time while awaiting player input. Timed decisions (deadlines, automatic defaults) are deliberately left out for now.",
+      "Events can have two options (new per-event options: label, description, effects in the event effect format, and player resource changes such as {\"data\": -20, \"exposure\": 5}). A choice event applies nothing when it occurs: it queues a decision, in chronological order, one per occurrence.",
+      "The whole simulation pauses at once through a new clock hold: the player can't unpause and no time passes until every queued decision is made. Afterwards the player's previous pause state and speed are restored.",
+      "A new decision dialog covers the screen with the event's title, where it happened, its description and the two options, each listing its known benefits (+), costs (−) and drawbacks (!), including the event's own effects. Only one dialog shows at a time (\"2 more decisions waiting\"); there is no close button and Escape does nothing.",
+      "Choosing applies the event's effects plus the chosen option's through the modifier manager and the player's resources (Exposure rises respect the existing Exposure-gain modifiers). Each decision is accepted once, only while it's at the front of the queue. An option the player can't pay is unavailable (atomic); if neither can be paid, both stay choosable so the decision can always be made.",
+      "The decision and its effects are recorded in the event history, with a terminal notice (\"Decision — Data Leak: Harvest it.\"). Waiting decisions and the clock state to restore can be read and restored for saving (pending dependency pending_event_choices)."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "decision queue, choose, option descriptions"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "options"
+      ],
+      [
+        "scripts/simulation/sim_clock.gd",
+        "clock holds"
+      ],
+      [
+        "scripts/ui/event_choice_dialog.gd",
+        "new: the decision dialog"
+      ],
+      [
+        "scenes/main.tscn",
+        "EventChoiceDialog"
+      ],
+      [
+        "data/events/random_events.json",
+        "description"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "pending_event_choices (save)"
+      ]
+    ],
+    tests: [
+      "New test_event_choices, 23 checks, all pass: option validation; the game pauses on the occurrence day and can't be unpaused or advanced; nothing applies before the decision; dialog text and option effects; no close button; choosing applies resources and modifiers; a second submission is refused; history and notice; previous speed and pause restored; three decisions queued in order with one dialog and only the front choosable; still paused until the last; an unaffordable option is unavailable; save/restore re-pauses; events without options never pause. The other event tests (the definition test updated for options), the clock, pause, speed, tick, header clock, determinism, Checkpoint 3 and 4, ability confirm and modifier inspector tests and the 4 permanent tests also pass."
+    ],
+    verify: [
+      "Nothing in play yet: no events are defined. To try it, add an event with two options and probability 1 to data/events/random_events.json and run the game: the next new day pauses with the decision dialog."
+    ],
+    note: "Found, not changed: \"upkeep\" (all upkeep) is missing from lower_is_better in config/modifier_config.tres, so an upkeep increase counts as beneficial there (also for the positive_effects boost)."
+  },
+  {
+    n: "300b",
+    date: "9 Dec 2026",
+    title: "Statistic meaning decides benefit or drawback",
+    changed: [
+      "New permanent rule: whether a modifier is beneficial or detrimental depends on the meaning of the statistic, not on whether its number goes up or down.",
+      "upkeep (all AI upkeep) is now classified lower-is-better: an increase shows as a drawback, a decrease as a benefit, like Data, Compute, Energy, Integrity, Exposure and ability upkeep already did.",
+      "Audit of every statistic: 16 more where a higher value hurts the player were missing and were added: ability cost, Exposure from world crises, malfunction chance; the opposition's trace rate, research speed, coalition unity, recovery efficiency, defense budget income, adaptation, resistance and technology amplification; and the world's general, world and country recovery, Crisis Pressure fall and offline resilience. Event probability stays as it was, since events can help either side.",
+      "The classification stays in one central place (lower_is_better in config/modifier_config.tres, read by Modifiers.is_beneficial), used by the choice dialog. It doesn't change any number: the positive-effects boost only strengthens player upgrades, and no player upgrade targets a reclassified statistic (checked by the new test)."
+    ],
+    files: [
+      [
+        "config/modifier_config.tres",
+        "lower_is_better: 17 statistics added"
+      ],
+      [
+        "scripts/simulation/modifier_config.gd",
+        "same default list, documented"
+      ]
+    ],
+    tests: [
+      "New test_stat_classification, 7 checks, all pass: upkeep up is a drawback and down a benefit; Energy, Compute, Data and ability upkeep agree; every audited statistic is lower-is-better; helpful statistics stay higher-is-better; every classified name is a registered statistic; no player upgrade targets a reclassified statistic; the choice dialog shows upkeep +20% as a drawback and −20% as a benefit. Full regression: all 193 tests and the 4 permanent tests pass."
+    ],
+    verify: [
+      "In a choice event, an option raising upkeep is listed with \"!\" (drawback) and one lowering it with \"+\" (benefit)."
+    ],
+    note: ""
   }
 ]);

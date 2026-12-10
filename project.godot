@@ -26,6 +26,7 @@ Abilities="*res://scripts/simulation/ability_manager.gd"
 Synergies="*res://scripts/simulation/synergy_manager.gd"
 AntiSynergies="*res://scripts/simulation/anti_synergy_manager.gd"
 StatusInteractions="*res://scripts/simulation/status_interaction_matrix.gd"
+EventManager="*res://scripts/simulation/event_manager.gd"
 Opposition="*res://scripts/simulation/opposition.gd"
 
 [display]

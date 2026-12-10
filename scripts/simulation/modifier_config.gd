@@ -28,11 +28,21 @@ extends Resource
 ## Display names, and which targets no system reads yet ("not active yet"),
 ## live in the stat registry (data/rules/stat_registry.json).
 
-## Targets where a higher value is worse for the player (so raising them is a
-## drawback, lowering them a benefit).
+## Targets where a higher value is worse for the player, the AI (so raising
+## them is a drawback, lowering them a benefit). The one central place that
+## says what a statistic means: Modifiers.is_beneficial reads it for every
+## benefit/drawback display (choice dialogs, tooltips, descriptions) and for
+## which upgrade effects the positive_effects boost strengthens (only player
+## upgrades are boostable). Audited after Step 300: upkeep, ability cost, world
+## Exposure, malfunctions, the opposition's capabilities (trace rate, research
+## speed, unity, recovery efficiency, budget, adaptation, resistance,
+## amplification) and the world's recovery (general, world, country, crisis
+## pressure fall, offline resilience) were added; no player upgrade targets
+## them, so no gameplay value changed.
 @export var lower_is_better: PackedStringArray = [
 	"research_time", "ability_upkeep", "integrity_decay", "awareness_growth", "influence_decay", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability", "spread_threshold",
 	"upkeep_data", "upkeep_compute", "upkeep_energy", "upkeep_ai_integrity", "upkeep_exposure",
+	"upkeep", "ability_cost", "exposure_per_hour", "malfunction_chance", "trace_rate", "opposition_research_speed", "coalition_unity", "recovery_efficiency", "offline_resilience", "defense_budget_income", "adaptation", "general_recovery", "world_recovery", "country_recovery", "opposition_resistance", "opposition_tech_amplification", "crisis_pressure_fall",
 ]
 ## The target whose percent strengthens other upgrades' beneficial effects.
 @export var boost_target: String = "positive_effects"

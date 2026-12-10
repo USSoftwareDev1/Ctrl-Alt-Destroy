@@ -90,6 +90,7 @@ func refresh() -> void:
 		for g in _mods.get_group_combinations():
 			if g.stat == s.stat:
 				rows.add_child(_row("    " + describe_group(g), false))
+	_add_event_rows()
 	_add_opposition_rows()
 
 
@@ -107,6 +108,71 @@ static func describe_group(g: Dictionary) -> String:
 
 ## The opposition's decision log and latest Defense Budget changes (newest
 ## first), below the modifiers.
+## The random events (Step 297): the latest daily check (each event's
+## successful rolls and actual occurrences) and the latest occurrences.
+func _add_event_rows() -> void:
+	var ev: Node = get_node_or_null(^"/root/EventManager")
+	if ev == null:
+		return
+	rows.add_child(_row("", true))
+	var last: Dictionary = ev.get_last_evaluation()
+	rows.add_child(_row("RANDOM EVENTS (%s)" % ("not checked yet" if last.is_empty() else "Day %d check" % last.day), false))
+	for line in describe_event_check(last, ev):
+		rows.add_child(_row("    " + line, false))
+	var hist: Array = ev.get_history()
+	hist.reverse()
+	rows.add_child(_row("RANDOM EVENTS (latest occurrences)", false))
+	if hist.is_empty():
+		rows.add_child(_row("    none yet", true))
+	for h in hist.slice(0, decision_rows):
+		rows.add_child(_row("    " + describe_occurrence(h), false))
+
+
+## The lines for one daily check, e.g. "Unrest (country): 59 rolled, 5
+## succeeded (France, Japan, …), occurred in 3 of max 3 (France, …), 2
+## cooling down" or "Solar Flare (global): rolled 0.42 vs 0.5 — occurred".
+static func describe_event_check(last: Dictionary, ev: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	if last.is_empty():
+		return out
+	for n in ev.get_names():
+		var d = ev.get_definition(n)
+		if d.scope == "continent" and last.get("regional", {}).has(n):
+			var cr: Dictionary = last.regional[n]
+			out.append("%s (continent): %d rolled, occurred on %d of max %d%s" % [n, cr.rolled.size(), cr.occurred.size(), d.max_occurrences_per_day, "" if cr.cooling.is_empty() else ", cooling down: " + ", ".join(cr.cooling)])
+			for cont in cr.rolled:
+				out.append("    %s: %s × weighted factor %s = chance %s, rolled %s — %s" % [cont, _num(d.probability), _num(snappedf(cr.factors[cont], 0.001)), _num(snappedf(cr.chances[cont], 0.001)), _num(snappedf(cr.rolls[cont], 0.001)),
+					("occurred (%d countries)" % cr.affected[cont].size()) if cont in cr.occurred else ("succeeded, not picked (limit)" if cont in cr.succeeded else "no")])
+		elif last.get("regional", {}).has(n):
+			var r: Dictionary = last.regional[n]
+			out.append("%s (country): %d rolled, %d succeeded%s, occurred in %d of max %d%s%s" % [n, r.rolled.size(), r.succeeded.size(),
+				"" if r.succeeded.is_empty() else " (%s)" % ", ".join(r.succeeded.map(_country_name)),
+				r.occurred.size(), d.max_occurrences_per_day,
+				"" if r.occurred.is_empty() else " (%s)" % ", ".join(r.occurred.map(_country_name)),
+				"" if r.cooling.is_empty() else ", %d cooling down" % r.cooling.size()])
+		elif n in last.get("cooling", []):
+			out.append("%s (global): cooling down" % n)
+		elif last.get("rolls", {}).has(n):
+			var gi: Dictionary = last.get("global", {}).get(n, {"factor": 1.0, "chance": d.probability, "countries": []})
+			out.append("%s (global): %s × %s %s = chance %s, rolled %s — %s" % [n, _num(d.probability), "weighted factor" if d.crisis_modifiers else "fixed (crisis modifiers off)", _num(snappedf(gi.factor, 0.001)), _num(snappedf(gi.chance, 0.001)), _num(snappedf(last.rolls[n], 0.001)),
+				("occurred (%d countries)" % gi.countries.size()) if n in last.triggered else "no"])
+		else:
+			out.append("%s (global): not eligible" % n)
+	return out
+
+
+## One occurrence, e.g. "Day 12  Unrest in France (rolled 0.031 vs 0.075)".
+static func describe_occurrence(h: Dictionary) -> String:
+	var where: String = ""
+	if h.get("continent", "") != "":
+		where = " across %s (%d countries)" % [h.continent, h.countries.size()]
+	elif h.has("countries"):
+		where = " worldwide (%d countries)" % h.countries.size()
+	elif h.get("country", "") != "":
+		where = " in " + _country_name(h.country)
+	return "Day %d  %s%s (rolled %s vs %s)" % [h.day, h.name, where, _num(snappedf(h.roll, 0.001)), _num(snappedf(h.probability, 0.001))]
+
+
 func _add_opposition_rows() -> void:
 	var opp: Node = get_node_or_null(^"/root/Opposition")
 	if opp == null or opp.get_state() == null:
@@ -216,6 +282,8 @@ static func source_name(source: String) -> String:
 		return "Crisis: %s (%s)" % [_country_name(p[1]), w.get_crisis_stage_name(c.crisis_stage) if c else "?"]
 	if p.size() >= 2 and p[0] == "recovery":
 		return "Recovering: " + _country_name(p[1])
+	if p.size() >= 2 and p[0] == "event":
+		return "Event: %s%s" % [p[1], "" if p.size() < 3 else " (%s)" % _country_name(p[2])]
 	if p.size() >= 3 and p[0] == "status":
 		var si: Node = root.get_node_or_null(^"StatusInteractions") if root else null
 		var w4: Node = root.get_node_or_null(^"WorldState") if root else null

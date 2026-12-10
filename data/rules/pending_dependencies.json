@@ -64,7 +64,8 @@
       "what": "Per-country event probability (Emergency crisis stage +50%)",
       "source": "Step 275",
       "phase": "Random regional events (not yet scheduled)",
-      "note": "Use get_value_for(\"event_probability\", country, 1) when rolling regional events."
+      "note": "Use get_value_for(\"event_probability\", country, 1) when rolling regional events.",
+      "status": "Step 297: connected — country events (EventManager) roll probability × event_probability per country."
     },
     {
       "id": "country_collapsed",
@@ -106,6 +107,22 @@
       "source": "Step 286 (revised)",
       "phase": "Phase 15: event system",
       "note": "Statuses stay independent of crisis stages (never tied to a stage automatically) but coexist with them. No activation conditions before Phase 15."
+    },
+    {
+      "id": "event_cooldowns",
+      "kind": "save",
+      "what": "EventManager's last-occurred day per event (get_last_days / restore_last_days), which event cooldowns count from",
+      "source": "Step 296",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the world and restore it on load, or every event would come off cooldown after loading."
+    },
+    {
+      "id": "pending_event_choices",
+      "kind": "save",
+      "what": "EventManager's waiting decisions (get_pending_choices / restore_pending_choices) and the pause state and speed to restore afterwards (get_saved_clock_state)",
+      "source": "Step 300",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save them with the world; restoring pauses the game again until every decision is made."
     }
   ]
 }

@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1_mod")
-lower_is_better = PackedStringArray("spread_threshold", "research_time", "ability_upkeep", "integrity_decay", "awareness_growth", "influence_decay", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability", "upkeep_data", "upkeep_compute", "upkeep_energy", "upkeep_ai_integrity", "upkeep_exposure")
+lower_is_better = PackedStringArray("spread_threshold", "research_time", "ability_upkeep", "integrity_decay", "awareness_growth", "influence_decay", "alert_growth", "counter_ai_debuff_duration", "upgrade_instability", "exposure_gain", "passive_exposure_gain", "ability_exposure", "upgrade_cost", "energy_consumption", "ability_cooldown", "ai_instability", "upkeep_data", "upkeep_compute", "upkeep_energy", "upkeep_ai_integrity", "upkeep_exposure", "upkeep", "ability_cost", "exposure_per_hour", "malfunction_chance", "trace_rate", "opposition_research_speed", "coalition_unity", "recovery_efficiency", "offline_resilience", "defense_budget_income", "adaptation", "general_recovery", "world_recovery", "country_recovery", "opposition_resistance", "opposition_tech_amplification", "crisis_pressure_fall")
 boost_target = "positive_effects"
