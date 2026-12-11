@@ -174,7 +174,7 @@ var _campaign_counts := {}     # event name -> occurrences this campaign (Step 3
 var _flags := {}               # narrative flag -> {"event", "day", "time"} (Step 324)
 ## World values a "global" condition can test (Step 321) -> WorldState function.
 ## (Step 335) The AI's values a "player" condition can test.
-const PLAYER_CONDITION_STATS := ["autonomy", "volatility", "loyalty", "ai_integrity"]
+const PLAYER_CONDITION_STATS := ["autonomy", "volatility", "loyalty", "ai_integrity", "exposure"]
 const GLOBAL_CONDITION_STATS := {"global_crisis_pressure": "get_global_crisis_pressure", "global_collapse": "get_global_collapse",
 	"global_stability": "get_global_stability", "global_ai_influence": "get_global_ai_influence"}
 var _next_leak_id := 1
@@ -691,6 +691,18 @@ func _queue_popup(def: RefCounted, day: int, where: String, count: int, parent: 
 		if _history[i].name == def.name and _history[i].day == day:
 			_history[i]["major"] = true
 	if def.pause_on_popup:
+		_hold_clock(POPUP_HOLD_REASON)
+	popup_queued.emit(p.duplicate(true))
+
+
+## (Step 346) Queues a notice popup in the same queue (behind decisions):
+## heading, title and text; `pause` holds time until it is dismissed.
+func queue_notice_popup(heading: String, title: String, text: String, pause: bool = false) -> void:
+	var p := {"id": _next_popup_id, "event": title, "kind": "notice", "head": heading, "day": _clock.day if _clock else 0,
+		"where": _clock.get_time_label() if _clock else "", "countries": 0, "parent": "", "description": text, "effects": [], "pause": pause}
+	_next_popup_id += 1
+	_popups.append(p)
+	if pause:
 		_hold_clock(POPUP_HOLD_REASON)
 	popup_queued.emit(p.duplicate(true))
 

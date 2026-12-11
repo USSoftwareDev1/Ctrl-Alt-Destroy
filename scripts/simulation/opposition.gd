@@ -199,6 +199,7 @@ var _upgrade_order := PackedStringArray()
 var _upgrade_problems := PackedStringArray()
 var _ai_priorities := {}                # id -> {base, weights}
 var _required_stage := {}               # id -> min_alert_stage
+var _requires_endgame := {}             # (Step 354) id -> true: researchable only during the endgame
 
 ## Emitted when a rise in alert stage unlocks opposition research (ids).
 signal research_unlocked(upgrade_ids: PackedStringArray, stage: int)
@@ -739,6 +740,8 @@ func _add_upgrade_entries(entries: Array) -> int:
 		_upgrade_order.append(d.id)
 		_ai_priorities[d.id] = _parse_priority(d.id, e.get("ai_priority", {}))
 		_required_stage[d.id] = _parse_required_stage(d.id, e.get("min_alert_stage", 0))
+		if bool(e.get("requires_endgame", false)):
+			_requires_endgame[d.id] = true
 		if e.has("capability"):
 			var cap = _parse_capability(d.id, e.capability)
 			if not cap.is_empty():
@@ -1653,6 +1656,10 @@ func get_required_alert_stage(id: String) -> int:
 
 ## True if the current alert stage has unlocked this upgrade's research.
 func is_research_unlocked(id: String) -> bool:
+	if _requires_endgame.has(id):   # Step 354: Final Intervention waits for the endgame
+		var eg := get_node_or_null(^"/root/Endgame")
+		if eg == null or not eg.is_active():
+			return false
 	return _upgrade_defs.has(id) and _state.alert_stage >= get_required_alert_stage(id)
 
 

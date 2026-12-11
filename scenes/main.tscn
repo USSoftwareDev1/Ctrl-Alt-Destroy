@@ -1,4 +1,4 @@
-[gd_scene load_steps=42 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=44 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -41,6 +41,8 @@
 [ext_resource type="Script" path="res://scripts/ui/event_popup.gd" id="41_eventpopup"]
 [ext_resource type="Script" path="res://scripts/ui/event_history_panel.gd" id="42_eventhistory"]
 [ext_resource type="Script" path="res://scripts/ui/ai_diagnostics_panel.gd" id="43_aidiag"]
+[ext_resource type="Script" path="res://scripts/ui/endgame_effects.gd" id="44_endgamefx"]
+[ext_resource type="Script" path="res://scripts/ui/final_countdowns.gd" id="45_countdowns"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -810,6 +812,26 @@ offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("42_eventhistory")
+
+[node name="FinalCountdowns" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -404.0
+offset_right = 360.0
+offset_bottom = -330.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("45_countdowns")
+
+[node name="EndgameEffects" type="CanvasModulate" parent="."]
+script = ExtResource("44_endgamefx")
 
 [node name="EventPopup" type="PanelContainer" parent="."]
 visible = false

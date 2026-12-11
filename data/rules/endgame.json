@@ -1,0 +1,32 @@
+{
+  "about": "The endgame (Phase 17, Steps 344–355). The endgame begins the first time normalised Global Collapse exceeds global_collapse_threshold (checked every simulated hour) and stays on for the campaign. It unlocks the final research tier (upgrades with requires_endgame), endgame-only abilities and the opposition's Final Intervention (requires_endgame in data/opposition/upgrades.json). The Final Directive ability starts the player's victory countdown: victory progress (0–100%) rises victory_progress_per_hour while every victory condition holds and falls victory_decay_per_hour while any fails; at 100% a signal is emitted for the GameOutcomeManager (Phase 18), which alone decides the outcome. victory_conditions use the event condition format ({type: global | player, stat, min / max}) with a label for the display. All values provisional (Phase 21).",
+  "global_collapse_threshold": 75,
+  "victory_progress_per_hour": 0.6,
+  "victory_decay_per_hour": 1.2,
+  "victory_conditions": [
+    {
+      "type": "global",
+      "stat": "global_collapse",
+      "min": 75,
+      "label": "Global Collapse ≥ 75%"
+    },
+    {
+      "type": "global",
+      "stat": "global_ai_influence",
+      "min": 50,
+      "label": "Global AI influence ≥ 50%"
+    },
+    {
+      "type": "player",
+      "stat": "exposure",
+      "max": 90,
+      "label": "Exposure ≤ 90%"
+    },
+    {
+      "type": "player",
+      "stat": "loyalty",
+      "min": 25,
+      "label": "AI Loyalty ≥ 25"
+    }
+  ]
+}

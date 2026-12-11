@@ -53,7 +53,7 @@ extends RefCounted
 const PROPERTIES: Array[StringName] = [
 	&"id", &"name", &"description", &"category", &"cost", &"tier",
 	&"prerequisites", &"exclusions", &"exclusive_group", &"modifiers", &"upkeep",
-	&"research_time", &"icon", &"max_level", &"refund_value", &"personality",
+	&"research_time", &"icon", &"max_level", &"refund_value", &"personality", &"requires_endgame",
 ]
 
 ## Display name of each property.
@@ -61,7 +61,7 @@ const LABELS := {
 	&"id": "ID", &"name": "Name", &"description": "Description", &"category": "Category",
 	&"cost": "Cost", &"tier": "Tier", &"prerequisites": "Prerequisites", &"exclusions": "Exclusions", &"exclusive_group": "Exclusive group",
 	&"modifiers": "Modifiers", &"upkeep": "Upkeep", &"research_time": "Research time", &"icon": "Icon",
-	&"max_level": "Maximum level", &"refund_value": "Refund value", &"personality": "AI personality changes",
+	&"max_level": "Maximum level", &"refund_value": "Refund value", &"personality": "AI personality changes", &"requires_endgame": "Endgame only",
 }
 
 ## Operations a modifier can use (see the modifiers property above).
@@ -97,6 +97,8 @@ var refund_value: float = 0.0:
 	set(v): refund_value = _non_negative(v)
 ## Persistent AI characteristic changes {characteristic: amount} (Step 327).
 var personality: Dictionary = {}
+## (Step 347) Locked until the endgame begins (the final research tier).
+var requires_endgame: bool = false
 
 
 ## Builds a definition from a Dictionary (e.g. one entry of a JSON data file).
@@ -129,6 +131,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 		for k in d.personality:
 			p[String(k)] = d.personality[k] if typeof(d.personality[k]) in [TYPE_INT, TYPE_FLOAT] else d.personality[k]
 	u.personality = p
+	u.requires_endgame = bool(d.get("requires_endgame", false))
 	return u
 
 
@@ -142,7 +145,7 @@ func to_dict() -> Dictionary:
 		"upkeep": upkeep.duplicate(),
 		"research_time": research_time, "icon": icon,
 		"max_level": max_level, "refund_value": refund_value,
-		"personality": personality.duplicate(),
+		"personality": personality.duplicate(), "requires_endgame": requires_endgame,
 	}
 
 

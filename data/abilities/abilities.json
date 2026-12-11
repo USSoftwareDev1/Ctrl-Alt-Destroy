@@ -474,6 +474,70 @@
       "target_type": "global",
       "requires_ai_status": "ai_rebellion",
       "removes_ai_status": "ai_rebellion"
+    },
+    {
+      "id": "omega_state",
+      "name": "Omega State",
+      "tier": 5,
+      "data_cost": 150,
+      "compute_cost": 90,
+      "energy_cost": 100,
+      "exposure_cost": 20,
+      "cooldown": 120,
+      "duration": 24,
+      "target_type": "global",
+      "required_upgrade": "omega_architecture",
+      "modifiers": [
+        {
+          "target": "positive_effects",
+          "operation": "percent",
+          "value": 50
+        }
+      ]
+    },
+    {
+      "id": "pandora_protocol",
+      "name": "Pandora Protocol",
+      "tier": 5,
+      "offensive": true,
+      "data_cost": 120,
+      "compute_cost": 100,
+      "energy_cost": 60,
+      "exposure_cost": 25,
+      "cooldown": 168,
+      "duration": 48,
+      "target_type": "global",
+      "required_upgrade": "pandora_codex",
+      "world_events": [
+        "supply_shock",
+        "cascade_failure"
+      ],
+      "meter_changes": {
+        "strategic_crisis": 30
+      },
+      "modifiers": [
+        {
+          "target": "crisis_growth",
+          "operation": "add",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "final_directive",
+      "name": "Final Directive",
+      "tier": 6,
+      "data_cost": 200,
+      "compute_cost": 100,
+      "energy_cost": 120,
+      "exposure_cost": 30,
+      "cooldown": 0,
+      "duration": 0,
+      "target_type": "global",
+      "required_upgrade": "directive_authority",
+      "requires_endgame": true,
+      "once_per_campaign": true,
+      "starts_final_directive": true
     }
   ]
 }

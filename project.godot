@@ -31,6 +31,7 @@ Opposition="*res://scripts/simulation/opposition.gd"
 Malfunctions="*res://scripts/simulation/malfunction_manager.gd"
 Milestones="*res://scripts/simulation/milestones.gd"
 Rebellion="*res://scripts/simulation/rebellion.gd"
+Endgame="*res://scripts/simulation/endgame.gd"
 AIDialogue="*res://scripts/simulation/ai_dialogue.gd"
 
 [display]

@@ -94,7 +94,7 @@ const PROPERTIES: Array[StringName] = [
 	&"influence_gain", &"target_influence_below", &"neighbor_influence_min", &"modifiers",
 	&"resource_gains", &"ai_status_effect", &"purges_negative_effects",
 	&"world_events", &"meter_changes", &"global_influence_requirement", &"offensive",
-	&"requires_ai_status", &"removes_ai_status",
+	&"requires_ai_status", &"removes_ai_status", &"requires_endgame", &"once_per_campaign", &"starts_final_directive",
 ]
 
 ## Display name of each property.
@@ -114,6 +114,7 @@ const LABELS := {
 	&"global_influence_requirement": "Global influence requirement",
 	&"offensive": "Offensive",
 	&"requires_ai_status": "Only while this AI status is active", &"removes_ai_status": "AI status ended",
+	&"requires_endgame": "Endgame only", &"once_per_campaign": "Once per campaign", &"starts_final_directive": "Starts the Final Directive",
 }
 
 ## Player resources an ability may give.
@@ -212,6 +213,12 @@ var offensive: bool = false
 var requires_ai_status: String = ""
 ## (Step 337) Ends this AI status when used (e.g. the Emergency Reset).
 var removes_ai_status: String = ""
+## (Step 351) Usable only during the endgame.
+var requires_endgame: bool = false
+## (Step 351) Usable once per campaign.
+var once_per_campaign: bool = false
+## (Step 351) Begins the player's final victory countdown.
+var starts_final_directive: bool = false
 ## Negative AI status effects removed on use.
 var purges_negative_effects: int = 0:
 	set(v): purges_negative_effects = maxi(0, v)
@@ -270,6 +277,9 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	a.offensive = bool(d.get("offensive", false))
 	a.requires_ai_status = String(d.get("requires_ai_status", ""))
 	a.removes_ai_status = String(d.get("removes_ai_status", ""))
+	a.requires_endgame = bool(d.get("requires_endgame", false))
+	a.once_per_campaign = bool(d.get("once_per_campaign", false))
+	a.starts_final_directive = bool(d.get("starts_final_directive", false))
 	a.purges_negative_effects = roundi(_to_float(d.get("purges_negative_effects", 0)))
 	return a
 

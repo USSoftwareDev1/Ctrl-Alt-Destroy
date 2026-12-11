@@ -4931,5 +4931,303 @@ window.STEPS = (window.STEPS || []).concat([
       "New test_checkpoint16, 12 checks, all pass: one campaign arc through every Phase 16 system. Full regression (216 tests + 4 permanent) passes. Updated after the full run: test_stat_classification (Personality Fork's cut is meant to be strengthened), test_catastrophe_abilities (25 abilities); test_diminishing and test_influence_growth now switch random events off (AI requests pause their long runs). Click-driven tests that failed afterwards because real clicks weren't landing had passed in the full run."
     ],
     verify: "Start a game and play: watch AI Diagnostics, answer AI requests, and see how the AI reacts."
+  },
+  {
+    n: 344,
+    date: "11 Dec 2026",
+    title: "The endgame state",
+    changed: [
+      "Phase 17 begins. A new Endgame system starts the endgame the first time normalised Global Collapse exceeds 75% (checked every simulated hour; data/rules/endgame.json). It stays on for the rest of the campaign even if collapse later falls, and signals once. It builds on WorldState.get_global_collapse, not a copy, and declares no outcome."
+    ],
+    files: [
+      [
+        "scripts/simulation/endgame.gd",
+        "new Endgame autoload"
+      ],
+      [
+        "data/rules/endgame.json",
+        "threshold, victory conditions, rates"
+      ],
+      [
+        "project.godot",
+        "Endgame autoload"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Push Global Collapse past 75%: the endgame begins."
+  },
+  {
+    n: 345,
+    date: "11 Dec 2026",
+    title: "The interface shifts colour",
+    changed: [
+      "When the endgame begins, the whole interface fades slightly toward red over 2.5 s (a CanvasModulate tint, configurable). Presentation only."
+    ],
+    files: [
+      [
+        "scripts/ui/endgame_effects.gd",
+        "tint"
+      ],
+      [
+        "scenes/main.tscn",
+        "EndgameEffects node"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "The screen warms toward red as the endgame begins."
+  },
+  {
+    n: 346,
+    date: "11 Dec 2026",
+    title: "Endgame notification and audio cue",
+    changed: [
+      "A red ENDGAME line in the terminal, a pausing ENDGAME notice popup (a new generic notice popup in the existing queue, behind any decision), and a short, low two-tone cue. The cue is synthesised in code because the game has no audio assets yet; the audio system comes in a later batch."
+    ],
+    files: [
+      [
+        "scripts/ui/endgame_effects.gd",
+        "audio cue"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "queue_notice_popup"
+      ],
+      [
+        "scripts/ui/event_popup.gd",
+        "notice headings"
+      ],
+      [
+        "scripts/ui/terminal_feed.gd",
+        "ENDGAME tag"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Listen as the endgame begins; read the notice."
+  },
+  {
+    n: 347,
+    date: "11 Dec 2026",
+    title: "The final research tier",
+    changed: [
+      "A new Endgame Protocols research tab (tiers 5–6). Its upgrades have requires_endgame and stay LOCKED, with a 'Locked until the endgame' line, until the endgame begins: Omega Architecture, Pandora Codex, Artificial Dominion and Directive Authority."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "Endgame Protocols"
+      ],
+      [
+        "scripts/simulation/upgrade_definition.gd",
+        "requires_endgame"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "is_endgame_locked"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "endgame lock"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "AI Lab → Endgame Protocols: locked before the endgame, buyable after."
+  },
+  {
+    n: 348,
+    date: "11 Dec 2026",
+    title: "Omega State",
+    changed: [
+      "Endgame ability (needs Omega Architecture): every beneficial AI effect +50% for 24 h (positive_effects) at a tremendous cost: 150 Data, 90 Compute, 100 Energy, +20 Exposure, 120 h cooldown."
+    ],
+    files: [
+      [
+        "data/abilities/abilities.json",
+        "Omega State"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Use Omega State: all bonuses swell for a day."
+  },
+  {
+    n: 349,
+    date: "11 Dec 2026",
+    title: "Pandora Protocol",
+    changed: [
+      "Narrative endgame ability (needs Pandora Codex, offensive, so a rebelling AI refuses it): an escalating crisis scenario. Strategic Crisis +30, a world crisis (Supply Shock or Cascade Failure, seeded), and Strategic Crisis growth +2 an hour for 48 h. 120 Data, 100 Compute, 60 Energy, +25 Exposure, 168 h cooldown."
+    ],
+    files: [
+      [
+        "data/abilities/abilities.json",
+        "Pandora Protocol"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Use it: the Strategic Crisis meter and a world event surge."
+  },
+  {
+    n: 350,
+    date: "11 Dec 2026",
+    title: "Artificial Dominion",
+    changed: [
+      "Endgame upgrade: the AI keeps control as the world comes apart. Passive Data +20%, AI Integrity recovery +0.5 an hour, malfunction chance −25%. 120 Data."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "Artificial Dominion"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Buy it during the endgame."
+  },
+  {
+    n: 351,
+    date: "11 Dec 2026",
+    title: "Final Directive",
+    changed: [
+      "Purchasable endgame ability (needs Directive Authority, which needs Artificial Dominion plus Omega Architecture or Pandora Codex): starts the player's final victory countdown. Once per campaign, endgame only (abilities can now require the endgame and be once-per-campaign). 200 Data, 100 Compute, 120 Energy, +30 Exposure."
+    ],
+    files: [
+      [
+        "data/abilities/abilities.json",
+        "Final Directive"
+      ],
+      [
+        "scripts/simulation/ability_definition.gd",
+        "requires_endgame, once_per_campaign, starts_final_directive"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "endgame and once-only checks"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Use Final Directive: the countdown banner appears."
+  },
+  {
+    n: 352,
+    date: "11 Dec 2026",
+    title: "Victory progress on sustained conditions",
+    changed: [
+      "After the Final Directive, victory progress (0–100%) rises 0.6 an hour (about 7 days) while every condition holds: Global Collapse ≥ 75%, global AI influence ≥ 50%, Exposure ≤ 90%, AI Loyalty ≥ 25 (a disloyal AI can stall your win). At 100% it signals once and holds. Only the GameOutcomeManager (Phase 18) will decide the outcome. The conditions use the event condition format (Exposure joins the player condition values)."
+    ],
+    files: [
+      [
+        "scripts/simulation/endgame.gd",
+        "victory progress"
+      ],
+      [
+        "data/rules/endgame.json",
+        "conditions"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Keep the four conditions and watch the bar fill."
+  },
+  {
+    n: 353,
+    date: "11 Dec 2026",
+    title: "Progress falls when conditions fail",
+    changed: [
+      "While any condition fails, progress falls 1.2 an hour (twice as fast as it rises), never below 0; the banner says FALLING and marks the failing condition ✗."
+    ],
+    files: [
+      [
+        "scripts/simulation/endgame.gd",
+        "decay"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Let Loyalty drop below 25: progress falls."
+  },
+  {
+    n: 354,
+    date: "11 Dec 2026",
+    title: "The opposition's Final Intervention countdown",
+    changed: [
+      "The existing Step 261 Final Intervention countdown is extended, not duplicated. Its technology can now only be researched during the endgame (requires_endgame), so both sides' final countdowns belong to the endgame. Its completion is relayed by the Endgame system for the GameOutcomeManager (Phase 18; pending dependency)."
+    ],
+    files: [
+      [
+        "data/opposition/upgrades.json",
+        "requires_endgame on Final Intervention"
+      ],
+      [
+        "scripts/simulation/opposition.gd",
+        "endgame-only research"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "victory_conditions_met, endgame_state"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "Before the endgame the coalition can't research Final Intervention; after, it can."
+  },
+  {
+    n: 355,
+    date: "11 Dec 2026",
+    title: "Both final countdowns displayed",
+    changed: [
+      "A banner at the bottom of the map, clear of the popups, appears while either countdown runs. FINAL DIRECTIVE shows its percentage, bar, each condition ✓/✗ and hours to go; FINAL INTERVENTION shows days and hours left in red. It never blocks clicks."
+    ],
+    files: [
+      [
+        "scripts/ui/final_countdowns.gd",
+        "new banner"
+      ],
+      [
+        "scenes/main.tscn",
+        "FinalCountdowns node"
+      ]
+    ],
+    tests: [
+      "Batch test test_endgame, 21 checks, all pass (screenshots of the endgame notice and the countdown banner). Targeted tests pass after updating test_upgrade_definition, test_ability_definition, test_catastrophe_abilities (28 abilities), test_specialization_tree (52 upgrades, 8 tabs), test_checkpoint3 (Endgame global and tick listener) and test_milestones (its collapse checks now start the endgame)."
+    ],
+    verify: "With both running, the banner shows both."
+  },
+  {
+    n: "C17",
+    date: "11 Dec 2026",
+    title: "The endgame",
+    changed: [
+      "Checkpoint for Phase 17, no new features. When Global Collapse passes 75% the game enters a permanent endgame: the interface turns slightly red, a distinct cue plays, and time pauses on an ENDGAME notice.",
+      "The player's Endgame Protocols tier opens: Omega State, Pandora Protocol, Artificial Dominion and Final Directive. The coalition may now research its Final Intervention.",
+      "Final Directive starts a victory meter that rises only while four conditions hold (collapse, AI influence, Exposure, Loyalty) and falls twice as fast when any fails. Both final countdowns are shown together on the map.",
+      "Reaching 100% or the Final Intervention running out only sends signals. Phase 18's GameOutcomeManager will decide the result."
+    ],
+    files: [
+      [
+        "(none)",
+        "checkpoint test only"
+      ]
+    ],
+    tests: [
+      "New test_checkpoint17, 16 checks, all pass: one campaign arc on the real hourly clock, from an ordinary game through collapse, the final powers and the race between the two countdowns, to a state restore and a clean new game.",
+      "Full regression (218 tests + 4 permanent) passes. Updated: test_stat_classification (Artificial Dominion's malfunction cut joins Personality Fork's). 43 click-driven tests first failed because the real mouse cursor was resting over the test window, even though nobody touched the computer. With the cursor parked in the screen corner, all 43 pass."
+    ],
+    verify: "Push Global Collapse past 75% with the debug tools, buy the Endgame Protocols, use Final Directive and watch both countdowns."
   }
 ]);

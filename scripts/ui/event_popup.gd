@@ -90,7 +90,7 @@ func _show_current() -> void:
 	# wheel go through it to the map (only Dismiss takes clicks), and Esc is
 	# left for whatever else is open. Intelligence reports block as before.
 	mouse_filter = Control.MOUSE_FILTER_IGNORE if is_transmission() else Control.MOUSE_FILTER_STOP
-	head_label.text = ("AI TRANSMISSION" if is_transmission() else "INTELLIGENCE REPORT") + ("  —  time paused until dismissed" if _popup.pause else "")
+	head_label.text = String(_popup.get("head", "AI TRANSMISSION" if is_transmission() else "INTELLIGENCE REPORT")) + ("  —  time paused until dismissed" if _popup.pause else "")
 	title_label.text = _popup.event
 	where_label.text = _popup.where + ("" if _popup.parent == "" else "  ·  follow-up of " + _popup.parent)
 	description_label.text = _popup.description

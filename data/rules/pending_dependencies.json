@@ -226,6 +226,22 @@
       "source": "Step 337",
       "phase": "Saving and loading (not yet scheduled)",
       "note": "Save it so rolled-back upgrades come back online after loading."
+    },
+    {
+      "id": "endgame_state",
+      "kind": "save",
+      "what": "Endgame.get_state / restore_state (endgame active, Final Directive, victory progress) and Abilities' once-per-campaign uses",
+      "source": "Steps 344–353",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it so the endgame and the victory countdown survive loading."
+    },
+    {
+      "id": "victory_conditions_met",
+      "kind": "signal",
+      "what": "Endgame.victory_conditions_met (the Final Directive reached 100%) and Endgame.opposition_countdown_completed (Final Intervention reached 0)",
+      "source": "Steps 352–354",
+      "phase": "Phase 18 (GameOutcomeManager)",
+      "note": "Only the GameOutcomeManager decides the outcome; these signals fire once and hold their state."
     }
   ]
 }

@@ -127,6 +127,7 @@ var selected: bool = false:
 @export var owned_status: String = "OWNED"
 ## (Step 330) Owned but offline because of Cognitive Fragmentation (%d = hours left).
 @export var offline_status: String = "OFFLINE %dh"
+@export var endgame_locked_text: String = "Locked until the endgame (Global Collapse above 75%)."
 @export var rollback_format: String = "Offline: Core Rollback (Emergency Reset), %d h left. Still owned; its effects return when it ends."
 @export var offline_format: String = "Offline: Cognitive Fragmentation (malfunction), %d h left. Still owned; its effects return when it ends."
 @export var locked_status: String = "LOCKED"
@@ -172,6 +173,9 @@ func _ready() -> void:
 		_upgrades.research_started.connect(func(_id, _hours): refresh())
 		_upgrades.research_progressed.connect(refresh)
 		_upgrades.owned_reset.connect(refresh)
+	var eg := get_node_or_null(^"/root/Endgame")
+	if eg:
+		eg.endgame_started.connect(refresh)   # Step 347: the final tier unlocks
 	refresh()
 
 
@@ -225,7 +229,7 @@ func refresh() -> void:
 	var blocking: PackedStringArray = _upgrades.get_blocking_exclusions(upgrade_id)
 	var missing: PackedStringArray = _upgrades.get_missing_prerequisites(upgrade_id)
 	var excluded := not owned and not researching and not blocking.is_empty()
-	var locked := not owned and not researching and not excluded and not missing.is_empty()
+	var locked: bool = not owned and not researching and not excluded and (not missing.is_empty() or _upgrades.is_endgame_locked(upgrade_id))
 	disabled = owned or researching or excluded or locked
 	if researching:
 		var left: int = _upgrades.get_research_remaining(upgrade_id)
@@ -400,6 +404,10 @@ func build_tooltip() -> String:
 			var p: Dictionary = mods_root.preview(t, same) if mods_root else {}
 			if not p.is_empty():
 				lines.append(indent + result_format % [_label(t), _num(p.current), _num(p.after)])
+	# Final research tier (Step 347)
+	if _upgrades.is_endgame_locked(upgrade_id):
+		lines.append("")
+		lines.append(endgame_locked_text)
 	# Offline because of a malfunction (Step 330)
 	var mal_n := get_node_or_null(^"/root/Malfunctions")
 	var off_h: int = mal_n.get_upgrade_offline_hours(upgrade_id) if mal_n else 0

@@ -80,6 +80,10 @@ const NOTHING_TO_PURGE := &"nothing_to_purge"
 const AI_REFUSES := &"ai_refuses"
 ## (Step 337) Needs an AI status that isn't active.
 const NEEDS_AI_STATUS := &"needs_ai_status"
+## (Step 351) Endgame-only, or already used this campaign.
+const NEEDS_ENDGAME := &"needs_endgame"
+const ALREADY_USED := &"already_used"
+var _used_once := {}                  # ability id -> true (once-per-campaign abilities used)
 const TARGET_ABILITY := &"target_ability"
 const GLOBAL_INFLUENCE := &"global_influence"
 ## Where the world event definitions come from.
@@ -134,6 +138,7 @@ func _ready() -> void:
 		player.player_reset.connect(clear_cooldowns)
 		player.player_reset.connect(clear_history)
 		player.player_reset.connect(clear_effects)
+		player.player_reset.connect(func(): _used_once.clear())
 	load_ai_status_effects(AI_STATUS_PATH)
 	load_world_events(WORLD_EVENTS_PATH)
 	var world := get_node_or_null(^"/root/WorldState")
@@ -331,6 +336,12 @@ func get_problems(id: String, target_country: String = "", target: Variant = nul
 	for e in _effects:   # Step 336: an AI status can refuse abilities
 		if e.kind == "ai_status" and blocks_ability(e.effect_id, d):
 			out.append({"code": AI_REFUSES, "message": "The AI refuses: %s (%d h left)" % [e.name, e.remaining]})
+	if d.requires_endgame:
+		var eg := get_node_or_null(^"/root/Endgame")
+		if eg == null or not eg.is_active():
+			out.append({"code": NEEDS_ENDGAME, "message": "Only during the endgame (Global Collapse above 75%)"})
+	if d.once_per_campaign and _used_once.has(d.id):
+		out.append({"code": ALREADY_USED, "message": "Already used this campaign"})
 	if d.requires_ai_status != "" and not _effects.any(func(e): return e.kind == "ai_status" and e.effect_id == d.requires_ai_status):
 		out.append({"code": NEEDS_AI_STATUS, "message": "Only during %s" % _ai_status_defs.get(d.requires_ai_status, {}).get("name", d.requires_ai_status)})
 	# Cooldown
@@ -1129,6 +1140,8 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 		purged.append(e.name)
 	if d.ai_status_effect != "":
 		apply_ai_status_effect(d.ai_status_effect, d.duration, d.id)
+	if d.once_per_campaign and not force:
+		_used_once[d.id] = true
 	if d.removes_ai_status != "":   # Step 337: e.g. the Emergency Reset ends the rebellion
 		remove_ai_status_effect(d.removes_ai_status)
 	# World meters and world events (catastrophes)

@@ -388,7 +388,15 @@ func get_researching_ids() -> PackedStringArray:
 ## prerequisite is owned, and no owned upgrade excludes it. (Cost and maximum
 ## level are checked separately.)
 func is_available(id: String) -> bool:
-	return _defs.has(id) and get_missing_prerequisites(id).is_empty() and get_blocking_exclusions(id).is_empty()
+	return _defs.has(id) and get_missing_prerequisites(id).is_empty() and get_blocking_exclusions(id).is_empty() and not is_endgame_locked(id)
+
+
+## (Step 347) True while an endgame-only upgrade waits for the endgame.
+func is_endgame_locked(id: String) -> bool:
+	if not _defs.has(id) or not _defs[id].requires_endgame:
+		return false
+	var eg := get_node_or_null(^"/root/Endgame")
+	return eg == null or not eg.is_active()
 
 
 ## Buys one level of the upgrade with this id for the Player: spends its cost
