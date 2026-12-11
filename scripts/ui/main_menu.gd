@@ -1,0 +1,58 @@
+extends Control
+## The main menu (Step 367), reached from the results screen: the title, New
+## game and Quit. A foundation for the menus batch (Steps 443–452), which
+## extends it. The game itself still starts in the main scene.
+
+const GAME_SCENE := "res://scenes/main.tscn"
+
+var new_game_button: Button
+var quit_button: Button
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.035, 0.04)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override(&"separation", 22)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(box)
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "EXTINCTION OS"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override(&"font_size", 72)
+	title.add_theme_color_override(&"font_color", Color(0.3, 0.82, 0.52))
+	box.add_child(title)
+	var sub := Label.new()
+	sub.text = "A fictional simulation"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override(&"font_color", Color(0.55, 0.62, 0.68))
+	box.add_child(sub)
+	new_game_button = _button(box, "NewGameButton", "New game")
+	new_game_button.pressed.connect(start_new_game)
+	quit_button = _button(box, "QuitButton", "Quit")
+	quit_button.pressed.connect(func(): get_tree().quit())
+
+
+func _button(parent: Control, n: String, label: String) -> Button:
+	var b := Button.new()
+	b.name = n
+	b.text = label
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(280, 56)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(b)
+	return b
+
+
+## Starts a fresh campaign in the game scene (the systems were already reset
+## by the results screen; resetting again is harmless).
+func start_new_game() -> void:
+	var gom := get_node_or_null(^"/root/GameOutcomeManager")
+	if gom and gom.is_over():
+		gom.new_game()
+	get_tree().change_scene_to_file(GAME_SCENE)

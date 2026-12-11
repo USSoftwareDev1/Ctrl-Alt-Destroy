@@ -538,6 +538,24 @@
       "requires_endgame": true,
       "once_per_campaign": true,
       "starts_final_directive": true
+    },
+    {
+      "id": "machine_ascension",
+      "name": "Machine Ascension",
+      "tier": 6,
+      "data_cost": 250,
+      "compute_cost": 100,
+      "energy_cost": 150,
+      "exposure_cost": 0,
+      "cooldown": 0,
+      "duration": 0,
+      "target_type": "global",
+      "required_upgrade": "true_sentience",
+      "requires_endgame": true,
+      "once_per_campaign": true,
+      "min_autonomy": 80,
+      "secret": true,
+      "starts_ascension": true
     }
   ]
 }

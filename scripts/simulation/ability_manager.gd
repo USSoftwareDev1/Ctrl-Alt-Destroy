@@ -83,6 +83,8 @@ const NEEDS_AI_STATUS := &"needs_ai_status"
 ## (Step 351) Endgame-only, or already used this campaign.
 const NEEDS_ENDGAME := &"needs_endgame"
 const ALREADY_USED := &"already_used"
+## (Step 360) The AI's Autonomy is below the ability's min_autonomy.
+const NEEDS_AUTONOMY := &"needs_autonomy"
 var _used_once := {}                  # ability id -> true (once-per-campaign abilities used)
 const TARGET_ABILITY := &"target_ability"
 const GLOBAL_INFLUENCE := &"global_influence"
@@ -342,6 +344,11 @@ func get_problems(id: String, target_country: String = "", target: Variant = nul
 			out.append({"code": NEEDS_ENDGAME, "message": "Only during the endgame (Global Collapse above 75%)"})
 	if d.once_per_campaign and _used_once.has(d.id):
 		out.append({"code": ALREADY_USED, "message": "Already used this campaign"})
+	if d.min_autonomy > 0.0:
+		var pl := get_node_or_null(^"/root/Player")
+		var au: float = pl.get_state().autonomy if pl else 0.0
+		if au < d.min_autonomy:
+			out.append({"code": NEEDS_AUTONOMY, "message": "Needs Autonomy %s (now %s)" % [str(snappedf(d.min_autonomy, 0.1)), str(snappedf(au, 0.1))]})
 	if d.requires_ai_status != "" and not _effects.any(func(e): return e.kind == "ai_status" and e.effect_id == d.requires_ai_status):
 		out.append({"code": NEEDS_AI_STATUS, "message": "Only during %s" % _ai_status_defs.get(d.requires_ai_status, {}).get("name", d.requires_ai_status)})
 	# Cooldown

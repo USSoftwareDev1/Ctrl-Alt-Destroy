@@ -5229,5 +5229,278 @@ window.STEPS = (window.STEPS || []).concat([
       "Full regression (218 tests + 4 permanent) passes. Updated: test_stat_classification (Artificial Dominion's malfunction cut joins Personality Fork's). 43 click-driven tests first failed because the real mouse cursor was resting over the test window, even though nobody touched the computer. With the cursor parked in the screen corner, all 43 pass."
     ],
     verify: "Push Global Collapse past 75% with the debug tools, buy the Endgame Protocols, use Final Directive and watch both countdowns."
+  },
+  {
+    n: 356,
+    date: "11 Dec 2026",
+    title: "The GameOutcomeManager",
+    changed: [
+      "A new GameOutcomeManager autoload is the only system that can end a campaign. Endgame, Opposition and the AI still only send signals; it listens and decides which of the seven endings happens. The endings, warnings, score weights and texts are all in data/rules/outcomes.json. The pending endgame signals are now connected."
+    ],
+    files: [
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "new autoload"
+      ],
+      [
+        "data/rules/outcomes.json",
+        "endings and rules"
+      ],
+      [
+        "project.godot",
+        "GameOutcomeManager autoload"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "signals connected; save, menu and audio follow-ups"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Win, lose or stall a campaign: one ending is declared."
+  },
+  {
+    n: 357,
+    date: "11 Dec 2026",
+    title: "Victory by sustained collapse",
+    changed: [
+      "When the Final Directive reaches 100% (the four conditions held), the player wins. Extinction is the default; Silent World if Exposure never rose above 40 while the directive ran (the low-Exposure path)."
+    ],
+    files: [
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "victory"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Complete the Final Directive with low and with high Exposure."
+  },
+  {
+    n: 358,
+    date: "11 Dec 2026",
+    title: "Defeat by Final Intervention",
+    changed: [
+      "When the coalition's Final Intervention countdown completes, the player loses: Terminated. It ends at once, because it is already a 30-day warning. Trace progress at 100% also leads to Terminated, but only after a 48 h final warning."
+    ],
+    files: [
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "Terminated"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Let the Final Intervention run out."
+  },
+  {
+    n: 359,
+    date: "11 Dec 2026",
+    title: "Defeat by AI failure",
+    changed: [
+      "AI Integrity at zero with no recovery ability left (an owned ability that restores Integrity, such as Emergency Reboot; cooldowns don't count against it) starts a 24 h final warning. If Integrity is still zero when it runs out: Broken Mind. If Integrity recovers first, the warning is averted.",
+      "Following your note, sudden defeats never end the game at once: a FINAL WARNING line, a pausing popup and the countdown banner show how long is left to respond. Betrayal works the same way (Loyalty 0 with Autonomy 60+, 24 h)."
+    ],
+    files: [
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "final warnings"
+      ],
+      [
+        "scripts/ui/final_countdowns.gd",
+        "warnings on the banner"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Drop Integrity to zero without Emergency Reboot."
+  },
+  {
+    n: 360,
+    date: "11 Dec 2026",
+    title: "Machine God, the secret ending",
+    changed: [
+      "Machine Ascension is a secret endgame ability: it needs True Sentience and Autonomy 80+, and stays off the ability list until that Autonomy is reached. It can be used once and starts a 72 h ascension. If Autonomy stays at 80 or more, the AI transcends you: Machine God. If Autonomy drops, the ascension fails. Abilities gained min_autonomy, secret and starts_ascension."
+    ],
+    files: [
+      [
+        "data/abilities/abilities.json",
+        "Machine Ascension"
+      ],
+      [
+        "scripts/simulation/ability_definition.gd",
+        "new properties"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "Autonomy check"
+      ],
+      [
+        "scripts/ui/ability_selector.gd",
+        "secret abilities hidden"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Raise Autonomy past 80 in the endgame: the ability appears."
+  },
+  {
+    n: 361,
+    date: "11 Dec 2026",
+    title: "Cold War stalemate",
+    changed: [
+      "If nothing is decided by the configurable maximum duration (max_duration_days, 365 for now), the campaign ends in Cold War."
+    ],
+    files: [
+      [
+        "data/rules/outcomes.json",
+        "max_duration_days"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Set a short limit and let the days pass."
+  },
+  {
+    n: 362,
+    date: "11 Dec 2026",
+    title: "Everything stops at the end",
+    changed: [
+      "Once an ending is declared, the clock is held for good (an 'outcome' hold): no simulation tick runs and time can't be resumed until a new game."
+    ],
+    files: [
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "outcome hold"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "After an ending, play and advance do nothing."
+  },
+  {
+    n: 363,
+    date: "11 Dec 2026",
+    title: "The results screen: final statistics",
+    changed: [
+      "A full-screen results screen opens with a short narrative sequence for the ending: its title in its own colour, three lines shown one at a time, and its own cue (synthesised tones until the audio batch). Then come the final global statistics: days, Global Collapse, stability, AI influence, collapses, trace, awareness, alert stage, the AI's state, upgrades and abilities used. The narrative lines are provisional narration in outcomes.json; replace them freely."
+    ],
+    files: [
+      [
+        "scripts/ui/results_screen.gd",
+        "new screen"
+      ],
+      [
+        "scenes/main.tscn",
+        "ResultsScreen node"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "End a campaign; watch the sequence, then Continue."
+  },
+  {
+    n: 364,
+    date: "11 Dec 2026",
+    title: "Upgrades and synergies",
+    changed: [
+      "The results list every purchased upgrade, grouped by category, and the synergies active at the end."
+    ],
+    files: [
+      [
+        "scripts/ui/results_screen.gd",
+        "upgrades, synergies"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Check the UPGRADES and ACTIVE SYNERGIES sections."
+  },
+  {
+    n: 365,
+    date: "11 Dec 2026",
+    title: "Timeline of major events",
+    changed: [
+      "The manager records the campaign's major moments, each with its time: the starting country, every milestone, the endgame, the Final Directive, malfunctions, rollbacks, final warnings, the ascension and the ending. The results show them in order."
+    ],
+    files: [
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "timeline"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Read the TIMELINE section."
+  },
+  {
+    n: 366,
+    date: "11 Dec 2026",
+    title: "Final score",
+    changed: [
+      "Score = the ending's base (from 1000 for Betrayal to 15000 for Machine God) plus weighted statistics: Global Collapse ×20, AI influence ×10, permanent collapses ×50, upgrades ×10, days to spare ×10, peak trace ×−10. Each part is shown. All weights are configurable."
+    ],
+    files: [
+      [
+        "data/rules/outcomes.json",
+        "score weights"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Compare the score breakdown with the statistics."
+  },
+  {
+    n: 367,
+    date: "11 Dec 2026",
+    title: "New game and main menu",
+    changed: [
+      "New game resets every system (world, clock, Intel, events, player and everything tied to it) and reloads the game. Main menu does the same and opens a new, simple main menu (title, New game, Quit), the foundation for the menus batch. The game still starts straight into a campaign."
+    ],
+    files: [
+      [
+        "scripts/ui/main_menu.gd",
+        "new"
+      ],
+      [
+        "scenes/main_menu.tscn",
+        "new"
+      ]
+    ],
+    tests: [
+      "Batch test test_outcomes, 28 checks, all pass: every ending, the final warnings (started, averted, expired), the held clock, the results screen (screenshots of the narrative and the results), new game and main menu. Targeted tests updated where the new ability properties, the new autoload, or a victory that now really ends the game changed expectations."
+    ],
+    verify: "Press each button after an ending."
+  },
+  {
+    n: "C18",
+    date: "11 Dec 2026",
+    title: "Every campaign now ends",
+    changed: [
+      "Checkpoint for Phase 18, no new features. Campaigns now end: only the GameOutcomeManager decides, choosing among seven endings (Extinction, Silent World, Machine God, Terminated, Broken Mind, Betrayal, Cold War).",
+      "Sudden defeats come with a final warning and time to respond. The clock stops for good at the end, and a narrative sequence leads into a results screen with statistics, upgrades, synergies, a timeline and a score. New game and Main menu start over."
+    ],
+    files: [
+      [
+        "(none)",
+        "checkpoint test only"
+      ]
+    ],
+    tests: [
+      "New test_checkpoint18, 13 checks, all pass. Two campaigns on the real hourly clock: the final race won while a trace final warning was running, and a race lost to the Final Intervention after a disloyal AI stalled the directive. Both end on the results screen, followed by a new game and the main menu.",
+      "Full regression (220 tests + 4 permanent) passes, with the cursor parked. Three long-running tests (test_events_320_324, test_trace_growth, test_header_clock) now switch the final warnings off: Integrity reaching zero or the trace reaching 100% correctly paused their runs."
+    ],
+    verify: "Play to an ending; read the results; press New game."
   }
 ]);

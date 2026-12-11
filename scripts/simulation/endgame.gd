@@ -12,7 +12,7 @@ extends Node
 ## (0–100%) rises while every victory condition holds and falls while any
 ## fails (data/rules/endgame.json: conditions in the event-condition format,
 ## rates). At 100% it emits victory_conditions_met once and holds; it never
-## ends the game: only the GameOutcomeManager (Phase 18) may.
+## ends the game: the GameOutcomeManager (Phase 18) decides the ending.
 ##
 ## Step 354: the opposition's Final Intervention countdown (the Step 261
 ## technology, extended rather than duplicated) can only be researched during
@@ -23,9 +23,9 @@ const DATA_PATH := "res://data/rules/endgame.json"
 signal endgame_started()
 signal final_directive_started()
 signal victory_progress_changed(value: float, conditions_met: bool)
-## Once, when victory progress reaches 100% (pending: GameOutcomeManager, Phase 18).
+## Once, when victory progress reaches 100% (the GameOutcomeManager ends the game).
 signal victory_conditions_met()
-## Relayed from the opposition's Final Intervention (pending: GameOutcomeManager).
+## Relayed from the opposition's Final Intervention (the GameOutcomeManager ends the game).
 signal opposition_countdown_completed()
 
 var threshold := 75.0
@@ -89,7 +89,7 @@ func tick() -> void:
 		_last_met = met
 		if victory_progress >= 100.0:
 			victory_reached = true
-			_post("endgame", "FINAL DIRECTIVE COMPLETE: every victory condition was sustained. (The campaign's outcome is decided in Phase 18.)")
+			_post("endgame", "FINAL DIRECTIVE COMPLETE: every victory condition was sustained.")
 			victory_conditions_met.emit()
 
 

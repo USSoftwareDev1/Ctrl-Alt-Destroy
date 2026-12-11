@@ -33,6 +33,7 @@ Milestones="*res://scripts/simulation/milestones.gd"
 Rebellion="*res://scripts/simulation/rebellion.gd"
 Endgame="*res://scripts/simulation/endgame.gd"
 AIDialogue="*res://scripts/simulation/ai_dialogue.gd"
+GameOutcomeManager="*res://scripts/simulation/game_outcome_manager.gd"
 
 [display]
 

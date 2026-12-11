@@ -95,6 +95,7 @@ const PROPERTIES: Array[StringName] = [
 	&"resource_gains", &"ai_status_effect", &"purges_negative_effects",
 	&"world_events", &"meter_changes", &"global_influence_requirement", &"offensive",
 	&"requires_ai_status", &"removes_ai_status", &"requires_endgame", &"once_per_campaign", &"starts_final_directive",
+	&"min_autonomy", &"secret", &"starts_ascension",
 ]
 
 ## Display name of each property.
@@ -115,6 +116,7 @@ const LABELS := {
 	&"offensive": "Offensive",
 	&"requires_ai_status": "Only while this AI status is active", &"removes_ai_status": "AI status ended",
 	&"requires_endgame": "Endgame only", &"once_per_campaign": "Once per campaign", &"starts_final_directive": "Starts the Final Directive",
+	&"min_autonomy": "Autonomy needed", &"secret": "Secret (hidden until usable)", &"starts_ascension": "Starts the Machine Ascension",
 }
 
 ## Player resources an ability may give.
@@ -219,6 +221,12 @@ var requires_endgame: bool = false
 var once_per_campaign: bool = false
 ## (Step 351) Begins the player's final victory countdown.
 var starts_final_directive: bool = false
+## (Step 360) The AI's Autonomy needed to use it (0 = none).
+var min_autonomy: float = 0.0
+## (Step 360) Hidden from the ability chooser until its Autonomy requirement is met.
+var secret: bool = false
+## (Step 360) Begins the Machine Ascension (the secret Machine God ending).
+var starts_ascension: bool = false
 ## Negative AI status effects removed on use.
 var purges_negative_effects: int = 0:
 	set(v): purges_negative_effects = maxi(0, v)
@@ -280,6 +288,9 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	a.requires_endgame = bool(d.get("requires_endgame", false))
 	a.once_per_campaign = bool(d.get("once_per_campaign", false))
 	a.starts_final_directive = bool(d.get("starts_final_directive", false))
+	a.min_autonomy = maxf(0.0, _to_float(d.get("min_autonomy", 0.0)))
+	a.secret = bool(d.get("secret", false))
+	a.starts_ascension = bool(d.get("starts_ascension", false))
 	a.purges_negative_effects = roundi(_to_float(d.get("purges_negative_effects", 0)))
 	return a
 

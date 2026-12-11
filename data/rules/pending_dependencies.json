@@ -35,14 +35,6 @@
       "note": "Weaken those effects on the opposition by this percentage."
     },
     {
-      "id": "endgame_countdown_completed",
-      "kind": "signal",
-      "what": "Opposition.endgame_countdown_completed (Final Intervention's countdown reached 0)",
-      "source": "Step 261",
-      "phase": "Phases 17 and 18",
-      "note": "Only the GameOutcomeManager may declare victory or defeat. Step 354 extends this countdown rather than duplicating it."
-    },
-    {
       "id": "adaptive_shield",
       "kind": "stat",
       "what": "Adaptive Shield's temporary +30% opposition resistance (Step 269)",
@@ -236,12 +228,28 @@
       "note": "Save it so the endgame and the victory countdown survive loading."
     },
     {
-      "id": "victory_conditions_met",
-      "kind": "signal",
-      "what": "Endgame.victory_conditions_met (the Final Directive reached 100%) and Endgame.opposition_countdown_completed (Final Intervention reached 0)",
-      "source": "Steps 352–354",
-      "phase": "Phase 18 (GameOutcomeManager)",
-      "note": "Only the GameOutcomeManager decides the outcome; these signals fire once and hold their state."
+      "id": "outcome_state",
+      "kind": "save",
+      "what": "GameOutcomeManager.get_state / restore_state (declared outcome, final warnings, ascension, timeline) and Endgame.get_state",
+      "source": "Steps 356–362",
+      "phase": "Save/load (Steps 385–398)",
+      "note": "A restored finished campaign re-holds the clock."
+    },
+    {
+      "id": "main_menu",
+      "kind": "screen",
+      "what": "scenes/main_menu.tscn: title, New Game and Quit, reached from the results screen. The game still starts in the main scene.",
+      "source": "Step 367",
+      "phase": "Menus and settings (Steps 443–452)",
+      "note": "Extend this menu rather than replacing it."
+    },
+    {
+      "id": "ending_audio",
+      "kind": "audio",
+      "what": "Ending cues are synthesised tones from data/rules/outcomes.json",
+      "source": "Step 363",
+      "phase": "Audio (Steps 417–431)",
+      "note": "Replace the tones with real sound design per ending."
     }
   ]
 }

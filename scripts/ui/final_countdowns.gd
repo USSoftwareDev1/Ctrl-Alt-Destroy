@@ -2,7 +2,8 @@ extends PanelContainer
 ## The two final countdowns (Step 355), shown prominently below the resource
 ## bar while either runs: the player's Final Directive (victory progress, its
 ## conditions and whether they hold) and the opposition's Final Intervention
-## (time left). Hidden otherwise. UI only.
+## (time left). Since Phase 18 also any final warning (time left to respond)
+## and a running Machine Ascension. Hidden otherwise. UI only.
 
 @export var directive_color: Color = Color(0.3, 0.82, 0.52)
 @export var intervention_color: Color = Color(0.937, 0.325, 0.314)
@@ -12,6 +13,8 @@ var directive_label: Label
 var directive_bar: ProgressBar
 var conditions_label: Label
 var intervention_label: Label
+var warnings_label: Label
+var _outcome: Node
 var _endgame: Node
 
 
@@ -36,6 +39,11 @@ func _ready() -> void:
 	box.add_child(directive_bar)
 	conditions_label = _label(box, "Conditions", &"AttributeName", Color.WHITE)
 	intervention_label = _label(box, "Intervention", &"InfoTitle", intervention_color)
+	warnings_label = _label(box, "Warnings", &"InfoTitle", unmet_color)
+	_outcome = get_node_or_null(^"/root/GameOutcomeManager")
+	if _outcome:
+		_outcome.final_warning_started.connect(func(_t, _h): refresh())
+		_outcome.ascension_started.connect(func(_h): refresh())
 	_endgame = get_node_or_null(^"/root/Endgame")
 	var clock := get_node_or_null(^"/root/SimClock")
 	if clock:
@@ -63,7 +71,10 @@ func refresh() -> void:
 	var cd: Dictionary = _endgame.get_countdowns() if _endgame else {"directive": {}, "intervention": {}}
 	var d: Dictionary = cd.directive
 	var iv: Dictionary = cd.intervention
-	visible = not d.is_empty() or not iv.is_empty()
+	var extra := warning_lines(_outcome)
+	visible = not d.is_empty() or not iv.is_empty() or not extra.is_empty()
+	warnings_label.visible = not extra.is_empty()
+	warnings_label.text = "\n".join(extra)
 	directive_label.visible = not d.is_empty()
 	directive_bar.visible = not d.is_empty()
 	conditions_label.visible = not d.is_empty()
@@ -90,3 +101,16 @@ static func intervention_text(left: int) -> String:
 	if left <= 0:
 		return "FINAL INTERVENTION: COUNTDOWN COMPLETE"
 	return "FINAL INTERVENTION: %d d %d h remaining" % [left / 24, left % 24]
+
+
+## Lines for each final warning and a running ascension, e.g.
+## "FINAL WARNING: Trace complete — 47 h to respond".
+static func warning_lines(outcome: Node) -> PackedStringArray:
+	var out := PackedStringArray()
+	if outcome == null or outcome.is_over():
+		return out
+	for trig in outcome.warnings:
+		out.append("FINAL WARNING: %s — %d h to respond" % [String(outcome.warnings_config.get(trig, {}).get("label", trig)), int(outcome.warnings[trig])])
+	if outcome.ascension_left >= 0:
+		out.append("MACHINE ASCENSION: %d h remaining" % outcome.ascension_left)
+	return out

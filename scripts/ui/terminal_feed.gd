@@ -16,7 +16,7 @@ extends RichTextLabel
 @export var tag_text: String = "INTEL"
 ## Tag and colour per notification kind, used instead of the default tag
 ## (Step 302: random events show as EVENT).
-@export var kind_tags: Dictionary = {"event": ["EVENT", Color(0.96, 0.7, 0.3)], "malfunction": ["AI", Color(0.937, 0.325, 0.314)], "ai_dialogue": ["AI ›", Color(0.655, 0.545, 0.98)], "endgame": ["ENDGAME", Color(0.937, 0.325, 0.314)]}
+@export var kind_tags: Dictionary = {"event": ["EVENT", Color(0.96, 0.7, 0.3)], "malfunction": ["AI", Color(0.937, 0.325, 0.314)], "ai_dialogue": ["AI ›", Color(0.655, 0.545, 0.98)], "endgame": ["ENDGAME", Color(0.937, 0.325, 0.314)], "outcome": ["OUTCOME", Color(0.937, 0.325, 0.314)]}
 ## (Step 331) Text colour per notification kind (others use the default
 ## colour): the AI's own words in violet.
 @export var kind_text_colors: Dictionary = {"ai_dialogue": Color(0.769, 0.71, 0.992)}
