@@ -98,6 +98,18 @@ extends Resource
 ## With 0.05: 10% global influence adds 0.5 Data per hour, 100% adds 5.
 @export_range(0.0, 10.0, 0.001, "or_greater") var data_per_influence_point: float = 0.05
 
+@export_group("Regeneration")
+## Compute regained every simulated hour, up to Max Compute (Phase 21 audit,
+## bug B1: Compute never came back once spent). Changed by the
+## "compute_regen" statistic (e.g. Virtual Foundry +25%). Provisional.
+@export_range(0.0, 100.0, 0.01, "or_greater") var compute_regen_per_hour: float = 4.0
+## Energy regained every simulated hour, changed by the "energy_regen"
+## statistic (e.g. Infinity Engine +50%). Provisional.
+@export_range(0.0, 100.0, 0.01, "or_greater") var energy_regen_per_hour: float = 2.0
+## Regeneration stops at this much Energy (Energy has no maximum; gains from
+## abilities and events can still go above it). Some abilities cost up to 150.
+@export_range(0.0, 10000.0, 1.0, "or_greater") var energy_regen_limit: float = 200.0
+
 @export_group("History")
 ## Most resource changes kept in the history log; older ones are dropped
 ## (0 = keep everything).

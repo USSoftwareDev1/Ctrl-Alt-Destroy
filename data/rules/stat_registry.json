@@ -514,7 +514,7 @@
     {
       "id": "compute_regen",
       "name": "Compute regeneration",
-      "read_by": "not read yet",
+      "read_by": "Player (regenerate: base per hour from player_config × this)",
       "description": "Compute regained each simulated hour.",
       "min": 0,
       "max": null
@@ -522,7 +522,7 @@
     {
       "id": "energy_regen",
       "name": "Energy regeneration",
-      "read_by": "not read yet",
+      "read_by": "Player (regenerate: base per hour from player_config × this)",
       "description": "Energy regained each simulated hour.",
       "min": 0,
       "max": null

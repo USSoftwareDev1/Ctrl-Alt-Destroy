@@ -46,6 +46,7 @@ const INCOME_REASON := "Hourly income"
 const INFLUENCE_INCOME_REASON := "Influence income"
 ## Reason recorded for AI Integrity regained each hour from upgrades.
 const INTEGRITY_RECOVERY_REASON := "Integrity recovery"
+const REGEN_REASON := "Regeneration"
 ## Reason recorded for Exposure lost each hour from upgrades.
 const EXPOSURE_DECAY_REASON := "Exposure decay"
 ## Reason recorded for AI Integrity lost each hour to Integrity decay.
@@ -105,6 +106,7 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	var bonus := influence_data_bonus() * passive * upgrade_factor(&"influence_data")
 	if bonus > 0.0:
 		_state.change_value(&"data", bonus, INFLUENCE_INCOME_REASON)
+	regenerate()
 	var recovery := maxf(0.0, _upgrade_value(&"integrity_recovery", 0.0))
 	if recovery > 0.0:
 		_state.change_value(&"ai_integrity", recovery, INTEGRITY_RECOVERY_REASON)
@@ -122,6 +124,28 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	_spread_influence()
 	update_integrity_volatility()
 	check_malfunction(_total_hours)
+
+
+## Compute and Energy regained this hour: compute_regen_per_hour and
+## energy_regen_per_hour (config/player_config.tres) changed by the
+## "compute_regen" / "energy_regen" statistics. Compute stops at Max Compute
+## (PlayerState clamps it); Energy regeneration stops at energy_regen_limit.
+func get_compute_regen() -> float:
+	return maxf(0.0, _upgrade_value(&"compute_regen", _config.compute_regen_per_hour)) if _config else 0.0
+
+
+func get_energy_regen() -> float:
+	return maxf(0.0, _upgrade_value(&"energy_regen", _config.energy_regen_per_hour)) if _config else 0.0
+
+
+func regenerate() -> void:
+	var c := get_compute_regen()
+	if c > 0.0 and _state.compute < _state.max_compute:
+		_state.change_value(&"compute", minf(c, _state.max_compute - _state.compute), REGEN_REASON)
+	var e := get_energy_regen()
+	var room: float = _config.energy_regen_limit - _state.energy
+	if e > 0.0 and room > 0.0:
+		_state.change_value(&"energy", minf(e, room), REGEN_REASON)
 
 
 ## Value of an additive upgrade effect (base + every owned upgrade's modifiers),

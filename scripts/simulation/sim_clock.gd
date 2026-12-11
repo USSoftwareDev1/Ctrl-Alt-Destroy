@@ -33,6 +33,7 @@ extends Node
 const SAVE_FIELDS := ["day", "hour", "speed", "ticks_since_start", "_holds"]
 
 const CONFIG_PATH := "res://config/sim_clock_config.tres"
+const CONFIG_CACHE := preload("res://scripts/simulation/config_cache.gd")
 
 ## Central simulation tick: emitted once for every simulated hour that passes,
 ## after the clock has moved to that hour. total_hours counts hours since
@@ -75,6 +76,7 @@ var _elapsed: float = 0.0
 
 
 func _ready() -> void:
+	CONFIG_CACHE.hold_all()   # every config stays loaded: fast reads, lab edits persist
 	reset()
 	print("SimClock started at ", get_time_label())
 

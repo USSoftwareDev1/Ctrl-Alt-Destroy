@@ -13,6 +13,7 @@ var rng := RandomNumberGenerator.new()
 var purchases: Array = []        # [{"id", "hour", "day"}] in order
 var ability_uses := {}           # ability id -> times used
 var decisions := 0
+var diag = null                  # sim_diagnostics.gd when diagnostics are on
 
 var _root: Window
 var _up: Node
@@ -150,7 +151,14 @@ func _shop() -> void:
 				if score_upgrade(id) >= 0.0 and _up.get_cost(id) < cheapest:
 					cheapest = _up.get_cost(id)
 					choice = id
-	if choice != "" and _up.purchase(choice):
+	if choice == "":
+		return
+	var price: float = _up.get_cost(choice)
+	var before: Dictionary = diag.resources() if diag else {}
+	var ok: bool = _up.purchase(choice)
+	if diag:
+		diag.check_purchase(choice, price, before, ok, true)
+	if ok:
 		purchases.append({"id": choice, "hour": _clock.get_total_hours(), "day": _clock.day})
 
 
@@ -194,7 +202,12 @@ func _use_abilities() -> void:
 		var target := _pick_target(id, d)
 		if target.is_empty():
 			continue
-		if _ab.use(id, target[0], target[1]):
+		var costs: Dictionary = _ab.get_costs(id) if diag else {}
+		var before: Dictionary = diag.resources() if diag else {}
+		var ok: bool = _ab.use(id, target[0], target[1])
+		if diag:
+			diag.check_ability(id, costs, d.resource_gains, before, ok)
+		if ok:
 			ability_uses[id] = int(ability_uses.get(id, 0)) + 1
 
 

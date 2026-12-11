@@ -11,9 +11,12 @@ extends RefCounted
 ## "decisions", "final" {statistics}, "errors", "wall_ms".
 
 const AUTO_PLAYER := preload("res://scripts/simulation/lab/auto_player.gd")
+const DIAGNOSTICS := preload("res://scripts/simulation/lab/sim_diagnostics.gd")
 
 
-## Silences per-hour console output (it dominates the run time).
+## Silences per-hour console output (it dominates the run time). Called again
+## after new_game(): SimClock.reset() reloads its config, which switches the
+## hourly clock lines back on.
 static func quiet(root: Window) -> void:
 	root.get_node("SimClock").print_each_hour = false
 	load("res://config/player_config.tres").print_history = false
@@ -38,6 +41,7 @@ static func run(spec: Dictionary, root: Window = null) -> Dictionary:
 		rec.errors.append("unknown playstyle '%s'" % spec.get("playstyle", ""))
 		return rec
 	gom.new_game(seed_value)
+	quiet(root)
 	ev.load_file(ev.PATH)
 	root.get_node("SaveManager").arm_autosave(false)
 	if not root.get_node("Difficulty").set_difficulty(String(spec.get("difficulty", "normal"))):
@@ -47,9 +51,17 @@ static func run(spec: Dictionary, root: Window = null) -> Dictionary:
 	rec.start = bot.choose_start()
 	player.choose_starting_country(rec.start)
 	clock.set_paused(true)
+	var diag = null
+	if spec.get("diagnostics", false):
+		diag = DIAGNOSTICS.new(root)
+		bot.diag = diag
+		diag.begin()
 	var stuck := 0
 	while not gom.is_over() and clock.day <= max_days:
+		var tb := Time.get_ticks_usec()
 		bot.act()
+		if diag:
+			diag.time_block("automated player", Time.get_ticks_usec() - tb)
 		clock.set_paused(false)
 		var moved: int = clock.advance_hours(1)
 		clock.set_paused(true)
@@ -62,10 +74,15 @@ static func run(spec: Dictionary, root: Window = null) -> Dictionary:
 		else:
 			stuck = 0
 		if clock.hour == 0:
+			if diag:
+				diag.daily()
 			var bad := find_invalid(root)
 			if not bad.is_empty():
 				rec.errors.append("Day %d: %s" % [clock.day, bad])
 				break
+	if diag:
+		diag.finish()
+		rec.diagnostics = diag.summary()
 	if gom.is_over():
 		rec.outcome = String(gom.outcome.id)
 		rec.kind = String(gom.outcome.kind)
