@@ -5896,5 +5896,312 @@ window.STEPS = (window.STEPS || []).concat([
       "Full regression (223 tests + 4 permanent) passes. One older check script still loaded the project's main scene (now the menu) as the game; it and the other helper scripts now load the game scene directly."
     ],
     verify: "Run the game: menu → New game → choose → Begin."
+  },
+  {
+    n: 385,
+    date: "11 Dec 2026",
+    title: "A versioned save-file format",
+    changed: [
+      "A new SaveManager autoload writes saves as Godot text: a header (format, version 1, kind, real save date, a summary of day, difficulty, archetype and country) and the game-state payload with its SHA-256 checksum. Each system lists what it stores in its own SAVE_FIELDS; state objects are stored field by field. Dictionaries keep their order, and any float the text format would round is stored as its exact 64-bit value, so a loaded game continues exactly."
+    ],
+    files: [
+      [
+        "scripts/simulation/save_manager.gd",
+        "new SaveManager autoload"
+      ],
+      [
+        "project.godot",
+        "SaveManager autoload"
+      ],
+      [
+        "19 simulation scripts",
+        "SAVE_FIELDS"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Save, then open the .sav file in a text editor: header first, then the payload."
+  },
+  {
+    n: 386,
+    date: "11 Dec 2026",
+    title: "Clock and randomness",
+    changed: [
+      "The clock (day, hour, speed, ticks, holds such as a waiting decision) is saved; a loaded game starts paused. All the game's randomness is seeded from the world seed, the time and stored counters, so saving the world seed, the ability-roll counter and the archetype's roll seed reproduces every future roll."
+    ],
+    files: [
+      [
+        "scripts/simulation/sim_clock.gd",
+        "SAVE_FIELDS, _after_load"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Load a save: same time, paused."
+  },
+  {
+    n: 387,
+    date: "11 Dec 2026",
+    title: "PlayerState and upgrades",
+    changed: [
+      "Saved: PlayerState (resources, maximums, the AI's characteristics), resource history, malfunction state; owned upgrades with levels, research in progress, Data paid, personality already applied, and disabled upgrades."
+    ],
+    files: [
+      [
+        "scripts/simulation/player.gd",
+        "SAVE_FIELDS, _after_load"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "SAVE_FIELDS"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Load: same resources and research."
+  },
+  {
+    n: 388,
+    date: "11 Dec 2026",
+    title: "Countries and sectors",
+    changed: [
+      "Saved: every CountryState and SectorState, the world meters and the world seed. Loading first rebuilds the world for that seed, then restores every country exactly."
+    ],
+    files: [
+      [
+        "scripts/simulation/world_state.gd",
+        "SAVE_FIELDS"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Load: the map looks the same."
+  },
+  {
+    n: 389,
+    date: "11 Dec 2026",
+    title: "The opposition",
+    changed: [
+      "Saved: OppositionState (awareness, trace, budget, alert stage, technologies owned, research queue and current research), countdowns, capabilities and its decision log."
+    ],
+    files: [
+      [
+        "scripts/simulation/opposition.gd",
+        "SAVE_FIELDS"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Load: the Intel screen shows the same research."
+  },
+  {
+    n: 390,
+    date: "11 Dec 2026",
+    title: "Abilities, statuses and cooldowns",
+    changed: [
+      "Saved: ability cooldowns, active effects, once-per-campaign uses and history. The whole modifier registry is saved as it is, including every timed status with its hours left, so nothing needs re-applying on load."
+    ],
+    files: [
+      [
+        "scripts/simulation/ability_manager.gd",
+        "SAVE_FIELDS"
+      ],
+      [
+        "scripts/simulation/modifier_manager.gd",
+        "SAVE_FIELDS, _after_load"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Load mid-effect: the timer continues."
+  },
+  {
+    n: 391,
+    date: "11 Dec 2026",
+    title: "Events and pending narrative",
+    changed: [
+      "Saved: event history, cooldowns, campaign counts, scheduled follow-ups, decisions still waiting (they hold the clock again after loading), queued popups, leaks, narrative flags; the AI's dialogue state and milestones; the endgame, outcome, difficulty and archetype."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "SAVE_FIELDS"
+      ],
+      [
+        "other simulation scripts",
+        "SAVE_FIELDS"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Save with a decision open; load: it asks again."
+  },
+  {
+    n: 392,
+    date: "11 Dec 2026",
+    title: "Manual save button",
+    changed: [
+      "A Save button in the resource bar (available once a starting country is chosen and until the campaign ends) writes a manual save named by its day and hour, and briefly shows 'Saved ✓'. Saving changes nothing in the game, not even the feed."
+    ],
+    files: [
+      [
+        "scripts/ui/save_controls.gd",
+        "new"
+      ],
+      [
+        "scenes/main.tscn",
+        "SaveControls"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Click Save."
+  },
+  {
+    n: 393,
+    date: "11 Dec 2026",
+    title: "Load-game screen",
+    changed: [
+      "The main menu gains Load game. The screen lists every save, newest first, with its kind, day, difficulty, archetype, country and save date. Saves that fail validation show in red with the reason and can't be loaded. Load opens the game, paused."
+    ],
+    files: [
+      [
+        "scripts/ui/load_game_screen.gd",
+        "new"
+      ],
+      [
+        "scenes/load_game.tscn",
+        "new"
+      ],
+      [
+        "scripts/ui/main_menu.gd",
+        "Load game"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Menu → Load game."
+  },
+  {
+    n: 394,
+    date: "11 Dec 2026",
+    title: "Rotating autosave slots",
+    changed: [
+      "Autosaves rotate through three slots (autosave_1–3), overwriting the oldest. They run only in a real campaign: one begun from the new-game screen, or loaded. A reset stops them until then."
+    ],
+    files: [
+      [
+        "scripts/simulation/save_manager.gd",
+        "autosave"
+      ],
+      [
+        "scripts/ui/new_game_screen.gd",
+        "arms autosave"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Play a few in-game days; the load screen shows autosaves."
+  },
+  {
+    n: 395,
+    date: "11 Dec 2026",
+    title: "Autosave interval setting",
+    changed: [
+      "A drop-down next to Save: off, 6 h, 12 h, 1 day (default), 3 days or 7 days of simulated time. It's kept in user://settings.cfg, ready for the settings screen later."
+    ],
+    files: [
+      [
+        "scripts/ui/save_controls.gd",
+        "interval"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Change it; restart the game: it's remembered."
+  },
+  {
+    n: 396,
+    date: "11 Dec 2026",
+    title: "Validation before loading",
+    changed: [
+      "Before anything changes, a save is checked: readable, the right format, not from a newer version, checksum intact, every system and field present, and every upgrade, ability, country and pending event known to the current data. A refused load changes nothing."
+    ],
+    files: [
+      [
+        "scripts/simulation/save_manager.gd",
+        "read, validate_payload"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Edit a save by hand: the load screen refuses it."
+  },
+  {
+    n: 397,
+    date: "11 Dec 2026",
+    title: "Migrations for older versions",
+    changed: [
+      "Older saves are upgraded one version at a time by registered migrations (register_migration(from_version, function)). A version with no migration is refused with a clear reason. There are no older versions yet; the test proves the chain with a simulated version 0."
+    ],
+    files: [
+      [
+        "scripts/simulation/save_manager.gd",
+        "migrations"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Arrives with the first format change."
+  },
+  {
+    n: 398,
+    date: "11 Dec 2026",
+    title: "Loaded games continue identically",
+    changed: [
+      "Tested as you described. One process plays Brutal + Chaos with real random events, a fixed decision policy and upgrade purchases to Day 30, saves, and plays on to Day 60. A second, separate process loads the Day 30 save and plays to Day 60 with the same decisions. The full game state matches exactly at Day 30 and Day 60 (every system, every value, the same 77 events). Building this found two fixes: floats that text would round, and a save confirmation that would have changed the feed."
+    ],
+    files: [
+      [
+        "(test)",
+        "test_save_determinism, two processes"
+      ]
+    ],
+    tests: [
+      "Batch test test_saves, 31 checks, all pass (screenshot of the load screen), and test_save_determinism (two separate game processes). Targeted tests pass."
+    ],
+    verify: "Save on Day 30, load it, play on: the same things happen."
+  },
+  {
+    n: "C20",
+    date: "11 Dec 2026",
+    title: "Reliable enough for real playthroughs",
+    changed: [
+      "Checkpoint for Phase 20, no new features. Campaigns can be saved by hand or autosaved into rotating slots, and loaded from the main menu. Every save is checksummed and validated, ready for future versions, and continues exactly as the uninterrupted game would."
+    ],
+    files: [
+      [
+        "(none)",
+        "checkpoint test only"
+      ]
+    ],
+    tests: [
+      "New test_checkpoint20, 13 checks, all pass. One campaign through the real screens: menu, New game (Normal, Titan), Begin, an autosave every 12 h (three rotating slots after two days), Save, three more days, back to the menu, Load game. The manual save loads to the exact saved moment (identical state, Titan's 150 Integrity included) and play continues.",
+      "test_save_determinism now runs both halves itself: it plays to Day 30, saves, plays to Day 60, then starts a second Godot process that loads the save, plays to Day 60 and must match. Full regression (225 tests + 4 permanent) passes."
+    ],
+    verify: "Play, Save, return to the menu, Load game."
   }
 ]);

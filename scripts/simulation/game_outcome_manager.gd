@@ -24,6 +24,9 @@ extends Node
 ## Step 362: once an ending is declared, the clock is held for good ("outcome"
 ## hold): no simulation tick runs again until a new game.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["outcome", "warnings", "ascension_left", "peak_trace", "peak_directive_exposure", "timeline"]
+
 const DATA_PATH := "res://data/rules/outcomes.json"
 const HOLD := "outcome"
 

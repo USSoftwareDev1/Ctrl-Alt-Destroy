@@ -37,6 +37,9 @@ extends Node
 ## not cooling down, not used up) are found first; one is picked by seeded
 ## weighted random (world seed, hour, trigger), then one of its variants.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_history", "_last_spoken", "_used", "_last_any", "_queue"]
+
 const PATH := "res://data/ai/ai_dialogue.json"
 const MALFUNCTION_TRIGGER := "malfunction"
 

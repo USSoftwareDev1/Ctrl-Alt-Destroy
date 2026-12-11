@@ -61,6 +61,9 @@ extends Node
 ## (nothing else happens yet). Driven only by the simulation tick, so pausing
 ## stops it and every speed gives the same result.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_levels", "_research", "_personality_done", "_paid", "_registered_ids", "_disabled"]
+
 const UPGRADE_DEFINITION := preload("res://scripts/simulation/upgrade_definition.gd")
 const CONFIG_PATH := "res://config/upgrade_config.tres"
 ## Reason recorded in the resource history for a purchase ("%s" = upgrade name).

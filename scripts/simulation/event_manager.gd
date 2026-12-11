@@ -102,6 +102,9 @@ extends Node
 ##      max_chain_depth (data file). Scheduled follow-ups can be read and
 ##      restored for saving (pending: saving and loading).
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_history", "_last", "_last_day", "_scheduled", "_follow_log", "_next_follow_id", "_queue", "_next_choice_id", "_saved_clock", "_popups", "_next_popup_id", "_leaks", "_next_leak_id", "_current_day", "_picked", "_campaign_counts", "_flags", "_ended_posted"]
+
 const EVENT_DEFINITION := preload("res://scripts/simulation/event_definition.gd")
 const PATH := "res://data/events/random_events.json"
 ## Modifiers source prefix of event effects (Step 299).

@@ -1,11 +1,13 @@
 extends Control
-## The main menu (Step 367): the title, New game and Quit. Since Phase 19 the
+## The main menu (Step 367): the title, New game, Load game (Step 393) and Quit. Since Phase 19 the
 ## game starts here; New game opens the new-game screen (difficulty, Step 373).
 ## A foundation for the menus batch (Steps 443–452), which extends it.
 
 const NEW_GAME_SCENE := "res://scenes/new_game.tscn"
+const LOAD_GAME_SCENE := "res://scenes/load_game.tscn"
 
 var new_game_button: Button
+var load_game_button: Button
 var quit_button: Button
 
 
@@ -34,6 +36,8 @@ func _ready() -> void:
 	box.add_child(sub)
 	new_game_button = _button(box, "NewGameButton", "New game")
 	new_game_button.pressed.connect(start_new_game)
+	load_game_button = _button(box, "LoadGameButton", "Load game")
+	load_game_button.pressed.connect(func(): get_tree().change_scene_to_file(LOAD_GAME_SCENE))
 	quit_button = _button(box, "QuitButton", "Quit")
 	quit_button.pressed.connect(func(): get_tree().quit())
 

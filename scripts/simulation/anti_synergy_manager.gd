@@ -25,6 +25,9 @@ extends Node
 ## clearing during play is reported in the Intel feed (terminal) and announced
 ## (conflict_changed); a new game resets them quietly.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_armed", "_active"]
+
 const PATH := "res://data/rules/anti_synergies.json"
 const SOURCE_PREFIX := "anti:"
 const OPERATIONS := ["add", "percent", "multiply", "bonus_scale"]

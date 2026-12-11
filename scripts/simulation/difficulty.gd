@@ -11,6 +11,9 @@ extends Node
 ## Step 375: get_state / restore_state carry it in saved games (save/load
 ## arrives with Steps 385–398).
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["current_id"]
+
 const DATA_PATH := "res://data/rules/difficulty.json"
 const SOURCE := "difficulty"
 const PROFILE := preload("res://scripts/simulation/difficulty_profile.gd")

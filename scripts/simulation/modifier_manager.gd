@@ -73,6 +73,9 @@ extends Node
 ## upgrade bonuses are still strengthened by positive_effects, whose own
 ## percentage is itself registered).
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_registered"]
+
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 const STAT_REGISTRY := preload("res://scripts/simulation/stat_registry.gd")
 const MODIFIER_CONDITION := preload("res://scripts/simulation/modifier_condition.gd")
@@ -841,3 +844,8 @@ func _apply_to_player(reason: String) -> void:
 		var value := get_value(String(stat), float(config.get(base_name)))
 		if state.get_value(stat) != value:
 			state.set_value(stat, value, reason)
+
+
+## Phase 20: after a saved game is loaded: every restored modifier takes effect.
+func _after_load() -> void:
+	refresh("Saved game loaded")

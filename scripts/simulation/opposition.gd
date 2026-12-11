@@ -139,6 +139,9 @@ extends Node
 ## Pure simulation code, no interface. The opposition's abilities are added by
 ## later steps.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_state", "_countdowns", "_ai_effect_left", "_capabilities", "_decision_log", "_event_unlocks"]
+
 const OPPOSITION_STATE := preload("res://scripts/simulation/opposition_state.gd")
 const UPGRADE_DEFINITION := preload("res://scripts/simulation/upgrade_definition.gd")
 const DECISION_ENGINE := preload("res://scripts/simulation/opposition_decision_engine.gd")

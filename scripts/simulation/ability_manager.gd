@@ -61,6 +61,9 @@ extends Node
 ## global_influence_requirement restricts the strongest abilities to an AI
 ## that already has that much global influence.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_used_once", "_cooldowns", "_rng_uses", "_history", "_effects"]
+
 const ABILITY_DEFINITION := preload("res://scripts/simulation/ability_definition.gd")
 ## Where the ability definitions come from.
 const ABILITIES_PATH := "res://data/abilities/abilities.json"

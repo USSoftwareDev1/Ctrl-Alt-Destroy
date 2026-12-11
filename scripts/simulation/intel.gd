@@ -25,6 +25,9 @@ extends Node
 ##   country_id, milestone   which country and which level
 ##   text                    the readable message
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_notifications", "_reached"]
+
 const CONFIG_PATH := "res://config/intel_config.tres"
 const INFO_PATH := "res://data/world/country_info.json"
 

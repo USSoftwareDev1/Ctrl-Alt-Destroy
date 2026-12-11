@@ -26,6 +26,9 @@ extends Node
 ## (terminal) and announced (synergy_changed); a new game deactivates
 ## everything quietly.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_active"]
+
 const PATH := "res://data/rules/synergies.json"
 ## Prefix of the Modifiers source a synergy registers under.
 const SOURCE_PREFIX := "synergy:"

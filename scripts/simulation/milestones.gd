@@ -16,6 +16,9 @@ extends Node
 ##                                 change is owned at once
 ## Global values are checked every simulated hour (crossings, not states).
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_reached"]
+
 const IDS := ["first_full_influence", "global_influence_25", "global_influence_50", "global_influence_75",
 	"first_collapse", "first_permanent_collapse", "global_collapse_25", "global_collapse_50", "global_collapse_75",
 	"alert_stage_1", "alert_stage_2", "alert_stage_3", "alert_stage_4", "alert_stage_5", "endgame_countdown",

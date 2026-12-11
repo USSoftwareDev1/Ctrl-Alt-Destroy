@@ -23,6 +23,9 @@ extends Node
 ## never touched. However a status ends (expiry or removal), what it holds is
 ## resolved exactly once.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_locked", "_fragmented"]
+
 const DATA_PATH := "res://data/rules/malfunctions.json"
 const REASON := "malfunction"
 const LOCK_REASON := "Resource Lock (malfunction)"

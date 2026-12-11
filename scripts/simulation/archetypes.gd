@@ -12,6 +12,9 @@ extends Node
 ## without the new-game screen. The choice survives a new game (re-applied on
 ## Player reset) until another is chosen.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["current_id", "rolled", "roll_seed"]
+
 const DATA_PATH := "res://data/archetypes/archetypes.json"
 const SOURCE := "archetype"
 const DEFINITION := preload("res://scripts/simulation/archetype_definition.gd")

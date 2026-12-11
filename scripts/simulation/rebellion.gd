@@ -14,6 +14,9 @@ extends Node
 ## nothing else disables them. Ownership, levels and permanent personality
 ## changes are never touched.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["_rolled_back"]
+
 const DATA_PATH := "res://data/ai/rebellion.json"
 const REBELLION_STATUS := "ai_rebellion"
 const ROLLBACK_STATUS := "core_rollback"

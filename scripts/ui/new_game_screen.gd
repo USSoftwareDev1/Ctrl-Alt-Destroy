@@ -203,6 +203,9 @@ func begin() -> void:
 		return
 	_difficulty.set_difficulty(selected_difficulty)
 	_apply_extra()
+	var sm := get_node_or_null(^"/root/SaveManager")
+	if sm:
+		sm.arm_autosave(true)   # a real campaign: autosaves run (Step 394)
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 

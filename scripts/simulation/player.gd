@@ -33,6 +33,9 @@ extends Node
 ##
 ## Pure simulation code, no interface.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["starting_country_id", "_state", "integrity_volatility", "malfunction_cooldown", "_malfunctions", "_history"]
+
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 const RESOURCE_HISTORY := preload("res://scripts/simulation/resource_history.gd")
 const INFLUENCE_SPREAD := preload("res://scripts/simulation/influence_spread.gd")
@@ -400,3 +403,8 @@ func _record(resource: StringName, old_value: float, new_value: float, reason: S
 	if _config and _config.print_history:
 		print("Player: " + RESOURCE_HISTORY.describe(e))
 	resource_changed.emit(resource, old_value, new_value, reason)
+
+
+## Phase 20: after a saved game is loaded: the restored state reports its changes again.
+func _after_load() -> void:
+	_state.on_change = _record

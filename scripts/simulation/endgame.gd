@@ -18,6 +18,9 @@ extends Node
 ## technology, extended rather than duplicated) can only be researched during
 ## the endgame; its completion is relayed as opposition_countdown_completed.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["active", "started_time", "directive_active", "victory_progress", "victory_reached", "_last_met"]
+
 const DATA_PATH := "res://data/rules/endgame.json"
 
 signal endgame_started()

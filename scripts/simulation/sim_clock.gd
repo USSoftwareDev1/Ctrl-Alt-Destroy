@@ -29,6 +29,9 @@ extends Node
 ## - Pausing stops every tick, including the rest of a batch if a tick
 ##   handler pauses mid-frame; the unfinished hours wait until resume.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["day", "hour", "speed", "ticks_since_start", "_holds"]
+
 const CONFIG_PATH := "res://config/sim_clock_config.tres"
 
 ## Central simulation tick: emitted once for every simulated hour that passes,
@@ -224,3 +227,12 @@ func get_total_hours() -> int:
 ## Readable time, for example "Day 1, Hour 00".
 func get_time_label() -> String:
 	return "Day %d, Hour %02d" % [day, hour]
+
+
+## Phase 20: after a saved game is loaded: paused, and the display updated.
+func _after_load() -> void:
+	_elapsed = 0.0
+	paused = true
+	paused_changed.emit(true)
+	time_changed.emit(day, hour)
+	speed_changed.emit(speed)

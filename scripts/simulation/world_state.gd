@@ -25,6 +25,9 @@ extends Node
 ## Every country also gets its own fictional infrastructure sectors: one
 ## independent SectorState per entry in data/world/sectors.json.
 
+## Phase 20: the fields a saved game stores (see SaveManager).
+const SAVE_FIELDS := ["world_seed", "_states", "_meters", "_damaged", "_last_global_stability", "_initial_raw_collapse"]
+
 const COUNTRY_STATE := preload("res://scripts/simulation/country_state.gd")
 const GENERATOR := preload("res://scripts/simulation/country_generator.gd")
 const GLOBAL_STATS := preload("res://scripts/simulation/global_stats.gd")
