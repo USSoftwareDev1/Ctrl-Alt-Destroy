@@ -434,10 +434,10 @@
     {
       "id": "offensive_strength",
       "name": "Offensive ability strength",
-      "read_by": "not read yet",
-      "description": "Strength of offensive abilities.",
+      "read_by": "Abilities",
+      "description": "Multiplier on the strength of offensive abilities (×1 normally), on top of ability strength (Step 377: Berserker ×1.3).",
       "min": 0,
-      "max": null
+      "max": 5
     },
     {
       "id": "ai_instability",
@@ -574,6 +574,14 @@
       "description": "Temporary suppression of the fictional trace meter.",
       "min": 0,
       "max": null
+    },
+    {
+      "id": "event_strength",
+      "name": "Random event strength",
+      "read_by": "EventManager",
+      "description": "Step 380: multiplier on the size of every event effect (×1 normally; Chaos ×1.5). Add and percent effects are multiplied; a multiplier effect's change from ×1 is scaled (×1.2 at strength 1.5 becomes ×1.3).",
+      "min": 0,
+      "max": 5
     }
   ]
 }

@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Ctrl-Alt-Destroy"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
@@ -34,6 +34,8 @@ Rebellion="*res://scripts/simulation/rebellion.gd"
 Endgame="*res://scripts/simulation/endgame.gd"
 AIDialogue="*res://scripts/simulation/ai_dialogue.gd"
 GameOutcomeManager="*res://scripts/simulation/game_outcome_manager.gd"
+Difficulty="*res://scripts/simulation/difficulty.gd"
+Archetypes="*res://scripts/simulation/archetypes.gd"
 
 [display]
 

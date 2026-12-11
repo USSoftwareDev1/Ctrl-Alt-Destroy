@@ -150,7 +150,7 @@ func refresh() -> void:
 		lines.append("Base damage: %s" % _num(_abilities.get_base_damage(ability_id)))
 	if d.adds_stress():
 		lines.append("Stress: +%s–%s (random, before Resilience)" % [_num(d.stress_min), _num(d.stress_max)])
-	var strength: float = _abilities.get_strength_factor_for(cid if not sids.is_empty() or d.targets_country() else "")
+	var strength: float = _abilities.get_strength_factor_for(cid if not sids.is_empty() or d.targets_country() else "", ability_id)
 	if not is_equal_approx(strength, 1.0) and (d.effect_strength > 0.0 or d.adds_stress() or d.gives_influence() or d.gives_resources()):
 		lines.append("Ability strength ×%s (included above/below)" % _num(strength))
 	if d.gives_resources():
@@ -277,8 +277,8 @@ static func gains_text(abilities: Node, id: String) -> String:
 	var g: Dictionary = abilities.get_resource_gains(id)
 	for r in g:
 		var name := String(r).replace("ai_", "AI ").capitalize() if r != "ai_integrity" else "AI Integrity"
-		var line := "+%s %s (%s → %s)" % [_num(g[r].base * abilities.get_strength_factor()), name, _num(floorf(g[r].before)), _num(floorf(g[r].after))]
-		if g[r].amount + 0.001 < g[r].base * abilities.get_strength_factor():
+		var line := "+%s %s (%s → %s)" % [_num(g[r].base * abilities.get_strength_factor(id)), name, _num(floorf(g[r].before)), _num(floorf(g[r].after))]
+		if g[r].amount + 0.001 < g[r].base * abilities.get_strength_factor(id):
 			line += ", +%s now: at its limit" % _num(g[r].amount)
 		parts.append(line)
 	return "Gives: " + "; ".join(parts)
@@ -313,7 +313,7 @@ static func catastrophe_lines(abilities: Node, world: Node, d: RefCounted) -> Pa
 		if def.is_empty():
 			continue
 		var now: float = world.get_meter(mid)
-		var gain: float = d.meter_changes[mid] * abilities.get_strength_factor()
+		var gain: float = d.meter_changes[mid] * abilities.get_strength_factor(d.id)
 		out.append("%s %s (%s → %s); fades %s per hour" % [def.name, _signed(gain), _num(roundf(now)), _num(roundf(clampf(now + gain, 0.0, 100.0))), _num(def.decay_per_hour)])
 		var per := PackedStringArray()
 		for k in def.per_point:

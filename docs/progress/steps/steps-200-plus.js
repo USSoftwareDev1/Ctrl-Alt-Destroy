@@ -5502,5 +5502,399 @@ window.STEPS = (window.STEPS || []).concat([
       "Full regression (220 tests + 4 permanent) passes, with the cursor parked. Three long-running tests (test_events_320_324, test_trace_growth, test_header_clock) now switch the final warnings off: Integrity reaching zero or the trace reaching 100% correctly paused their runs."
     ],
     verify: "Play to an ending; read the results; press New game."
+  },
+  {
+    n: 368,
+    date: "11 Dec 2026",
+    title: "The DifficultyProfile structure",
+    changed: [
+      "A DifficultyProfile holds a difficulty's editable multipliers: Player Data income, Opposition budget, Opposition research speed, AI upkeep, Opposition adaptation, and a Crisis event variability level. Following your note, harder settings change tempo and strategic pressure; governments don't get more Health. The values live in data/rules/difficulty.json."
+    ],
+    files: [
+      [
+        "scripts/simulation/difficulty_profile.gd",
+        "new"
+      ],
+      [
+        "data/rules/difficulty.json",
+        "four difficulties"
+      ],
+      [
+        "scripts/simulation/difficulty.gd",
+        "new Difficulty autoload"
+      ],
+      [
+        "project.godot",
+        "Difficulty autoload"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Edit difficulty.json; the new-game screen shows the change."
+  },
+  {
+    n: 369,
+    date: "11 Dec 2026",
+    title: "Casual",
+    changed: [
+      "Data ×1.3, opposition budget ×0.7, opposition research ×0.75, upkeep ×0.8, adaptation ×0.7, low event variability (crisis events ×0.75 as likely)."
+    ],
+    files: [
+      [
+        "data/rules/difficulty.json",
+        "casual"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Choose Casual: Data comes faster."
+  },
+  {
+    n: 370,
+    date: "11 Dec 2026",
+    title: "Normal",
+    changed: [
+      "Every multiplier ×1, medium variability: the campaign as designed, and the default when no difficulty is chosen. It adds no modifiers at all."
+    ],
+    files: [
+      [
+        "data/rules/difficulty.json",
+        "normal"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Normal plays as before."
+  },
+  {
+    n: 371,
+    date: "11 Dec 2026",
+    title: "Brutal",
+    changed: [
+      "Data ×0.9, opposition budget ×1.25, opposition research ×1.2, upkeep ×1.1, adaptation ×1.2, high variability (×1.25)."
+    ],
+    files: [
+      [
+        "data/rules/difficulty.json",
+        "brutal"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Choose Brutal."
+  },
+  {
+    n: 372,
+    date: "11 Dec 2026",
+    title: "Nightmare",
+    changed: [
+      "Data ×0.8, opposition budget ×1.5, opposition research ×1.4, upkeep ×1.25, adaptation ×1.4, extreme variability (×1.5)."
+    ],
+    files: [
+      [
+        "data/rules/difficulty.json",
+        "nightmare"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Choose Nightmare."
+  },
+  {
+    n: 373,
+    date: "11 Dec 2026",
+    title: "Difficulty on the new-game screen",
+    changed: [
+      "The game now opens on the main menu. New game leads to a new-game screen with a difficulty selector that shows each setting's description and multipliers, then Begin opens the game, where you choose a starting country. The results screen's New game also leads here. Opening the game scene directly (editor, tests) still works and uses Normal."
+    ],
+    files: [
+      [
+        "scripts/ui/new_game_screen.gd",
+        "new"
+      ],
+      [
+        "scenes/new_game.tscn",
+        "new"
+      ],
+      [
+        "scripts/ui/main_menu.gd",
+        "New game → new-game screen"
+      ],
+      [
+        "scripts/ui/results_screen.gd",
+        "New game → new-game screen"
+      ],
+      [
+        "project.godot",
+        "main scene: the main menu"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Run the game: menu → New game → pick a difficulty → Begin."
+  },
+  {
+    n: 374,
+    date: "11 Dec 2026",
+    title: "Applied through the modifier system",
+    changed: [
+      "Each multiplier that isn't ×1 becomes one 'multiply' modifier from the single source 'difficulty', on existing statistics: passive_data, defense_budget_income, opposition_research_speed, upkeep, adaptation. Event variability goes on event_probability, which crisis events use. Changing difficulty replaces the modifiers rather than stacking them, and the AI's bonuses don't amplify them. The setting survives a new game."
+    ],
+    files: [
+      [
+        "scripts/simulation/difficulty.gd",
+        "modifiers"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Debug Modifiers inspector: the 'difficulty' source."
+  },
+  {
+    n: 375,
+    date: "11 Dec 2026",
+    title: "Stored in saved games",
+    changed: [
+      "Difficulty.get_state / restore_state carry the chosen difficulty; restoring re-applies its modifiers, and an unknown id falls back to Normal. Saving and loading arrive with Steps 385–398 (pending dependency difficulty_state)."
+    ],
+    files: [
+      [
+        "data/rules/pending_dependencies.json",
+        "difficulty_state"
+      ]
+    ],
+    tests: [
+      "Batch test test_difficulty, 19 checks, all pass (screenshot of the new-game screen). Targeted tests pass; 136 tests now load the game scene directly instead of the project main scene, which is the main menu now."
+    ],
+    verify: "Arrives with save/load."
+  },
+  {
+    n: 376,
+    date: "11 Dec 2026",
+    title: "The AIArchetype structure",
+    changed: [
+      "An AIArchetype holds starting resources (Data, Compute, Energy and Exposure as amounts; AI Integrity as a percent) and modifiers. It also holds optional random modifiers, a tagline, descriptions and an icon. Archetypes live in data/archetypes/archetypes.json, and a new Archetypes autoload applies them through the modifier system from the source 'archetype'."
+    ],
+    files: [
+      [
+        "scripts/simulation/archetype_definition.gd",
+        "new"
+      ],
+      [
+        "scripts/simulation/archetypes.gd",
+        "new Archetypes autoload"
+      ],
+      [
+        "data/archetypes/archetypes.json",
+        "five archetypes"
+      ],
+      [
+        "project.godot",
+        "Archetypes autoload"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "Edit archetypes.json; the new-game screen shows the change."
+  },
+  {
+    n: 377,
+    date: "11 Dec 2026",
+    title: "Berserker",
+    changed: [
+      "Offensive abilities ×1.3, Exposure gain ×1.25, upkeep ×1.2; starts with 120 Data and 10 Exposure. This connects the offensive_strength statistic, which nothing read until now: offensive abilities are now multiplied by it on top of ability strength."
+    ],
+    files: [
+      [
+        "data/archetypes/archetypes.json",
+        "berserker"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "offensive_strength"
+      ],
+      [
+        "scripts/ui/ability_button.gd",
+        "previews use it"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "offensive_strength read by Abilities"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "As Berserker, an offensive ability hits harder."
+  },
+  {
+    n: 378,
+    date: "11 Dec 2026",
+    title: "Phantom",
+    changed: [
+      "Exposure gain ×0.7, beneficial upgrade effects +15% (positive_effects), ability strength ×0.8."
+    ],
+    files: [
+      [
+        "data/archetypes/archetypes.json",
+        "phantom"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "As Phantom, Exposure rises slowly."
+  },
+  {
+    n: 379,
+    date: "11 Dec 2026",
+    title: "Oracle",
+    changed: [
+      "Research efficiency +25%, Data ×1.25; starts at 60% AI Integrity."
+    ],
+    files: [
+      [
+        "data/archetypes/archetypes.json",
+        "oracle"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "As Oracle, research is faster."
+  },
+  {
+    n: 380,
+    date: "11 Dec 2026",
+    title: "Chaos",
+    changed: [
+      "Malfunctions ×1.5, and a new event_strength statistic ×1.5 that makes every event effect bigger: add and percent values are multiplied, and a multiplier's change from ×1 is scaled. Two random bonuses are rolled from a pool of eight at the start of each campaign, announced in the terminal, and stored by seed."
+    ],
+    files: [
+      [
+        "data/archetypes/archetypes.json",
+        "chaos"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "event_strength"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "event_strength"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "Start two Chaos campaigns: different bonuses."
+  },
+  {
+    n: 381,
+    date: "11 Dec 2026",
+    title: "Titan",
+    changed: [
+      "Max AI Integrity +50% (starts full at 150), Integrity recovery +0.5 an hour, malfunctions ×0.75, influence growth in the starting country ×0.7 (slower initial expansion)."
+    ],
+    files: [
+      [
+        "data/archetypes/archetypes.json",
+        "titan"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "As Titan, Integrity shows 150."
+  },
+  {
+    n: 382,
+    date: "11 Dec 2026",
+    title: "Archetype selection",
+    changed: [
+      "The new-game screen now also shows five archetype cards. Begin waits until one is chosen, then applies it, all before you pick a starting country. Opening the game scene directly uses no archetype (the plain baseline)."
+    ],
+    files: [
+      [
+        "scripts/ui/new_game_screen.gd",
+        "archetype cards"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "New game: choose an archetype, then Begin."
+  },
+  {
+    n: 383,
+    date: "11 Dec 2026",
+    title: "Descriptions and icons",
+    changed: [
+      "Each archetype has a tagline, a description and a starting description. The starting description is posted in the terminal when the campaign starts, with Chaos's rolls. Each also has an icon drawn in its colour (hexagon, ghost, brain, star, sphere). Setting icon.image in the data shows artwork instead; I didn't crop your mock-up pictures."
+    ],
+    files: [
+      [
+        "scripts/ui/archetype_icon.gd",
+        "new"
+      ],
+      [
+        "scripts/ui/terminal_feed.gd",
+        "ARCHETYPE tag"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "archetype_art, archetype_state"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "See the cards; read the first terminal line after choosing a country."
+  },
+  {
+    n: 384,
+    date: "11 Dec 2026",
+    title: "One engine for every archetype",
+    changed: [
+      "The code names no archetype: it applies whatever the data defines (resources, modifiers, random modifiers). A sixth archetype written as data alone works at once, and no archetype at all leaves the plain baseline."
+    ],
+    files: [
+      [
+        "scripts/simulation/archetypes.gd",
+        "generic"
+      ]
+    ],
+    tests: [
+      "Batch test test_archetypes, 20 checks, all pass (screenshot of the archetype cards). Targeted tests pass."
+    ],
+    verify: "Add an archetype to the JSON: it appears and works."
+  },
+  {
+    n: "C19",
+    date: "11 Dec 2026",
+    title: "Worth replaying",
+    changed: [
+      "Checkpoint for Phase 19. Every campaign now starts with two choices on the new-game screen: a difficulty that changes tempo and pressure, and an AI archetype that changes how you play.",
+      "One fix found by the checkpoint: choosing a new archetype after a previous campaign kept the old archetype's starting resources (for example Berserker's 120 Data and 10 Exposure carried over to a Phantom campaign). Choosing an archetype before a campaign begins now resets to the plain start first."
+    ],
+    files: [
+      [
+        "scripts/simulation/archetypes.gd",
+        "fresh start when an archetype is chosen"
+      ]
+    ],
+    tests: [
+      "New test_checkpoint19, 7 checks, all pass. Two campaigns started the real way (main menu → New game → choices → Begin → starting country), same world, 10 days each. Casual + Berserker earned 322 Data against a coalition budget of 120; Nightmare + Phantom earned 198 against 200, and started quieter.",
+      "Full regression (223 tests + 4 permanent) passes. One older check script still loaded the project's main scene (now the menu) as the game; it and the other helper scripts now load the game scene directly."
+    ],
+    verify: "Run the game: menu → New game → choose → Begin."
   }
 ]);

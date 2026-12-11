@@ -344,15 +344,17 @@ func apply_effects(def: RefCounted, countries: Array, extra: Array = []) -> void
 	for cid in countries:
 		mods.unregister_source(world_src + ":" + cid)
 	if def.duration > 0:
+		var strength: float = maxf(0.0, mods.get_value("event_strength", 1.0))
 		for f in all:
 			var t := String(f.get("target", ""))
 			if mods.registry and not mods.registry.has_stat(t):
 				continue
+			var v := scale_effect(String(f.operation), float(f.get("value", 0.0)), strength)
 			if def.get_effect_scope(f) == "world":
-				mods.register_temporary(world_src, t, String(f.operation), float(f.get("value", 0.0)), "", def.duration)
+				mods.register_temporary(world_src, t, String(f.operation), v, "", def.duration)
 			else:
 				for cid in countries:
-					mods.register_temporary(world_src + ":" + cid, t, String(f.operation), float(f.get("value", 0.0)), cid, def.duration)
+					mods.register_temporary(world_src + ":" + cid, t, String(f.operation), v, cid, def.duration)
 	mods.refresh("Event: " + def.name)
 
 
@@ -1144,6 +1146,17 @@ func clear_history() -> void:
 	_picked.clear()
 	_campaign_counts.clear()
 	_flags.clear()
+
+
+## Step 380: an event effect's value at an event strength (the "event_strength"
+## statistic, ×1 normally): add and percent values are multiplied; a multiplier's
+## change from ×1 is scaled (×1.2 at strength 1.5 becomes ×1.3), never below 0.
+static func scale_effect(operation: String, value: float, strength: float) -> float:
+	if is_equal_approx(strength, 1.0):
+		return value
+	if operation == "multiply":
+		return maxf(0.0, 1.0 + (value - 1.0) * strength)
+	return value * strength
 
 
 ## An event's cooldown in simulated days: its own cooldown_days, or the

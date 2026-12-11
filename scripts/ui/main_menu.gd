@@ -1,9 +1,9 @@
 extends Control
-## The main menu (Step 367), reached from the results screen: the title, New
-## game and Quit. A foundation for the menus batch (Steps 443–452), which
-## extends it. The game itself still starts in the main scene.
+## The main menu (Step 367): the title, New game and Quit. Since Phase 19 the
+## game starts here; New game opens the new-game screen (difficulty, Step 373).
+## A foundation for the menus batch (Steps 443–452), which extends it.
 
-const GAME_SCENE := "res://scenes/main.tscn"
+const NEW_GAME_SCENE := "res://scenes/new_game.tscn"
 
 var new_game_button: Button
 var quit_button: Button
@@ -49,10 +49,10 @@ func _button(parent: Control, n: String, label: String) -> Button:
 	return b
 
 
-## Starts a fresh campaign in the game scene (the systems were already reset
-## by the results screen; resetting again is harmless).
+## Opens the new-game screen for a fresh campaign (resetting first if a
+## finished campaign is still loaded).
 func start_new_game() -> void:
 	var gom := get_node_or_null(^"/root/GameOutcomeManager")
 	if gom and gom.is_over():
 		gom.new_game()
-	get_tree().change_scene_to_file(GAME_SCENE)
+	get_tree().change_scene_to_file(NEW_GAME_SCENE)

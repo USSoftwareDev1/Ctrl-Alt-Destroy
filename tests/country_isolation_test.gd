@@ -121,7 +121,7 @@ func _init() -> void:
 	_check("every country has its own CountryState object", uniq.size() == ids.size())
 
 	# 4. Through the real interface: the Power debug item, once per country.
-	var main: Control = load(ProjectSettings.get_setting("application/run/main_scene")).instantiate()
+	var main: Control = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
 	var map: Control = main.get_node("DisplayArea/WorldView/WorldMap")

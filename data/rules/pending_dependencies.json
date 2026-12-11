@@ -238,7 +238,7 @@
     {
       "id": "main_menu",
       "kind": "screen",
-      "what": "scenes/main_menu.tscn: title, New Game and Quit, reached from the results screen. The game still starts in the main scene.",
+      "what": "scenes/main_menu.tscn: title, New game (→ scenes/new_game.tscn) and Quit. The game starts here since Phase 19.",
       "source": "Step 367",
       "phase": "Menus and settings (Steps 443–452)",
       "note": "Extend this menu rather than replacing it."
@@ -250,6 +250,30 @@
       "source": "Step 363",
       "phase": "Audio (Steps 417–431)",
       "note": "Replace the tones with real sound design per ending."
+    },
+    {
+      "id": "difficulty_state",
+      "kind": "save",
+      "what": "Difficulty.get_state / restore_state: the chosen difficulty id",
+      "source": "Step 375",
+      "phase": "Save/load (Steps 385–398)",
+      "note": "Store it in every saved game; restore_state re-applies the difficulty's modifiers (falls back to the default if the id is unknown)."
+    },
+    {
+      "id": "archetype_state",
+      "kind": "save",
+      "what": "Archetypes.get_state / restore_state: the archetype id and its random-roll seed (Chaos's rolled modifiers are re-derived from the seed)",
+      "source": "Steps 376–384",
+      "phase": "Save/load (Steps 385–398)",
+      "note": "Restore it with the campaign; starting resources are not re-applied on load."
+    },
+    {
+      "id": "archetype_art",
+      "kind": "art",
+      "what": "Archetype icons are drawn shapes (icon.shape, icon.color in data/archetypes/archetypes.json); icon.image may point at artwork",
+      "source": "Step 383",
+      "phase": "Visual polish (Steps 432–442)",
+      "note": "Set icon.image to show artwork instead of the drawn shape."
     }
   ]
 }

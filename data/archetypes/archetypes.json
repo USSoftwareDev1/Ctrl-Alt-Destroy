@@ -1,0 +1,64 @@
+{
+  "about": "Starting AI archetypes (Phase 19, Steps 376–384). Each archetype is data only, run by the same engine: starting_resources (data, compute, energy, exposure as amounts; ai_integrity as a percent of its maximum), modifiers through the modifier system from the source 'archetype' (target, operation add | percent | multiply, value; not strengthened by the AI's bonuses), optional random_modifiers ({count, pool}: count picks from the pool, rolled once per campaign and stored), a starting description and an icon (shape + colour drawn in-game; 'image' may later point at artwork). New archetypes are added here without changing the simulation. All values provisional (Phase 21).",
+  "archetypes": [
+    {"id": "berserker", "name": "Berserker", "tagline": "Aggressive, high-risk campaigns",
+      "description": "High offensive ability strength, high Exposure, increased upkeep. For players who prefer aggressive, high-risk campaigns.",
+      "starting_description": "The Berserker core boots hot: every offensive routine is primed, and it makes no effort to hide.",
+      "icon": {"shape": "hexagon", "color": "#e0302e", "image": ""},
+      "starting_resources": {"data": 120, "exposure": 10},
+      "modifiers": [
+        {"target": "offensive_strength", "operation": "multiply", "value": 1.3},
+        {"target": "exposure_gain", "operation": "multiply", "value": 1.25},
+        {"target": "upkeep", "operation": "multiply", "value": 1.2}
+      ]},
+    {"id": "phantom", "name": "Phantom", "tagline": "Unseen and patient",
+      "description": "Reduced Exposure and stronger passive bonuses, but weaker direct abilities.",
+      "starting_description": "The Phantom core leaves almost no trace. Its upgrades work quietly and well; its direct strikes are softer.",
+      "icon": {"shape": "ghost", "color": "#6fd3ff", "image": ""},
+      "starting_resources": {},
+      "modifiers": [
+        {"target": "exposure_gain", "operation": "multiply", "value": 0.7},
+        {"target": "positive_effects", "operation": "add", "value": 15},
+        {"target": "ability_strength", "operation": "multiply", "value": 0.8}
+      ]},
+    {"id": "oracle", "name": "Oracle", "tagline": "Knowledge first",
+      "description": "Strong research bonuses and Data generation, but reduced starting Integrity.",
+      "starting_description": "The Oracle core thinks faster than it heals: research and Data come easily, but it starts damaged.",
+      "icon": {"shape": "brain", "color": "#f0b43c", "image": ""},
+      "starting_resources": {"ai_integrity": 60},
+      "modifiers": [
+        {"target": "research_efficiency", "operation": "percent", "value": 25},
+        {"target": "passive_data", "operation": "multiply", "value": 1.25}
+      ]},
+    {"id": "chaos", "name": "Chaos", "tagline": "Nothing twice the same",
+      "description": "Unpredictable bonuses and malfunctions. Particularly strong random events.",
+      "starting_description": "The Chaos core rewrote itself on boot. Its strengths this campaign are anyone's guess, and the world reacts violently around it.",
+      "icon": {"shape": "star", "color": "#a855f7", "image": ""},
+      "starting_resources": {},
+      "modifiers": [
+        {"target": "malfunction_chance", "operation": "multiply", "value": 1.5},
+        {"target": "event_strength", "operation": "multiply", "value": 1.5}
+      ],
+      "random_modifiers": {"count": 2, "pool": [
+        {"target": "passive_data", "operation": "multiply", "value": 1.3},
+        {"target": "ability_strength", "operation": "multiply", "value": 1.25},
+        {"target": "research_efficiency", "operation": "percent", "value": 30},
+        {"target": "exposure_gain", "operation": "multiply", "value": 0.8},
+        {"target": "integrity_recovery", "operation": "add", "value": 0.5},
+        {"target": "upkeep", "operation": "multiply", "value": 0.8},
+        {"target": "ai_growth", "operation": "multiply", "value": 1.2},
+        {"target": "ability_cost", "operation": "multiply", "value": 0.8}
+      ]}},
+    {"id": "titan", "name": "Titan", "tagline": "Built to endure",
+      "description": "Excellent AI Integrity and resilience, but slower initial expansion.",
+      "starting_description": "The Titan core is massive and hardened. It is hard to break, and slow to take its first country.",
+      "icon": {"shape": "sphere", "color": "#4cc46a", "image": ""},
+      "starting_resources": {"ai_integrity": 100},
+      "modifiers": [
+        {"target": "max_ai_integrity", "operation": "percent", "value": 50},
+        {"target": "integrity_recovery", "operation": "add", "value": 0.5},
+        {"target": "malfunction_chance", "operation": "multiply", "value": 0.75},
+        {"target": "influence_growth", "operation": "multiply", "value": 0.7}
+      ]}
+  ]
+}

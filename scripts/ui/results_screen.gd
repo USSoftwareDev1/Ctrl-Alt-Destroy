@@ -14,6 +14,7 @@ signal new_game_requested()
 signal main_menu_requested()
 
 const MAIN_MENU := "res://scenes/main_menu.tscn"
+const NEW_GAME := "res://scenes/new_game.tscn"
 
 ## Seconds between narrative lines, and after the last one (real time; presentation only).
 @export var line_seconds: float = 1.6
@@ -267,7 +268,8 @@ static func upgrades_text(ups: Array) -> String:
 
 # ---- Buttons (Step 367) -----------------------------------------------------------
 
-## Resets every system for a fresh campaign and reloads the game scene.
+## Resets every system for a fresh campaign and opens the new-game screen
+## (difficulty; Phase 19).
 func request_new_game() -> void:
 	if _outcome:
 		_outcome.new_game()
@@ -275,7 +277,7 @@ func request_new_game() -> void:
 	new_game_requested.emit()
 	var tree := get_tree()
 	if tree and tree.current_scene and tree.current_scene.is_ancestor_of(self):
-		tree.reload_current_scene()
+		tree.change_scene_to_file(NEW_GAME)
 
 
 ## Resets every system and goes to the main menu.
