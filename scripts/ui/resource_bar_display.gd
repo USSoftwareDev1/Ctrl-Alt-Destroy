@@ -239,6 +239,13 @@ func ai_event_text() -> String:
 	return out
 
 
+## Every capacity change on the AI (Step 326, for the AI Diagnostics panel):
+## random events on max AI Integrity and max Compute, and the opposition's
+## temporary effects on max Compute.
+func event_capacity_text_all() -> String:
+	return event_capacity_text(&"max_ai_integrity") + event_capacity_text(&"max_compute") + max_compute_effects_text()
+
+
 ## Active AI status effects draining AI Integrity, one line each, e.g.
 ## "\nNemesis Intrusion: −1 AI Integrity per hour, 18 h left (Memory Purge can
 ## remove it)"; "" if none.

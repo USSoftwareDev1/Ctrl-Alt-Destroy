@@ -65,6 +65,19 @@ signal starting_country_chosen(country_id: String)
 var starting_country_id: String = ""
 
 var _state: RefCounted
+## (Step 328) The part of Volatility that low AI Integrity has added so far,
+## tracked separately from every other source. Saved with the player (pending).
+var integrity_volatility: float = 0.0
+## (Step 329) Hours before another malfunction can occur (0 = none waiting).
+var malfunction_cooldown: int = 0
+var _malfunctions: Array = []   # malfunction history, oldest first
+const MALFUNCTION_TEXT := "WARNING: AI malfunction detected."
+## Emitted once per malfunction occurrence (Step 329) with its record:
+## {"hours", "day", "hour", "time", "volatility", "integrity", "chance", "roll"}.
+## Consequences connect here (Step 330); this system only decides and records.
+signal malfunction_occurred(record: Dictionary)
+const INTEGRITY_VOLATILITY_RISE_REASON := "Low AI Integrity"
+const INTEGRITY_VOLATILITY_FALL_REASON := "AI Integrity recovering"
 var _history: RefCounted
 var _config: Resource
 var _clock: Node
@@ -104,6 +117,8 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 		_state.change_value(&"exposure", -decay, EXPOSURE_DECAY_REASON)
 	_grow_starting_influence()
 	_spread_influence()
+	update_integrity_volatility()
+	check_malfunction(_total_hours)
 
 
 ## Value of an additive upgrade effect (base + every owned upgrade's modifiers),
@@ -206,7 +221,146 @@ func reset() -> void:
 	_history = RESOURCE_HISTORY.new(_config.history_limit if _config else 0)
 	_state = PLAYER_STATE.new()
 	_state.on_change = _record
+	integrity_volatility = 0.0
+	malfunction_cooldown = 0
+	_malfunctions.clear()
 	player_reset.emit()
+
+
+# ---- Volatility from low AI Integrity (Phase 16, Step 328) -------------------
+
+## AI Integrity as a percentage of its current effective maximum (0–100;
+## 0 if the maximum is 0).
+func get_integrity_percent() -> float:
+	var mx: float = _state.max_ai_integrity
+	return 0.0 if mx <= 0.0 else clampf(100.0 * _state.ai_integrity / mx, 0.0, 100.0)
+
+
+## The Integrity-driven Volatility target now: 0 at or above the threshold
+## (50%), rising in proportion below it to volatility_integrity_max (50) at 0%.
+func get_integrity_volatility_target() -> float:
+	var thr: float = maxf(0.0, _config.volatility_integrity_threshold)
+	var p := get_integrity_percent()
+	if thr <= 0.0 or p >= thr:
+		return 0.0
+	return maxf(0.0, _config.volatility_integrity_max) * (thr - p) / thr
+
+
+## The overall Volatility the AI is heading for: its other sources plus the
+## Integrity-driven target, within 0–100.
+func get_volatility_target() -> float:
+	return clampf(_state.volatility - integrity_volatility + get_integrity_volatility_target(), 0.0, 100.0)
+
+
+## Volatility from every other source (start value, upgrades, events, …):
+## the current value without the Integrity-driven part (never below 0).
+func get_other_volatility() -> float:
+	return maxf(0.0, _state.volatility - integrity_volatility)
+
+
+## One simulated hour: the Integrity-driven part of Volatility moves toward
+## its target by at most volatility_rise_per_hour up (0.5) or
+## volatility_fall_per_hour down (0.25), never jumping. Other sources are
+## never touched; the total stays within 0–100 (PlayerState clamps it).
+## Returns the change made to Volatility.
+func update_integrity_volatility() -> float:
+	var target := get_integrity_volatility_target()
+	var diff := target - integrity_volatility
+	if absf(diff) < 1e-9:
+		return 0.0
+	var before: float = _state.volatility
+	if diff > 0.0:
+		var up := minf(diff, maxf(0.0, _config.volatility_rise_per_hour))
+		var after: float = _state.change_value(&"volatility", up, INTEGRITY_VOLATILITY_RISE_REASON)
+		integrity_volatility += after - before   # only what was really added (the total stops at 100)
+	else:
+		var down := minf(-diff, maxf(0.0, _config.volatility_fall_per_hour))
+		integrity_volatility = maxf(0.0, integrity_volatility - down)
+		_state.change_value(&"volatility", -down, INTEGRITY_VOLATILITY_FALL_REASON)
+	return _state.volatility - before
+
+
+# ---- AI malfunction chance (Phase 16, Step 329) ------------------------------
+# Decides whether a malfunction occurs and records it; never applies its
+# consequences (those connect to malfunction_occurred, Step 330).
+
+## The base hourly chance (0–1): Volatility ÷ 100 × malfunction_chance_at_full_volatility.
+func get_base_malfunction_chance() -> float:
+	return clampf(_state.volatility / 100.0 * maxf(0.0, _config.malfunction_chance_at_full_volatility), 0.0, 1.0)
+
+
+## The malfunction_chance modifier (×1 normally; ×1.5 with Low Integrity +
+## Synthetic Consciousness, Step 217).
+func get_malfunction_multiplier() -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return maxf(0.0, mods.get_value("malfunction_chance", 1.0)) if mods else 1.0
+
+
+## The hourly malfunction chance now (0–1): base × modifier, within 0–100%.
+## 0 while the cooldown runs.
+func get_malfunction_chance() -> float:
+	if malfunction_cooldown > 0:
+		return 0.0
+	return clampf(get_base_malfunction_chance() * get_malfunction_multiplier(), 0.0, 1.0)
+
+
+## The seeded roll (0–1) for one simulated hour: world seed and hour, so the
+## same world gives the same malfunctions at any speed.
+func malfunction_roll(total_hours: int) -> float:
+	var world := get_node_or_null(^"/root/WorldState")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = ("ai-malfunction:%d:%d" % [world.world_seed if world else 0, total_hours]).hash()
+	return rng.randf()
+
+
+## One simulated hour: counts the cooldown down, or rolls against the chance.
+## A malfunction is recorded, announced in the terminal and signalled once,
+## and starts the cooldown. Nothing else changes. Returns the record or {}.
+func check_malfunction(total_hours: int) -> Dictionary:
+	if malfunction_cooldown > 0:
+		malfunction_cooldown -= 1
+		return {}
+	var chance := get_malfunction_chance()
+	if chance <= 0.0:
+		return {}
+	var r := malfunction_roll(total_hours)
+	if r >= chance:
+		return {}
+	var rec := {"hours": total_hours, "day": _clock.day if _clock else 0, "hour": _clock.hour if _clock else 0,
+		"time": _clock.get_time_label() if _clock else "", "volatility": _state.volatility, "integrity": get_integrity_percent(),
+		"chance": chance, "roll": r}
+	_malfunctions.append(rec)
+	malfunction_cooldown = maxi(0, _config.malfunction_cooldown_hours)
+	var intel := get_node_or_null(^"/root/Intel")
+	if intel and intel.has_method("post"):
+		intel.post("malfunction", MALFUNCTION_TEXT)
+	malfunction_occurred.emit(rec.duplicate())
+	return rec
+
+
+## Adds what a malfunction did (Step 330: the Malfunctions system's effect,
+## its details and expiry) to the history record of the malfunction at
+## `total_hours`.
+func add_malfunction_details(total_hours: int, details: Dictionary) -> void:
+	for i in range(_malfunctions.size() - 1, -1, -1):
+		if int(_malfunctions[i].hours) == total_hours:
+			_malfunctions[i]["consequence"] = details.duplicate(true)
+			return
+
+
+## Every malfunction this game, oldest first (copies).
+func get_malfunction_history() -> Array:
+	return _malfunctions.duplicate(true)
+
+
+## Malfunction state for saving: {"cooldown", "history"}.
+func get_malfunction_state() -> Dictionary:
+	return {"cooldown": malfunction_cooldown, "history": _malfunctions.duplicate(true)}
+
+
+func restore_malfunction_state(d: Dictionary) -> void:
+	malfunction_cooldown = maxi(0, int(d.get("cooldown", 0)))
+	_malfunctions = (d.get("history", []) as Array).duplicate(true)
 
 
 ## True once a starting country has been chosen this game.

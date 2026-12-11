@@ -91,7 +91,34 @@ func refresh() -> void:
 			if g.stat == s.stat:
 				rows.add_child(_row("    " + describe_group(g), false))
 	_add_event_rows()
+	_add_malfunction_rows()
 	_add_opposition_rows()
+
+
+## AI malfunctions (Step 329): the chance now and how it is made up, the
+## cooldown, and the latest occurrences.
+func _add_malfunction_rows() -> void:
+	for line in describe_malfunctions(decision_rows):
+		rows.add_child(_row(line, false))
+
+
+static func describe_malfunctions(limit: int = 10) -> PackedStringArray:
+	var out := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var p: Node = root.get_node_or_null(^"Player") if root else null
+	if p == null or not p.has_method("get_malfunction_chance"):
+		return out
+	out.append("")
+	out.append("AI MALFUNCTIONS")
+	var s = p.get_state()
+	out.append("    chance %s%% an hour = Volatility %s ÷ 100 × %s%% × modifier ×%s%s" % [_num(snappedf(p.get_malfunction_chance() * 100.0, 0.001)), _num(snappedf(s.volatility, 0.01)), _num(snappedf(p._config.malfunction_chance_at_full_volatility * 100.0, 0.01)), _num(snappedf(p.get_malfunction_multiplier(), 0.001)), "" if p.malfunction_cooldown <= 0 else "   (cooldown %d h: none until then)" % p.malfunction_cooldown])
+	var hist: Array = p.get_malfunction_history()
+	hist.reverse()
+	if hist.is_empty():
+		out.append("    no malfunctions yet")
+	for h in hist.slice(0, limit):
+		out.append("    %s  Volatility %s, Integrity %s%%, chance %s%%, rolled %s" % [h.time, _num(snappedf(h.volatility, 0.01)), _num(snappedf(h.integrity, 0.1)), _num(snappedf(h.chance * 100.0, 0.001)), _num(snappedf(h.roll, 0.0001))])
+	return out
 
 
 ## A stacking group's combined multiplier, before and after its limit, e.g.

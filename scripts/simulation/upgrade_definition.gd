@@ -37,6 +37,12 @@ extends RefCounted
 ##   refund_value    Data recovered when devolving one level (0 = use the
 ##                   default share of the cost, refund_percent in
 ##                   config/upgrade_config.tres)
+##   personality     (Phase 16, Step 327) persistent changes to the AI's
+##                   characteristics, e.g. {"autonomy": 10} (autonomy,
+##                   volatility, loyalty; + or −). Applied ONCE per campaign,
+##                   when the upgrade's research first completes; devolving,
+##                   repurchasing or disabling never reverses or repeats it.
+##                   Separate from modifiers, which are reversible.
 ##
 ## Values are kept within sensible limits when set: cost, research time,
 ## upkeep amounts and refund value never go below 0; tier and maximum level
@@ -47,7 +53,7 @@ extends RefCounted
 const PROPERTIES: Array[StringName] = [
 	&"id", &"name", &"description", &"category", &"cost", &"tier",
 	&"prerequisites", &"exclusions", &"exclusive_group", &"modifiers", &"upkeep",
-	&"research_time", &"icon", &"max_level", &"refund_value",
+	&"research_time", &"icon", &"max_level", &"refund_value", &"personality",
 ]
 
 ## Display name of each property.
@@ -55,7 +61,7 @@ const LABELS := {
 	&"id": "ID", &"name": "Name", &"description": "Description", &"category": "Category",
 	&"cost": "Cost", &"tier": "Tier", &"prerequisites": "Prerequisites", &"exclusions": "Exclusions", &"exclusive_group": "Exclusive group",
 	&"modifiers": "Modifiers", &"upkeep": "Upkeep", &"research_time": "Research time", &"icon": "Icon",
-	&"max_level": "Maximum level", &"refund_value": "Refund value",
+	&"max_level": "Maximum level", &"refund_value": "Refund value", &"personality": "AI personality changes",
 }
 
 ## Operations a modifier can use (see the modifiers property above).
@@ -89,6 +95,8 @@ var max_level: int = 1:
 	set(v): max_level = maxi(1, v)
 var refund_value: float = 0.0:
 	set(v): refund_value = _non_negative(v)
+## Persistent AI characteristic changes {characteristic: amount} (Step 327).
+var personality: Dictionary = {}
 
 
 ## Builds a definition from a Dictionary (e.g. one entry of a JSON data file).
@@ -116,6 +124,11 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	u.icon = String(d.get("icon", ""))
 	u.max_level = int(_to_float(d.get("max_level", 1)))
 	u.refund_value = _to_float(d.get("refund_value", 0.0))
+	var p := {}
+	if typeof(d.get("personality")) == TYPE_DICTIONARY:
+		for k in d.personality:
+			p[String(k)] = d.personality[k] if typeof(d.personality[k]) in [TYPE_INT, TYPE_FLOAT] else d.personality[k]
+	u.personality = p
 	return u
 
 
@@ -129,6 +142,7 @@ func to_dict() -> Dictionary:
 		"upkeep": upkeep.duplicate(),
 		"research_time": research_time, "icon": icon,
 		"max_level": max_level, "refund_value": refund_value,
+		"personality": personality.duplicate(),
 	}
 
 
@@ -189,6 +203,12 @@ func validate() -> PackedStringArray:
 			problems.append("%s: upkeep names unknown resource '%s'" % [_label(), r])
 	if refund_value > cost:
 		problems.append("%s: refund value (%s) is more than the cost (%s)" % [_label(), refund_value, cost])
+	var chars: Array = load("res://scripts/simulation/player_state.gd").CHARACTERISTICS
+	for k in personality:
+		if not StringName(k) in chars:
+			problems.append("%s: personality names unknown characteristic '%s' (autonomy, volatility, loyalty)" % [_label(), k])
+		elif typeof(personality[k]) not in [TYPE_INT, TYPE_FLOAT]:
+			problems.append("%s: personality change for '%s' must be a number" % [_label(), k])
 	return problems
 
 

@@ -55,6 +55,7 @@ func _build() -> void:
 	panel.add_child(box)
 	var head := Label.new()
 	head.text = "EVENT — DECISION REQUIRED (time is paused)"
+	head.name = "Head"
 	head.theme_type_variation = &"AttributeName"
 	box.add_child(head)
 	title_label = Label.new()
@@ -100,6 +101,9 @@ func _show_current() -> void:
 	if not visible:
 		return
 	var d = _ev.get_definition(_choice.event)
+	var head := find_child("Head", true, false) as Label
+	if head:   # Step 333: requests from the AI read as such
+		head.text = ("AI REQUEST" if d.ai_request else "EVENT") + " — DECISION REQUIRED (time is paused)"
 	title_label.text = d.name
 	where_label.text = where_text(_choice)
 	description_label.text = d.description

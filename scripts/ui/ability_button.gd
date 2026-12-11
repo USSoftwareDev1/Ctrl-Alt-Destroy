@@ -181,6 +181,9 @@ func refresh() -> void:
 	if d.target_health_below > 0.0:
 		lines.append("Only on an already weakened sector (Health below %s)" % _num(d.target_health_below))
 	lines.append(exposure_text(_abilities, ability_id))
+	var cd_line := cooldown_text(_abilities, ability_id)
+	if cd_line != "":
+		lines.append(cd_line)
 	for p in _abilities.get_problems(ability_id, cid if reasons.is_empty() else "", target if reasons.is_empty() else null):
 		reasons.append(p.message)
 	if not reasons.is_empty():
@@ -195,6 +198,26 @@ func refresh() -> void:
 	var tip := "\n".join(lines)
 	if tooltip_text != tip:
 		tooltip_text = tip
+
+## The cooldown a use would start now when something changes it (Step 330),
+## e.g. "Cooldown: 54 h (base 36 h; Processing Lag: ability cooldowns +50%, 20 h
+## left)". "" if the ability has none.
+static func cooldown_text(abilities: Node, id: String) -> String:
+	var d = abilities.get_definition(id)
+	if d == null or d.cooldown <= 0:
+		return ""
+	var hours: int = abilities.get_cooldown_hours(id)
+	if hours == d.cooldown:
+		return ""   # unchanged: shown only when something lengthens or shortens it
+	var why := PackedStringArray()
+	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() is SceneTree else null
+	var mal: Node = root.get_node_or_null(^"Malfunctions") if root else null
+	if mal:
+		for l in mal.describe_active():
+			if l.contains("ability cooldowns"):
+				why.append(l)
+	return "Cooldown: %d h (base %d h%s)" % [hours, d.cooldown, "" if why.is_empty() else "; " + "; ".join(why)]
+
 
 func _country_name(cid: String) -> String:
 	var data = map.get_data() if map.has_method("get_data") else null

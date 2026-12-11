@@ -87,6 +87,11 @@ var selected: bool = false:
 @export var researching_format: String = "%s   RESEARCHING  %dh"
 ## Tooltip line for an upgrade that takes time to research (%d = hours).
 @export var research_format: String = "Research time: %d hours"
+## (Step 327) Persistent AI personality changes.
+@export var personality_heading: String = "AI PERSONALITY (PERMANENT)"
+## %s = "Autonomy +10".
+@export var personality_pending_format: String = "! %s when research completes. Devolving won't reverse it."
+@export var personality_done_format: String = "%s gained earlier this campaign (permanent; not gained again)."
 
 @export_group("Hexagon")
 ## Distance from the centre to each corner, in pixels (flat-topped hexagon:
@@ -120,6 +125,10 @@ var selected: bool = false:
 @export_group("")
 ## Status texts drawn under the name.
 @export var owned_status: String = "OWNED"
+## (Step 330) Owned but offline because of Cognitive Fragmentation (%d = hours left).
+@export var offline_status: String = "OFFLINE %dh"
+@export var rollback_format: String = "Offline: Core Rollback (Emergency Reset), %d h left. Still owned; its effects return when it ends."
+@export var offline_format: String = "Offline: Cognitive Fragmentation (malfunction), %d h left. Still owned; its effects return when it ends."
 @export var locked_status: String = "LOCKED"
 @export var excluded_status: String = "EXCLUDED"
 ## (%d = simulated hours left)
@@ -227,6 +236,11 @@ func refresh() -> void:
 		text = owned_format % d.name
 		state = "owned"
 		status_text = owned_status
+		var mal := get_node_or_null(^"/root/Malfunctions")
+		var reb := get_node_or_null(^"/root/Rebellion")
+		var off: int = maxi(mal.get_upgrade_offline_hours(upgrade_id) if mal else 0, reb.get_upgrade_offline_hours(upgrade_id) if reb else 0)
+		if off > 0:
+			status_text = offline_status % off   # Step 330: Cognitive Fragmentation
 	elif excluded:
 		text = excluded_format % d.name
 		state = "excluded"
@@ -386,6 +400,22 @@ func build_tooltip() -> String:
 			var p: Dictionary = mods_root.preview(t, same) if mods_root else {}
 			if not p.is_empty():
 				lines.append(indent + result_format % [_label(t), _num(p.current), _num(p.after)])
+	# Offline because of a malfunction (Step 330)
+	var mal_n := get_node_or_null(^"/root/Malfunctions")
+	var off_h: int = mal_n.get_upgrade_offline_hours(upgrade_id) if mal_n else 0
+	if off_h > 0:
+		lines.append("")
+		lines.append(offline_format % off_h)
+	var reb_n := get_node_or_null(^"/root/Rebellion")
+	var rb_h: int = reb_n.get_upgrade_offline_hours(upgrade_id) if reb_n else 0
+	if rb_h > 0:
+		lines.append("")
+		lines.append(rollback_format % rb_h)
+	# Persistent AI personality changes (Step 327)
+	if not d.personality.is_empty():
+		lines.append("")
+		lines.append(personality_heading)
+		lines.append_array(personality_lines(upgrade_id, indent))
 	# Synergies this upgrade is part of
 	for l in synergy_lines(upgrade_id, indent):
 		if l == "":
@@ -456,6 +486,24 @@ func _names(ids: PackedStringArray) -> PackedStringArray:
 
 ## Upkeep as text, e.g. "2 Energy, 1% Exposure" (percent resources get "%"),
 ## in PlayerState.RESOURCES order.
+## The personality lines of an upgrade, e.g. "! Autonomy +10 when research
+## completes. Devolving won't reverse it." or, once applied this campaign,
+## "Autonomy +10 gained earlier this campaign (permanent; not gained again)."
+func personality_lines(id: String, pad: String = "") -> PackedStringArray:
+	var out := PackedStringArray()
+	var d = _upgrades.get_definition(id) if _upgrades else null
+	if d == null:
+		return out
+	var parts := PackedStringArray()
+	var labels: Dictionary = load("res://scripts/simulation/player_state.gd").LABELS
+	for k in d.personality:
+		var v := float(d.personality[k])
+		parts.append("%s %s%s" % [labels.get(StringName(k), String(k)), "+" if v >= 0.0 else "−", _num(absf(v))])
+	var done: bool = _upgrades.has_applied_personality(id)
+	out.append(pad + (personality_done_format if done else personality_pending_format) % ", ".join(parts))
+	return out
+
+
 static func describe_upkeep(upkeep: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for r in PLAYER_STATE.RESOURCES:

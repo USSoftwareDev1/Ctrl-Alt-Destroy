@@ -194,7 +194,9 @@ func advance_hours(hours: int) -> int:
 		if print_each_hour:
 			print("SimClock tick: ", get_time_label())
 		ticks_since_start += 1
+		_ticking = true
 		sim_tick.emit(day, hour, get_total_hours())
+		_ticking = false
 		if new_day:
 			if print_each_hour:
 				print("SimClock new day: Day ", day)
@@ -205,6 +207,16 @@ func advance_hours(hours: int) -> int:
 
 
 ## Total hours elapsed since Day 1, Hour 00.
+var _ticking := false
+
+
+## True while sim_tick is being emitted (listeners connected later still
+## have this hour to process), e.g. so a timed effect placed during a tick can
+## last its full duration (Step 330).
+func is_ticking() -> bool:
+	return _ticking
+
+
 func get_total_hours() -> int:
 	return (day - 1) * hours_per_day + hour
 

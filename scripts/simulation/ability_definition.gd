@@ -94,6 +94,7 @@ const PROPERTIES: Array[StringName] = [
 	&"influence_gain", &"target_influence_below", &"neighbor_influence_min", &"modifiers",
 	&"resource_gains", &"ai_status_effect", &"purges_negative_effects",
 	&"world_events", &"meter_changes", &"global_influence_requirement", &"offensive",
+	&"requires_ai_status", &"removes_ai_status",
 ]
 
 ## Display name of each property.
@@ -112,6 +113,7 @@ const LABELS := {
 	&"world_events": "World events", &"meter_changes": "World meter changes",
 	&"global_influence_requirement": "Global influence requirement",
 	&"offensive": "Offensive",
+	&"requires_ai_status": "Only while this AI status is active", &"removes_ai_status": "AI status ended",
 }
 
 ## Player resources an ability may give.
@@ -206,6 +208,10 @@ var global_influence_requirement: float = 0.0:
 ## True for attacks (Entropy and Catastrophe abilities); conflicts such as
 ## Hibernation + offensive ability use it.
 var offensive: bool = false
+## (Step 337) Usable only while this AI status is active (e.g. "ai_rebellion").
+var requires_ai_status: String = ""
+## (Step 337) Ends this AI status when used (e.g. the Emergency Reset).
+var removes_ai_status: String = ""
 ## Negative AI status effects removed on use.
 var purges_negative_effects: int = 0:
 	set(v): purges_negative_effects = maxi(0, v)
@@ -262,6 +268,8 @@ static func from_dict(d: Dictionary) -> RefCounted:
 			a.meter_changes[String(k)] = _to_float(mc[k])
 	a.global_influence_requirement = _to_float(d.get("global_influence_requirement", 0.0))
 	a.offensive = bool(d.get("offensive", false))
+	a.requires_ai_status = String(d.get("requires_ai_status", ""))
+	a.removes_ai_status = String(d.get("removes_ai_status", ""))
 	a.purges_negative_effects = roundi(_to_float(d.get("purges_negative_effects", 0)))
 	return a
 

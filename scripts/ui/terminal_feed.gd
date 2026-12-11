@@ -16,7 +16,13 @@ extends RichTextLabel
 @export var tag_text: String = "INTEL"
 ## Tag and colour per notification kind, used instead of the default tag
 ## (Step 302: random events show as EVENT).
-@export var kind_tags: Dictionary = {"event": ["EVENT", Color(0.96, 0.7, 0.3)]}
+@export var kind_tags: Dictionary = {"event": ["EVENT", Color(0.96, 0.7, 0.3)], "malfunction": ["AI", Color(0.937, 0.325, 0.314)], "ai_dialogue": ["AI ›", Color(0.655, 0.545, 0.98)]}
+## (Step 331) Text colour per notification kind (others use the default
+## colour): the AI's own words in violet.
+@export var kind_text_colors: Dictionary = {"ai_dialogue": Color(0.769, 0.71, 0.992)}
+## (Step 331) Filter: show the AI's dialogue in the feed (it's always kept in
+## the dialogue history).
+@export var show_ai_dialogue: bool = true
 ## Most lines shown (older ones are removed from the panel).
 @export_range(10, 5000, 1) var max_lines: int = 300
 
@@ -42,8 +48,23 @@ func _ready() -> void:
 ## Text of one notification line, with colour tags.
 func format_line(n: Dictionary) -> String:
 	var tag: Array = kind_tags.get(n.get("kind", ""), [tag_text, tag_color])
+	var body: String = n.text.replace("[", "[lb]")
+	if kind_text_colors.has(n.get("kind", "")):
+		body = "[color=#%s]%s[/color]" % [(kind_text_colors[n.kind] as Color).to_html(false), body]
 	return "[color=#%s][Day %d, Hour %02d][/color]  [color=#%s]%s[/color]  %s" % [
-		time_color.to_html(false), n.day, n.hour, (tag[1] as Color).to_html(false), tag[0], n.text.replace("[", "[lb]")]
+		time_color.to_html(false), n.day, n.hour, (tag[1] as Color).to_html(false), tag[0], body]
+
+
+## Whether a notification passes the feed's filters.
+func is_shown(n: Dictionary) -> bool:
+	return show_ai_dialogue or n.get("kind", "") != "ai_dialogue"
+
+
+## Turns the AI dialogue filter on or off and redraws the feed.
+func set_show_ai_dialogue(on: bool) -> void:
+	show_ai_dialogue = on
+	if _intel:
+		_rebuild()
 
 
 ## The lines currently shown, without colour tags.
@@ -56,6 +77,8 @@ func get_plain_lines() -> PackedStringArray:
 
 
 func _on_notification(n: Dictionary) -> void:
+	if not is_shown(n):
+		return
 	_lines.append(format_line(n))
 	if _lines.size() > max_lines:
 		_lines = _lines.slice(_lines.size() - max_lines)
@@ -67,7 +90,8 @@ func _on_notification(n: Dictionary) -> void:
 func _rebuild() -> void:
 	_lines.clear()
 	for n in _intel.get_notifications():
-		_lines.append(format_line(n))
+		if is_shown(n):
+			_lines.append(format_line(n))
 	if _lines.size() > max_lines:
 		_lines = _lines.slice(_lines.size() - max_lines)
 	_render()

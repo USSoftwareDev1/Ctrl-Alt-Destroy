@@ -170,6 +170,62 @@
       "source": "Step 324",
       "phase": "Phases 17 and 18 (endgame; outcomes only through the GameOutcomeManager)",
       "note": "An endgame narrative branch for later phases to read. It activates no endgame, countdown or outcome; the 75% Global Collapse endgame threshold (Step 344) is unchanged."
+    },
+    {
+      "id": "personality_applied",
+      "kind": "save",
+      "what": "Upgrades' record of which persistent AI personality changes have been applied this campaign (get_personality_applied / restore_personality_applied)",
+      "source": "Step 327",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the upgrades, or an upgrade could grant its Autonomy again after loading."
+    },
+    {
+      "id": "integrity_volatility",
+      "kind": "save",
+      "what": "Player.integrity_volatility: the part of Volatility added by low AI Integrity, tracked separately from other sources",
+      "source": "Step 328",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the player so the Integrity-driven part keeps recovering at its own rate after loading."
+    },
+    {
+      "id": "malfunction_state",
+      "kind": "save",
+      "what": "Player's malfunction cooldown and history (get_malfunction_state / restore_malfunction_state)",
+      "source": "Step 329",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the player so the cooldown and history survive loading."
+    },
+    {
+      "id": "malfunction_consequences",
+      "kind": "save",
+      "what": "Malfunctions' held state (get_state / restore_state): resources locked by Resource Lock and the upgrade disabled by Cognitive Fragmentation (their timers are the AI status effects')",
+      "source": "Step 330",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it with the player so locked resources come back and the upgrade comes back online after loading."
+    },
+    {
+      "id": "ai_dialogue_state",
+      "kind": "save",
+      "what": "AIDialogue's history, per-line cooldowns, once-per-campaign lines and global cooldown (get_state / restore_state)",
+      "source": "Step 331",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it so lines keep their cooldowns and once-only lines never repeat after loading."
+    },
+    {
+      "id": "milestones_reached",
+      "kind": "save",
+      "what": "Milestones reached this campaign (Milestones.get_reached / restore_reached)",
+      "source": "Step 332",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it so milestones (and the AI comments on them) never repeat after loading."
+    },
+    {
+      "id": "rebellion_rollback",
+      "kind": "save",
+      "what": "Rebellion.get_state / restore_state: upgrades taken offline by the Emergency Reset (their timer is the core_rollback AI status)",
+      "source": "Step 337",
+      "phase": "Saving and loading (not yet scheduled)",
+      "note": "Save it so rolled-back upgrades come back online after loading."
     }
   ]
 }

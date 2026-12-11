@@ -20,6 +20,39 @@ extends Resource
 ## Visibility of the player's activity at the start (percent, 0–100).
 @export_range(0.0, 100.0, 0.1) var start_exposure: float = 0.0
 
+@export_group("AI characteristics")
+## (Phase 16, Step 325) The AI's characteristics at the start (0–100 each).
+## How independently the AI behaves.
+@export_range(0.0, 100.0, 0.1) var start_autonomy: float = 0.0
+## Likelihood of unexpected fictional effects.
+@export_range(0.0, 100.0, 0.1) var start_volatility: float = 0.0
+## Willingness to keep following the player's commands.
+@export_range(0.0, 100.0, 0.1) var start_loyalty: float = 100.0
+
+@export_group("Volatility from low AI Integrity")
+## (Step 328) A recoverable operational condition, kept separate from every
+## other source of Volatility. Below this AI Integrity (percent of its current
+## effective maximum) the Integrity-driven Volatility target rises in
+## proportion: 0 at the threshold, volatility_integrity_max at 0%.
+@export_range(0.0, 100.0, 0.1) var volatility_integrity_threshold: float = 50.0
+## Integrity-driven Volatility target at 0% AI Integrity.
+@export_range(0.0, 100.0, 0.1) var volatility_integrity_max: float = 50.0
+## Most the Integrity-driven part can rise in one simulated hour.
+@export_range(0.0, 100.0, 0.01) var volatility_rise_per_hour: float = 0.5
+## Most it can fall in one simulated hour (slower, so restoring Integrity
+## doesn't instantly erase the effects of prolonged instability).
+@export_range(0.0, 100.0, 0.01) var volatility_fall_per_hour: float = 0.25
+
+@export_group("AI malfunctions")
+## (Step 329) Chance of a fictional AI malfunction each simulated hour at
+## Volatility 100 (0–1): the hourly chance is Volatility ÷ 100 × this, then
+## × the malfunction_chance modifier (e.g. ×1.5 with Low Integrity +
+## Synthetic Consciousness), kept within 0–100%.
+@export_range(0.0, 1.0, 0.001) var malfunction_chance_at_full_volatility: float = 0.02
+## Simulated hours after a malfunction before another can occur (the
+## cooldown starts only when one occurs).
+@export_range(0, 1000, 1) var malfunction_cooldown_hours: int = 24
+
 @export_group("Starting country")
 ## AI influence given to the country the player chooses to start in.
 @export_range(0.0, 100.0, 0.1) var starting_influence: float = 5.0

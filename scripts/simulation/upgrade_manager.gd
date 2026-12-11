@@ -90,6 +90,9 @@ signal level_gained(upgrade_id: String, level: int, reason: String)
 signal level_lost(upgrade_id: String, level: int, reason: String)
 ## Emitted when owned upgrades are cleared for a new game.
 signal owned_reset()
+## A persistent AI personality change was applied (Step 327): the upgrade
+## and what actually changed {characteristic: amount}.
+signal personality_applied(upgrade_id: String, changes: Dictionary)
 ## Emitted when an owned upgrade is disabled (its effects switched off) or
 ## enabled again; `reason` is e.g. "Disabled <name>".
 signal disabled_changed(upgrade_id: String, disabled: bool, reason: String)
@@ -114,6 +117,7 @@ var _order := PackedStringArray()     # ids in file order
 var _problems := PackedStringArray()
 var _levels := {}                     # id -> owned level (only ids above 0)
 var _research := {}                   # id -> simulated hours left (only ids researching)
+var _personality_done := {}           # id -> {"changes": {characteristic: amount actually applied}} (Step 327)
 var _paid := {}                       # id -> Data paid for each owned/researching level, oldest first
 var _registered_ids := {}             # ids whose modifiers are registered with Modifiers
 var _disabled := {}                   # owned ids whose effects are switched off
@@ -415,6 +419,7 @@ func purchase(id: String) -> bool:
 		return true
 	_levels[id] = get_level(id) + 1
 	_register_modifiers(id)
+	_apply_personality(id)
 	upgrade_purchased.emit(id, _levels[id])
 	level_gained.emit(id, _levels[id], reason)
 	return true
@@ -520,6 +525,7 @@ func advance_research() -> void:
 			_research.erase(id)
 			_levels[id] = get_level(id) + 1
 			_register_modifiers(id)
+			_apply_personality(id)
 			research_completed.emit(id, _levels[id])
 			level_gained.emit(id, _levels[id], RESEARCHED_REASON % _defs[id].name)
 	research_progressed.emit()
@@ -596,16 +602,34 @@ func get_owned_ids() -> PackedStringArray:
 ## registers them again. Returns false (and changes nothing) if the upgrade
 ## isn't owned, or is already in that state. Upkeep is still charged while
 ## disabled. Disabled upgrades are cleared on a new game.
-func set_disabled(id: String, disabled: bool) -> bool:
-	if get_level(id) < 1 or is_disabled(id) == disabled:
+## (Step 330) Disabling is tracked per reason ("" = the general switch;
+## "malfunction" = Cognitive Fragmentation, …): the upgrade stays disabled
+## while any reason remains, so removing one reason never re-enables an
+## upgrade something else still disables. Returns true if that reason
+## changed; disabled_changed fires only when the upgrade actually switches.
+func set_disabled(id: String, disabled: bool, reason: String = "") -> bool:
+	if get_level(id) < 1:
 		return false
+	var reasons: Dictionary = _disabled.get(id, {})
+	if reasons.has(reason) == disabled:
+		return false
+	var was := is_disabled(id)
 	if disabled:
-		_disabled[id] = true
+		reasons[reason] = true
+		_disabled[id] = reasons
 	else:
-		_disabled.erase(id)
-	_register_modifiers(id)
-	disabled_changed.emit(id, disabled, (DISABLED_REASON if disabled else ENABLED_REASON) % _defs[id].name)
+		reasons.erase(reason)
+		if reasons.is_empty():
+			_disabled.erase(id)
+	if was != is_disabled(id):
+		_register_modifiers(id)
+		disabled_changed.emit(id, disabled, (DISABLED_REASON if disabled else ENABLED_REASON) % _defs[id].name)
 	return true
+
+
+## Why an owned upgrade is disabled (its reasons; [] if it isn't).
+func get_disabled_reasons(id: String) -> Array:
+	return _disabled.get(id, {}).keys()
 
 
 ## True if the upgrade is owned but disabled (its effects switched off).
@@ -663,6 +687,7 @@ func clear_owned() -> void:
 	_disabled.clear()
 	_research.clear()
 	_paid.clear()
+	_personality_done.clear()   # a new campaign
 	owned_reset.emit()
 
 
@@ -698,3 +723,42 @@ func _find_prerequisite_loops() -> Array:
 		if state.get(id, 0) == 0:
 			visit.call(visit, id)
 	return loops
+
+
+# ---- persistent AI personality changes (Phase 16, Step 327) -----------------
+
+## Applies an upgrade's personality changes the first time its research
+## completes in this campaign (never again: not on later levels, not after
+## devolving and buying it again). They change the stored characteristic
+## (PlayerState, kept within 0–100), so devolving or disabling the upgrade
+## never reverses them. Returns what actually changed.
+func _apply_personality(id: String) -> Dictionary:
+	var d = _defs.get(id)
+	if d == null or d.personality.is_empty() or _personality_done.has(id):
+		return {}
+	var player := get_node_or_null(^"/root/Player")
+	var s = player.get_state() if player else null
+	if s == null:
+		return {}
+	var applied := {}
+	for k in d.personality:
+		var before: float = s.get_value(StringName(k))
+		var after: float = s.change_value(StringName(k), float(d.personality[k]), "Upgrade: %s (permanent)" % d.name)
+		applied[k] = after - before
+	_personality_done[id] = {"changes": applied}
+	personality_applied.emit(id, applied.duplicate())
+	return applied
+
+
+## Whether the upgrade has already applied its personality changes this campaign.
+func has_applied_personality(id: String) -> bool:
+	return _personality_done.has(id)
+
+
+## Every applied personality change this campaign (for saving): id -> {"changes"}.
+func get_personality_applied() -> Dictionary:
+	return _personality_done.duplicate(true)
+
+
+func restore_personality_applied(done: Dictionary) -> void:
+	_personality_done = done.duplicate(true)

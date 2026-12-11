@@ -35,6 +35,7 @@ func _ok(v: float) -> bool:
 
 func _init() -> void:
 	await process_frame
+	root.get_node("EventManager").load_entries([])   # random events off (Phase 16 AI requests pause the clock until answered)
 	var clock: Node = root.get_node("SimClock")
 	clock.print_each_hour = false
 	var ws: Node = root.get_node("WorldState")

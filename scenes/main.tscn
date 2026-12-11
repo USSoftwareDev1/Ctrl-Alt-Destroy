@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=42 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -40,6 +40,7 @@
 [ext_resource type="Script" path="res://scripts/ui/event_choice_dialog.gd" id="40_eventchoice"]
 [ext_resource type="Script" path="res://scripts/ui/event_popup.gd" id="41_eventpopup"]
 [ext_resource type="Script" path="res://scripts/ui/event_history_panel.gd" id="42_eventhistory"]
+[ext_resource type="Script" path="res://scripts/ui/ai_diagnostics_panel.gd" id="43_aidiag"]
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -646,7 +647,7 @@ text = "DEBUG  Modifiers"
 script = ExtResource("18_dbgpbtn")
 panel = NodePath("../../DebugModifierInspector")
 
-[node name="SynergiesButton" type="Button" parent="DisplayArea/AILabView" node_paths=PackedStringArray("panel")]
+[node name="SynergiesButton" type="Button" parent="DisplayArea/AILabView" node_paths=PackedStringArray("panel", "exclusive_with")]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -660,6 +661,23 @@ tooltip_text = "Show every synergy (bonuses for owning certain upgrades together
 text = "Synergies & Conflicts"
 script = ExtResource("18_dbgpbtn")
 panel = NodePath("../SynergiesPanel")
+exclusive_with = [NodePath("../AIDiagnosticsPanel")]
+
+[node name="AIDiagnosticsButton" type="Button" parent="DisplayArea/AILabView" node_paths=PackedStringArray("panel", "exclusive_with")]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -264.0
+offset_top = 60.0
+offset_right = -24.0
+offset_bottom = 96.0
+grow_horizontal = 0
+tooltip_text = "Show the AI's Autonomy, Volatility and Loyalty, and the effects acting on it right now"
+text = "AI Diagnostics"
+script = ExtResource("18_dbgpbtn")
+panel = NodePath("../AIDiagnosticsPanel")
+exclusive_with = [NodePath("../SynergiesPanel")]
 
 [node name="SynergiesPanel" type="PanelContainer" parent="DisplayArea/AILabView"]
 visible = false
@@ -669,12 +687,28 @@ anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -664.0
-offset_top = 64.0
+offset_top = 108.0
 offset_right = -24.0
 offset_bottom = -24.0
 grow_horizontal = 0
 grow_vertical = 2
 script = ExtResource("34_synpanel")
+
+[node name="AIDiagnosticsPanel" type="PanelContainer" parent="DisplayArea/AILabView" node_paths=PackedStringArray("resource_bar")]
+visible = false
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -544.0
+offset_top = 108.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 2
+script = ExtResource("43_aidiag")
+resource_bar = NodePath("../../../ResourceBar/Resources")
 
 [node name="SynergyToast" type="PanelContainer" parent="."]
 visible = false

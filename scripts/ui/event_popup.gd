@@ -34,12 +34,17 @@ func _ready() -> void:
 	_ev.popup_dismissed.connect(func(_p): _show_current())
 	_ev.choice_queued.connect(func(_c): _show_current())
 	_ev.choice_resolved.connect(func(_c, _o): _show_current())
+	# Step 332: only the Dismiss button ever takes the mouse; the panel decides the rest
+	for c in find_children("*", "Control", true, false):
+		if not c is BaseButton:
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_show_current()
 
 
 func _build() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 8)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE   # the panel itself decides whether it blocks
 	add_child(box)
 	head_label = Label.new()
 	head_label.name = "Head"
@@ -81,7 +86,11 @@ func _show_current() -> void:
 	visible = not _popup.is_empty()
 	if not visible:
 		return
-	head_label.text = "INTELLIGENCE REPORT" + ("  —  time paused until dismissed" if _popup.pause else "")
+	# Step 332: an AI transmission never blocks the game: clicks and the mouse
+	# wheel go through it to the map (only Dismiss takes clicks), and Esc is
+	# left for whatever else is open. Intelligence reports block as before.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if is_transmission() else Control.MOUSE_FILTER_STOP
+	head_label.text = ("AI TRANSMISSION" if is_transmission() else "INTELLIGENCE REPORT") + ("  —  time paused until dismissed" if _popup.pause else "")
 	title_label.text = _popup.event
 	where_label.text = _popup.where + ("" if _popup.parent == "" else "  ·  follow-up of " + _popup.parent)
 	description_label.text = _popup.description
@@ -103,7 +112,12 @@ func dismiss() -> void:
 		_ev.dismiss_popup(int(_popup.id))
 
 
+## True while the popup shows an AI transmission (Step 331).
+func is_transmission() -> bool:
+	return _popup.get("kind", "") == "ai"
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed(&"ui_cancel"):
+	if visible and not is_transmission() and event.is_action_pressed(&"ui_cancel"):
 		dismiss()
 		get_viewport().set_input_as_handled()

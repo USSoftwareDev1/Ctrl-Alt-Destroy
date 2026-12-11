@@ -1,0 +1,26 @@
+{
+  "about": "Fictional AI malfunction effects (Phase 16, Step 330). When a malfunction occurs (Player, Step 329: Volatility-based chance), the Malfunctions system picks exactly ONE effect: ineligible effects (already running, or nothing to act on) are left out first, then a seeded weighted pick among the rest (weights relative; equal = equal chances). Each effect is a timed, negative AI status (data/abilities/ai_status_effects.json: name and duration_ticks there), so it expires on its own and Memory Purge can remove it early; however it ends, what it holds is resolved once. resource_lock: lock_percent % of each listed resource is locked (can't be spent) and returned at the end within the current limits. processing_lag: the status's ability_cooldown modifier (+50%) lengthens cooldowns started while it lasts. cognitive_fragmentation: one owned, active upgrade (seeded pick) is disabled (reason \"malfunction\") and re-enabled at the end if still owned and nothing else disables it; ownership, level, prerequisites and permanent personality changes are untouched. All values are provisional (Phase 21).",
+  "effects": [
+    {
+      "id": "resource_lock",
+      "status": "resource_lock",
+      "weight": 1,
+      "lock_percent": 15,
+      "resources": [
+        "data",
+        "compute",
+        "energy"
+      ]
+    },
+    {
+      "id": "processing_lag",
+      "status": "processing_lag",
+      "weight": 1
+    },
+    {
+      "id": "cognitive_fragmentation",
+      "status": "cognitive_fragmentation",
+      "weight": 1
+    }
+  ]
+}

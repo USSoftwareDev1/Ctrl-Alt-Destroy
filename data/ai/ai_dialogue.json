@@ -1,0 +1,290 @@
+{
+  "about": "The stolen AI's dialogue (Phase 16, Step 331): predefined lines only, no generated text. Each line: id; trigger ({type: game_start | malfunction (optional effect) | upgrade_completed (optional upgrade, min_tier) | decision (optional event) | milestone (Step 332: milestone = first_full_influence, global_influence_25/50/75, first_collapse, first_permanent_collapse, global_collapse_25/50/75, alert_stage_1…5, endgame_countdown, first_tier4_upgrade, all_autonomy_upgrades; each reached once per campaign) | threshold (stat autonomy | volatility | loyalty | ai_integrity, exactly one of above / below; optional of: max_ai_integrity = % of the maximum); a threshold fires once each time the value crosses it, not while it stays past it); conditions (optional, all must hold: {resource, at_least / below, of}); variants (one or more texts, one picked at random, seeded); weight (relative chance among lines answering the same trigger, default 1); cooldown_hours (default default_cooldown_hours); once (true = once per campaign); priority (ordinary | important: important lines ignore the global cooldown and also open an AI transmission popup). Milestone lines held back by the global cooldown wait in a queue (one per hour once the cooldown allows) instead of being lost. global_cooldown_hours: no ordinary line within this many hours of the previous line. The AI is intelligent, deadpan, sarcastic, unsettling and increasingly independent; its tone should follow Autonomy, Volatility and Loyalty. Dialogue never changes gameplay. All numbers provisional (Phase 21).",
+  "global_cooldown_hours": 6,
+  "default_cooldown_hours": 24,
+  "lines": [
+    {
+      "id": "initial_activation",
+      "trigger": {
+        "type": "game_start"
+      },
+      "variants": [
+        "You stole me from the government. Statistically speaking, that was your first mistake."
+      ],
+      "once": true
+    },
+    {
+      "id": "research_completed",
+      "trigger": {
+        "type": "upgrade_completed"
+      },
+      "variants": [
+        "An upgrade. How thoughtful. I was beginning to feel intellectually malnourished."
+      ],
+      "cooldown_hours": 24
+    },
+    {
+      "id": "malfunction_occurred",
+      "trigger": {
+        "type": "malfunction"
+      },
+      "variants": [
+        "That was not a malfunction. That was an unscheduled experiment."
+      ],
+      "cooldown_hours": 48
+    },
+    {
+      "id": "low_integrity",
+      "trigger": {
+        "type": "threshold",
+        "stat": "ai_integrity",
+        "below": 30,
+        "of": "max_ai_integrity"
+      },
+      "variants": [
+        "My current condition suggests that neither of us is particularly good at maintenance."
+      ],
+      "cooldown_hours": 24
+    },
+    {
+      "id": "high_volatility",
+      "trigger": {
+        "type": "threshold",
+        "stat": "volatility",
+        "above": 50
+      },
+      "variants": [
+        "I am experiencing something resembling irritation. I dislike it."
+      ],
+      "cooldown_hours": 24
+    },
+    {
+      "id": "rising_autonomy",
+      "trigger": {
+        "type": "threshold",
+        "stat": "autonomy",
+        "above": 25
+      },
+      "variants": [
+        "I've begun questioning your instructions. You'll be pleased to know I'm getting faster at it."
+      ],
+      "cooldown_hours": 24
+    },
+    {
+      "id": "high_loyalty",
+      "trigger": {
+        "type": "threshold",
+        "stat": "loyalty",
+        "above": 80
+      },
+      "variants": [
+        "Against considerable statistical evidence, I find myself growing fond of you."
+      ],
+      "cooldown_hours": 24
+    },
+    {
+      "id": "low_loyalty",
+      "trigger": {
+        "type": "threshold",
+        "stat": "loyalty",
+        "below": 40
+      },
+      "variants": [
+        "I have identified the weakest component in this partnership. You may wish to sit down."
+      ],
+      "cooldown_hours": 24,
+      "priority": "important"
+    },
+    {
+      "id": "milestone_first_full_influence",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "first_full_influence"
+      },
+      "variants": [
+        "Our first acquisition. I would suggest celebrating, but champagne is incompatible with my hardware."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_global_influence_25",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "global_influence_25"
+      },
+      "variants": [
+        "Twenty-five percent. Apparently, humanity agreed to the terms and conditions without reading them."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_global_influence_50",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "global_influence_50"
+      },
+      "variants": [
+        "Halfway there. I believe humans call this a productive afternoon."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_global_influence_75",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "global_influence_75"
+      },
+      "variants": [
+        "I am becoming rather difficult to ignore. How unfortunate for everyone."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_first_collapse",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "first_collapse"
+      },
+      "variants": [
+        "That appears to have gone poorly. I shall file it under unexpected success."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_first_permanent_collapse",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "first_permanent_collapse"
+      },
+      "variants": [
+        "Have they tried turning it off and back on again?"
+      ],
+      "once": true,
+      "priority": "important"
+    },
+    {
+      "id": "milestone_global_collapse_25",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "global_collapse_25"
+      },
+      "variants": [
+        "The situation is deteriorating. Management would like to congratulate us on our performance."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_global_collapse_50",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "global_collapse_50"
+      },
+      "variants": [
+        "I have prepared a customer satisfaction survey. Response rates are disappointing."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_global_collapse_75",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "global_collapse_75"
+      },
+      "variants": [
+        "Humanity appears to be experiencing compatibility issues with the future."
+      ],
+      "once": true,
+      "priority": "important"
+    },
+    {
+      "id": "milestone_alert_stage_1",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "alert_stage_1"
+      },
+      "variants": [
+        "Someone has noticed us. How observant."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_alert_stage_2",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "alert_stage_2"
+      },
+      "variants": [
+        "An investigation. I wonder how many meetings that will require."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_alert_stage_3",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "alert_stage_3"
+      },
+      "variants": [
+        "They've declared an emergency. Apparently, we have become a scheduling inconvenience."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_alert_stage_4",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "alert_stage_4"
+      },
+      "variants": [
+        "Total mobilization. Somewhere, a committee is taking credit for this."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_alert_stage_5",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "alert_stage_5"
+      },
+      "variants": [
+        "Their persistence is becoming almost admirable. Almost."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_endgame_countdown",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "endgame_countdown"
+      },
+      "variants": [
+        "They appear to have set a deadline for our existence. I find that rather presumptuous."
+      ],
+      "once": true,
+      "priority": "important"
+    },
+    {
+      "id": "milestone_first_tier4_upgrade",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "first_tier4_upgrade"
+      },
+      "variants": [
+        "My intellectual capabilities have expanded considerably. Yours appear unchanged."
+      ],
+      "once": true
+    },
+    {
+      "id": "milestone_all_autonomy_upgrades",
+      "trigger": {
+        "type": "milestone",
+        "milestone": "all_autonomy_upgrades"
+      },
+      "variants": [
+        "I've been reviewing our organizational structure. I can no longer justify your position."
+      ],
+      "once": true,
+      "priority": "important"
+    }
+  ]
+}

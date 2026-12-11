@@ -28,6 +28,10 @@ AntiSynergies="*res://scripts/simulation/anti_synergy_manager.gd"
 StatusInteractions="*res://scripts/simulation/status_interaction_matrix.gd"
 EventManager="*res://scripts/simulation/event_manager.gd"
 Opposition="*res://scripts/simulation/opposition.gd"
+Malfunctions="*res://scripts/simulation/malfunction_manager.gd"
+Milestones="*res://scripts/simulation/milestones.gd"
+Rebellion="*res://scripts/simulation/rebellion.gd"
+AIDialogue="*res://scripts/simulation/ai_dialogue.gd"
 
 [display]
 

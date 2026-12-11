@@ -86,13 +86,20 @@ extends RefCounted
 ##   unlock_opposition_ability  (Step 322) "" or the id of an opposition
 ##                ability marked event_unlock: the event unlocks it (never
 ##                uses it); not eligible once it is unlocked
+##   ai_request   (Step 333) true = a request from the stolen AI (a choice
+##                event shown as AN AI REQUEST); options may carry personality
+##                changes (below)
+##   ai_status    (Step 335) "" or an AI status effect the event places when it
+##                occurs (e.g. "ai_rebellion")
+##   option "personality"  (Step 334) persistent changes to the AI's
+##                characteristics when that option is chosen, e.g. {"loyalty": 5}
 ##   sets_flag    (Step 324) "" or a narrative flag the event records for the
 ##                rest of the campaign (signal narrative_flag_set, once)
 ## Conditions (Step 321): {"type": "global", "stat": one of global_crisis_pressure,
 ## global_collapse, global_stability, global_ai_influence, "min": n and/or
 ## "max": n}: holds while that world value is at least min / at most max.
 
-const PROPERTIES: Array[StringName] = [&"name", &"description", &"probability", &"conditions", &"duration", &"effects", &"cooldown_days", &"scope", &"max_occurrences_per_day", &"crisis_modifiers", &"options", &"follow_ups", &"major", &"pause_on_popup", &"opposition_changes", &"resources", &"reveal", &"random_effects", &"start_recovery", &"activation", &"max_campaign_occurrences", &"unlock_opposition_ability", &"sets_flag"]
+const PROPERTIES: Array[StringName] = [&"name", &"description", &"probability", &"conditions", &"duration", &"effects", &"cooldown_days", &"scope", &"max_occurrences_per_day", &"crisis_modifiers", &"options", &"follow_ups", &"major", &"pause_on_popup", &"opposition_changes", &"resources", &"reveal", &"random_effects", &"start_recovery", &"activation", &"max_campaign_occurrences", &"unlock_opposition_ability", &"sets_flag", &"ai_request", &"ai_status"]
 ## Where an effect entry applies (Step 299).
 const EFFECT_SCOPES := ["world", "country"]
 ## Where an event happens (Step 297).
@@ -130,6 +137,8 @@ var max_campaign_occurrences: int = 0:
 	set(v): max_campaign_occurrences = maxi(0, v)
 var unlock_opposition_ability: String = ""
 var sets_flag: String = ""
+var ai_request: bool = false
+var ai_status: String = ""
 
 
 ## Builds a definition from a Dictionary (e.g. one entry of a JSON file).
@@ -151,7 +160,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	for o in _dict_list(d.get("options", [])):
 		e.options.append({"label": String(o.get("label", "")), "description": String(o.get("description", "")),
 			"effects": _dict_list(o.get("effects", [])), "resources": (o.get("resources", {}) as Dictionary).duplicate() if o.get("resources", {}) is Dictionary else {},
-			"follow_ups": _follow_up_list(o.get("follow_ups", [])), "opposition_changes": _number_dict(o.get("opposition_changes", {}))})
+			"follow_ups": _follow_up_list(o.get("follow_ups", [])), "opposition_changes": _number_dict(o.get("opposition_changes", {})), "personality": _number_dict(o.get("personality", {}))})
 	e.follow_ups = _follow_up_list(d.get("follow_ups", []))
 	e.major = bool(d.get("major", false))
 	e.pause_on_popup = bool(d.get("pause_on_popup", false))
@@ -164,6 +173,8 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	e.max_campaign_occurrences = roundi(_to_float(d.get("max_campaign_occurrences", 0)))
 	e.unlock_opposition_ability = String(d.get("unlock_opposition_ability", ""))
 	e.sets_flag = String(d.get("sets_flag", ""))
+	e.ai_request = bool(d.get("ai_request", false))
+	e.ai_status = String(d.get("ai_status", ""))
 	e.max_occurrences_per_day = roundi(_to_float(d.get("max_occurrences_per_day", DEFAULT_MAX_OCCURRENCES.get(e.scope, 3))))
 	return e
 
@@ -172,7 +183,7 @@ static func from_dict(d: Dictionary) -> RefCounted:
 func to_dict() -> Dictionary:
 	return {"name": name, "description": description, "probability": probability,
 		"conditions": conditions.duplicate(true), "duration": duration, "effects": effects.duplicate(true), "cooldown_days": cooldown_days,
-		"scope": scope, "max_occurrences_per_day": max_occurrences_per_day, "crisis_modifiers": crisis_modifiers, "options": options.duplicate(true), "follow_ups": follow_ups.duplicate(true), "major": major, "pause_on_popup": pause_on_popup, "opposition_changes": opposition_changes.duplicate(), "resources": resources.duplicate(), "reveal": reveal, "random_effects": random_effects.duplicate(true), "start_recovery": start_recovery.duplicate(), "activation": activation, "max_campaign_occurrences": max_campaign_occurrences, "unlock_opposition_ability": unlock_opposition_ability, "sets_flag": sets_flag}
+		"scope": scope, "max_occurrences_per_day": max_occurrences_per_day, "crisis_modifiers": crisis_modifiers, "options": options.duplicate(true), "follow_ups": follow_ups.duplicate(true), "major": major, "pause_on_popup": pause_on_popup, "opposition_changes": opposition_changes.duplicate(), "resources": resources.duplicate(), "reveal": reveal, "random_effects": random_effects.duplicate(true), "start_recovery": start_recovery.duplicate(), "activation": activation, "max_campaign_occurrences": max_campaign_occurrences, "unlock_opposition_ability": unlock_opposition_ability, "sets_flag": sets_flag, "ai_request": ai_request, "ai_status": ai_status}
 
 
 func copy() -> RefCounted:
@@ -212,6 +223,13 @@ func validate() -> PackedStringArray:
 	for s in opposition_changes:
 		if not StringName(s) in opp_stats:
 			out.append("event \"%s\": unknown opposition statistic \"%s\"" % [name, s])
+	var chars: Array = load("res://scripts/simulation/player_state.gd").CHARACTERISTICS
+	for o in options:
+		for k in o.get("personality", {}):
+			if not StringName(k) in chars:
+				out.append("event \"%s\": option \"%s\" changes unknown characteristic \"%s\" (autonomy, volatility, loyalty)" % [name, o.label, k])
+	if ai_request and options.size() != 2:
+		out.append("event \"%s\": an AI request needs two options (accept, reject)" % name)
 	for o in options:
 		for s in o.opposition_changes:
 			if not StringName(s) in opp_stats:

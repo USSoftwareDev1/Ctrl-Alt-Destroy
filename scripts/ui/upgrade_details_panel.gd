@@ -148,6 +148,10 @@ func refresh() -> void:
 		_set_btn(buy_button, buy_format % cost)
 	var have: float = _player.get_state().data if _player and _player.get_state() else 0.0
 	buy_button.disabled = not (n.state == "available" and have >= price)
+	# Step 327: warn before buying that the AI's personality changes for good
+	buy_button.tooltip_text = ""
+	if not d.personality.is_empty() and not _upgrades.has_applied_personality(id):
+		buy_button.tooltip_text = "Warning: " + n.personality_lines(id)[0].trim_prefix("! ")
 	_set_btn(devolve_button, devolve_format % _num(_upgrades.get_refund(id)))
 	devolve_button.disabled = not _upgrades.can_devolve(id)
 	var why := ""

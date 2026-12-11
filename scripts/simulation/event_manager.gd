@@ -173,6 +173,8 @@ var _picked := {}              # event name -> the random effect its latest occu
 var _campaign_counts := {}     # event name -> occurrences this campaign (Step 321)
 var _flags := {}               # narrative flag -> {"event", "day", "time"} (Step 324)
 ## World values a "global" condition can test (Step 321) -> WorldState function.
+## (Step 335) The AI's values a "player" condition can test.
+const PLAYER_CONDITION_STATS := ["autonomy", "volatility", "loyalty", "ai_integrity"]
 const GLOBAL_CONDITION_STATS := {"global_crisis_pressure": "get_global_crisis_pressure", "global_collapse": "get_global_collapse",
 	"global_stability": "get_global_stability", "global_ai_influence": "get_global_ai_influence"}
 var _next_leak_id := 1
@@ -256,7 +258,9 @@ func load_entries(entries: Array, default_cooldown = 7) -> void:
 ## Whether this version can check a condition entry (Step 321): a "global"
 ## condition on one of GLOBAL_CONDITION_STATS with a numeric min and/or max.
 func is_condition_supported(condition: Dictionary) -> bool:
-	if String(condition.get("type", "")) != "global" or not GLOBAL_CONDITION_STATS.has(String(condition.get("stat", ""))):
+	var ty := String(condition.get("type", ""))
+	var st := String(condition.get("stat", ""))
+	if not ((ty == "global" and GLOBAL_CONDITION_STATS.has(st)) or (ty == "player" and st in PLAYER_CONDITION_STATS)):
 		return false
 	var has_bound := false
 	for k in ["min", "max"]:
@@ -273,6 +277,10 @@ func is_condition_supported(condition: Dictionary) -> bool:
 func is_eligible(def: RefCounted, country_id: String = "") -> bool:
 	if def.max_campaign_occurrences > 0 and int(_campaign_counts.get(def.name, 0)) >= def.max_campaign_occurrences:
 		return false   # Step 321: per-campaign limit reached
+	if def.ai_request:   # Step 333: the AI makes no requests before it is activated (starting country chosen)
+		var pl := get_node_or_null(^"/root/Player")
+		if pl == null or not pl.has_starting_country():
+			return false
 	if def.unlock_opposition_ability != "":
 		var opp := get_node_or_null(^"/root/Opposition")
 		if opp == null or not opp.can_unlock_ability(def.unlock_opposition_ability):
@@ -687,6 +695,17 @@ func _queue_popup(def: RefCounted, day: int, where: String, count: int, parent: 
 	popup_queued.emit(p.duplicate(true))
 
 
+## (Step 331) Queues an AI transmission (an important line of AI dialogue)
+## in the same popup queue: one at a time, behind any waiting decision,
+## dismissible, never pausing time.
+func queue_ai_transmission(text: String) -> void:
+	var p := {"id": _next_popup_id, "event": "The stolen AI", "kind": "ai", "day": _clock.day if _clock else 0,
+		"where": _clock.get_time_label() if _clock else "", "countries": 0, "parent": "", "description": text, "effects": [], "pause": false}
+	_next_popup_id += 1
+	_popups.append(p)
+	popup_queued.emit(p.duplicate(true))
+
+
 ## The popup to show now: the oldest queued one, or {} when none waits or a
 ## decision is waiting (decisions take priority).
 func get_current_popup() -> Dictionary:
@@ -797,7 +816,8 @@ func choose(choice_id: int, option: int) -> bool:
 			var before: float = s.get_value(StringName(r))
 			var after: float = s.change_value(StringName(r), get_adjusted_resource(String(r), float(all_res[r])), "Event decision: %s — %s" % [d.name, o.label])
 			applied[String(r)] = after - before
-	var record := {"option": option, "label": o.label, "resources": applied, "effects": (d.effects + o.effects).duplicate(true), "opposition": opp_applied}
+	var pers := apply_personality(d, o)
+	var record := {"option": option, "label": o.label, "resources": applied, "effects": (d.effects + o.effects).duplicate(true), "opposition": opp_applied, "personality": pers}
 	schedule_follow_ups(d, d.follow_ups + o.follow_ups, int(c.day), Array(c.get("occurrence", [c.event, c.get("country", "")])), int(c.get("depth", 0)))
 	for h in _history:
 		if int(h.get("choice_id", -1)) == choice_id:
@@ -837,6 +857,38 @@ func describe_option(event_name: String, option: int) -> Array:
 		var adj := get_adjusted_resource(String(r), v)
 		out.append({"text": "%s %s%s%s" % [labels.get(StringName(r), String(r)), "+" if v > 0.0 else "−", _num(absf(v)), "" if is_equal_approx(adj, v) else " (%s%s after modifiers)" % ["+" if adj > 0.0 else "−", _num(absf(adj))]], "kind": kind})
 	out.append_array(describe_effects(d, o.effects, o.get("opposition_changes", {})))
+	for k in o.get("personality", {}):   # Step 334: persistent personality changes
+		var pv := float(o.personality[k])
+		if is_zero_approx(pv):
+			continue
+		var good := pv > 0.0 if String(k) == "loyalty" else pv < 0.0
+		var adj_p := get_adjusted_personality(String(k), pv)
+		out.append({"text": "%s %s%s (permanent%s)" % [labels.get(StringName(k), String(k)), "+" if pv > 0.0 else "−", _num(absf(pv)), "" if is_equal_approx(adj_p, pv) else ", %s%s after modifiers" % ["+" if adj_p > 0.0 else "−", _num(absf(adj_p))]], "kind": "benefit" if good else "drawback"})
+	return out
+
+
+## (Step 339) A personality change as it applies in play: Loyalty GAINS are
+## scaled by the "loyalty_gain" modifiers (Emotional Simulation +25%);
+## everything else is unchanged.
+func get_adjusted_personality(stat: String, amount: float) -> float:
+	if stat == "loyalty" and amount > 0.0:
+		var mods := get_node_or_null(^"/root/Modifiers")
+		return amount * (maxf(0.0, mods.get_value("loyalty_gain", 1.0)) if mods else 1.0)
+	return amount
+
+
+## (Step 334) Applies a chosen option's persistent personality changes to the
+## AI (PlayerState, within 0–100), once. Returns what actually changed.
+func apply_personality(d: RefCounted, o: Dictionary) -> Dictionary:
+	var out := {}
+	var pl := get_node_or_null(^"/root/Player")
+	var s = pl.get_state() if pl else null
+	if s == null:
+		return out
+	for k in o.get("personality", {}):
+		var before: float = s.get_value(StringName(k))
+		var after: float = s.change_value(StringName(k), get_adjusted_personality(String(k), float(o.personality[k])), "%s: %s" % ["AI request" if d.ai_request else "Decision", o.label])
+		out[k] = after - before
 	return out
 
 
@@ -1151,6 +1203,10 @@ func _apply_occurrence_extras(def: RefCounted, day: int) -> void:
 		unlock_opposition_ability(def, day)
 	if def.sets_flag != "":
 		set_narrative_flag(def.sets_flag, def.name, day)
+	if def.ai_status != "":   # Step 335: e.g. the AI Rebellion status
+		var ab := get_node_or_null(^"/root/Abilities")
+		if ab:
+			ab.apply_ai_status_effect(def.ai_status, -1, "event:" + def.name)
 	if def.reveal == "next_opposition_technology":
 		reveal_next_technology(def, day)
 
@@ -1387,9 +1443,19 @@ func start_event_recovery(def: RefCounted, day: int) -> String:
 ## (WorldState) and compares it with its min and/or max (inclusive); the
 ## country doesn't matter. Unsupported conditions never hold.
 func is_condition_met(condition: Dictionary, _country_id: String = "") -> bool:
-	if not is_condition_supported(condition) or _world == null:
+	if not is_condition_supported(condition) or (_world == null and String(condition.get("type", "")) == "global"):
 		return false
-	var v: float = _world.call(GLOBAL_CONDITION_STATS[String(condition.stat)])
+	var v: float
+	if String(condition.type) == "player":   # Step 335: the AI's own values
+		var pl := get_node_or_null(^"/root/Player")
+		var ps = pl.get_state() if pl else null
+		if ps == null:
+			return false
+		v = ps.get_value(StringName(String(condition.stat)))
+		if String(condition.stat) == "ai_integrity" and condition.get("percent", false):
+			v = 0.0 if ps.max_ai_integrity <= 0.0 else 100.0 * v / ps.max_ai_integrity
+	else:
+		v = _world.call(GLOBAL_CONDITION_STATS[String(condition.stat)])
 	if condition.has("min") and v < float(condition.min):
 		return false
 	if condition.has("max") and v > float(condition.max):

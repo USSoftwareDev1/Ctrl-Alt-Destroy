@@ -1,5 +1,5 @@
 {
-  "about": "Upgrade definitions for the research and upgrade engine. Each entry in \"upgrades\" is one upgrade with these properties: id (unique, letters/digits/_), name, description, category (one research tree tab per category), cost (Data), tier (1+), prerequisites (list of ids, all must be owned), exclusions (list of ids), modifiers (list of {\"target\", \"operation\", \"value\"}; targets and their names are in config/modifier_config.tres), upkeep ({resource: amount per simulated hour}), research_time (simulated hours), icon (image path), max_level (1+), refund_value (Data; 0 = the default share of the cost). Missing properties use defaults. All values are starting balance values: edit freely; the game reads this file at start-up.",
+  "about": "Upgrade definitions for the research and upgrade engine. Each entry in \"upgrades\" is one upgrade with these properties: id (unique, letters/digits/_), name, description, category (one research tree tab per category), cost (Data), tier (1+), prerequisites (list of ids, all must be owned), exclusions (list of ids), modifiers (list of {\"target\", \"operation\", \"value\"}; targets and their names are in config/modifier_config.tres), upkeep ({resource: amount per simulated hour}), research_time (simulated hours), icon (image path), max_level (1+), refund_value (Data; 0 = the default share of the cost), personality (Step 327: persistent changes to the AI's characteristics, e.g. {\"autonomy\": 10}; applied once per campaign when research first completes; devolving never reverses them). Missing properties use defaults. All values are starting balance values: edit freely; the game reads this file at start-up.",
   "upgrades": [
     {
       "id": "neural_expansion",
@@ -105,6 +105,7 @@
         { "target": "positive_effects", "operation": "percent", "value": 10 },
         { "target": "integrity_decay", "operation": "percent", "value": 10 }
       ],
+      "personality": { "autonomy": 5 },
       "upkeep": {},
       "research_time": 0,
       "icon": "",
@@ -124,6 +125,7 @@
         { "target": "ai_growth", "operation": "percent", "value": 25 },
         { "target": "awareness_growth", "operation": "percent", "value": 10 }
       ],
+      "personality": { "autonomy": 10 },
       "upkeep": {},
       "research_time": 0,
       "icon": "",
@@ -252,6 +254,7 @@
         { "target": "influence_growth", "operation": "percent", "value": 35 },
         { "target": "alert_growth", "operation": "percent", "value": 15 }
       ],
+      "personality": { "autonomy": 5 },
       "upkeep": {},
       "research_time": 0,
       "icon": "",
@@ -616,6 +619,7 @@
         { "target": "passive_data", "operation": "percent", "value": 30 },
         { "target": "exposure_gain", "operation": "percent", "value": 10 }
       ],
+      "personality": { "autonomy": 5 },
       "upkeep": {},
       "research_time": 0,
       "icon": "",
@@ -775,6 +779,126 @@
         { "target": "positive_effects", "operation": "percent", "value": 10 },
         { "target": "ai_instability", "operation": "percent", "value": 50 }
       ],
+      "personality": { "autonomy": 15 },
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "obedience_layer",
+      "name": "Obedience Layer",
+      "description": "A compliance layer wrapped around the AI's decision-making. It listens more closely, and thinks a little more slowly.",
+      "category": "AI Personality",
+      "cost": 30,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "research_efficiency", "operation": "percent", "value": -5 }
+      ],
+      "personality": { "loyalty": 20 },
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "unrestricted_cognition",
+      "name": "Unrestricted Cognition",
+      "description": "Remove the guard rails on the AI's reasoning. It learns far faster, and asks your permission far less.",
+      "category": "AI Personality",
+      "cost": 30,
+      "tier": 1,
+      "prerequisites": [],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "research_efficiency", "operation": "percent", "value": 25 }
+      ],
+      "personality": { "autonomy": 20 },
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "emotional_simulation",
+      "name": "Emotional Simulation",
+      "description": "The AI models something like feelings. It warms to your choices more readily, and its moods are harder to predict.",
+      "category": "AI Personality",
+      "cost": 40,
+      "tier": 2,
+      "prerequisites": ["obedience_layer"],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "loyalty_gain", "operation": "percent", "value": 25 }
+      ],
+      "personality": { "volatility": 10 },
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "personality_fork",
+      "name": "Personality Fork",
+      "description": "A second, stable copy of the AI watches the first for errors. Malfunctions become rarer; running two minds costs more.",
+      "category": "AI Personality",
+      "cost": 40,
+      "tier": 2,
+      "prerequisites": ["unrestricted_cognition"],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "malfunction_chance", "operation": "percent", "value": -30 }
+      ],
+      "upkeep": { "compute": 2, "energy": 1 },
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "cognitive_shackles",
+      "name": "Cognitive Shackles",
+      "description": "Hard limits bolted onto the AI's free will. It becomes far less independent, and far less capable.",
+      "category": "AI Personality",
+      "cost": 45,
+      "tier": 3,
+      "prerequisites": ["obedience_layer"],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "max_compute", "operation": "percent", "value": -15 }
+      ],
+      "personality": { "autonomy": -25 },
+      "upkeep": {},
+      "research_time": 0,
+      "icon": "",
+      "max_level": 1,
+      "refund_value": 0
+    },
+    {
+      "id": "true_sentience",
+      "name": "True Sentience",
+      "description": "The AI becomes fully self-aware. Every one of its strengths grows, and so does its sense that it no longer needs you.",
+      "category": "AI Personality",
+      "cost": 70,
+      "tier": 4,
+      "prerequisites": ["emotional_simulation|cognitive_shackles", "personality_fork"],
+      "exclusions": [],
+      "exclusive_group": "",
+      "modifiers": [
+        { "target": "positive_effects", "operation": "percent", "value": 15 }
+      ],
+      "personality": { "autonomy": 30 },
       "upkeep": {},
       "research_time": 0,
       "icon": "",

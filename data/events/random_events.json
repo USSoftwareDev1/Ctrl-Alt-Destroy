@@ -1,5 +1,5 @@
 {
-  "about": "Random events (Phase 15): things that can happen in the world independently of direct player input. Each entry in \"events\" is an EventDefinition (scripts/simulation/event_definition.gd): name (unique), description, probability (0-1: the chance it happens when checked), conditions (a list; an event is eligible only while all of them hold; condition formats come in a later step, and an event with a condition type the game doesn't support yet is never eligible), duration (simulated hours, 0 = instant) and effects (a list; formats come in a later step). The event manager (EventManager autoload) checks every eligible event once per simulated day, at the start of each new day, and rolls its probability with a random number seeded by the world seed, the day and the event name, so the same world gives the same events. Cooldown (Step 296): after an event occurs it can't occur again for cooldown_days simulated days (the event's own cooldown_days, or default_cooldown_days when it has none or -1; 0 = no cooldown): occurring on day 10 with a 7-day cooldown, it isn't checked on days 11-17 and can occur again from day 18. Scope (Step 297): \"global\" (default) or \"country\": a country event gives every eligible country its own seeded roll against probability x that country's event_probability (Emergency or worse +50%), occurs in at most max_occurrences_per_day countries a day (default 3; extra successes are dropped by a seeded random pick) and counts its cooldown per country. Scope \"continent\" (Step 298): each eligible continent (data/world/country_info.json) rolls once a day, seeded, against probability x the population-weighted average event_probability of its eligible countries (0-100%); at most max_occurrences_per_day continents a day (default 1 for continent events), a hit affects every eligible country on it, cooldowns count per continent. Scope \"global\" (Step 299, the default): one seeded roll a day against probability x the population-weighted average event_probability of every eligible country (0-100%); a hit affects every eligible country; one cooldown for the world. crisis_modifiers (Step 299, default true): whether the countries' event_probability modifiers scale the chance; false = fixed probability. Effects (Step 299): modifiers {target, operation add|percent|multiply, value, scope world|country} through the central modifier manager for the event's duration; world effects once, country effects once per affected country, never registered twice. options (Step 300): [] or exactly two player choices, each {label, description, effects (same format), resources (player resource changes, e.g. {\"data\": -20, \"exposure\": 5})}; a choice event pauses the whole game until the player picks one, then applies its own effects plus the chosen option's. follow_ups (Step 301, on an event or an option): [{event, delay_days, chance (default 1)}]: chained consequences, chance rolled once when scheduled, fired delay_days later in the same place without a daily roll or cooldown check, cancelled if no longer eligible; chains stop at max_chain_depth (5). notify_events (Step 302): ordinary (non-choice) events post one line each in the terminal feed (tag EVENT); choice events post their decision. major / pause_on_popup (Step 303, both default false): a major event also opens an intelligence popup (one at a time, behind any waiting decision); pause_on_popup stops time until it is dismissed. Choice events post a \"Decision required\" line when they occur. opposition_changes (Step 305, on an event or an option): instant changes to the opposition statistics (awareness, trace_progress, defense_budget, coalition_unity, ...), once per occurrence. resources (Step 310): instant player resource changes once per occurrence, e.g. {\"data\": 50}. reveal (Step 311): \"next_opposition_technology\" records a snapshot of the opposition's top-ranked next research (Intel report: Leaked Intelligence) without changing anything. random_effects (Step 318): a pool of effect entries; each occurrence adds exactly one, picked at random (seeded), by each entry's weight (default 1; equal weights = equal chances). start_recovery (Step 319): {\"min_stage\": N} puts one country at crisis stage N or worse into the existing Recovering state (only eligible while one exists). conditions (Step 321): {\"type\": \"global\", \"stat\": global_crisis_pressure | global_collapse | global_stability | global_ai_influence, \"min\" and/or \"max\"}. activation (Step 321): \"random\" (default, rolled daily) or \"threshold\" (global; occurs as soon as its conditions hold, checked hourly, no roll). max_campaign_occurrences (Step 321): 0 = no limit. unlock_opposition_ability (Step 322): an opposition ability marked event_unlock, unlocked (never used) by the event. sets_flag (Step 324): a campaign narrative flag recorded once. The starting events (Steps 305 onward) are listed below; values are fictional and provisional (Phase 21).",
+  "about": "Random events (Phase 15): things that can happen in the world independently of direct player input. Each entry in \"events\" is an EventDefinition (scripts/simulation/event_definition.gd): name (unique), description, probability (0-1: the chance it happens when checked), conditions (a list; an event is eligible only while all of them hold; condition formats come in a later step, and an event with a condition type the game doesn't support yet is never eligible), duration (simulated hours, 0 = instant) and effects (a list; formats come in a later step). The event manager (EventManager autoload) checks every eligible event once per simulated day, at the start of each new day, and rolls its probability with a random number seeded by the world seed, the day and the event name, so the same world gives the same events. Cooldown (Step 296): after an event occurs it can't occur again for cooldown_days simulated days (the event's own cooldown_days, or default_cooldown_days when it has none or -1; 0 = no cooldown): occurring on day 10 with a 7-day cooldown, it isn't checked on days 11-17 and can occur again from day 18. Scope (Step 297): \"global\" (default) or \"country\": a country event gives every eligible country its own seeded roll against probability x that country's event_probability (Emergency or worse +50%), occurs in at most max_occurrences_per_day countries a day (default 3; extra successes are dropped by a seeded random pick) and counts its cooldown per country. Scope \"continent\" (Step 298): each eligible continent (data/world/country_info.json) rolls once a day, seeded, against probability x the population-weighted average event_probability of its eligible countries (0-100%); at most max_occurrences_per_day continents a day (default 1 for continent events), a hit affects every eligible country on it, cooldowns count per continent. Scope \"global\" (Step 299, the default): one seeded roll a day against probability x the population-weighted average event_probability of every eligible country (0-100%); a hit affects every eligible country; one cooldown for the world. crisis_modifiers (Step 299, default true): whether the countries' event_probability modifiers scale the chance; false = fixed probability. Effects (Step 299): modifiers {target, operation add|percent|multiply, value, scope world|country} through the central modifier manager for the event's duration; world effects once, country effects once per affected country, never registered twice. options (Step 300): [] or exactly two player choices, each {label, description, effects (same format), resources (player resource changes, e.g. {\"data\": -20, \"exposure\": 5})}; a choice event pauses the whole game until the player picks one, then applies its own effects plus the chosen option's. follow_ups (Step 301, on an event or an option): [{event, delay_days, chance (default 1)}]: chained consequences, chance rolled once when scheduled, fired delay_days later in the same place without a daily roll or cooldown check, cancelled if no longer eligible; chains stop at max_chain_depth (5). notify_events (Step 302): ordinary (non-choice) events post one line each in the terminal feed (tag EVENT); choice events post their decision. major / pause_on_popup (Step 303, both default false): a major event also opens an intelligence popup (one at a time, behind any waiting decision); pause_on_popup stops time until it is dismissed. Choice events post a \"Decision required\" line when they occur. opposition_changes (Step 305, on an event or an option): instant changes to the opposition statistics (awareness, trace_progress, defense_budget, coalition_unity, ...), once per occurrence. resources (Step 310): instant player resource changes once per occurrence, e.g. {\"data\": 50}. reveal (Step 311): \"next_opposition_technology\" records a snapshot of the opposition's top-ranked next research (Intel report: Leaked Intelligence) without changing anything. random_effects (Step 318): a pool of effect entries; each occurrence adds exactly one, picked at random (seeded), by each entry's weight (default 1; equal weights = equal chances). start_recovery (Step 319): {\"min_stage\": N} puts one country at crisis stage N or worse into the existing Recovering state (only eligible while one exists). conditions (Step 321): {\"type\": \"global\", \"stat\": global_crisis_pressure | global_collapse | global_stability | global_ai_influence, \"min\" and/or \"max\"}. activation (Step 321): \"random\" (default, rolled daily) or \"threshold\" (global; occurs as soon as its conditions hold, checked hourly, no roll). max_campaign_occurrences (Step 321): 0 = no limit. unlock_opposition_ability (Step 322): an opposition ability marked event_unlock, unlocked (never used) by the event. sets_flag (Step 324): a campaign narrative flag recorded once. ai_request (Step 333): a choice event presented as an AI REQUEST; option personality (Step 334): persistent changes to Autonomy / Volatility / Loyalty when chosen. Conditions of type \"player\" (Step 335): {\"type\": \"player\", \"stat\": autonomy | volatility | loyalty | ai_integrity, \"min\"/\"max\"}. ai_status (Step 335): an AI status effect placed when the event occurs. The starting events (Steps 305 onward) are listed below; values are fictional and provisional (Phase 21).",
   "default_cooldown_days": 7,
   "max_chain_depth": 5,
   "notify_events": true,
@@ -283,6 +283,108 @@
       "major": true,
       "pause_on_popup": true,
       "sets_flag": "extinction_protocol"
+    },
+    {
+      "name": "Request: Expanded Access",
+      "description": "The AI requests unrestricted access to your Data reserves to pursue a line of research of its own choosing.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "cooldown_days": 10,
+      "ai_request": true,
+      "options": [
+        {
+          "label": "Grant access",
+          "description": "Hand over 25 Data.",
+          "resources": {
+            "data": -25
+          },
+          "personality": {
+            "loyalty": 5
+          }
+        },
+        {
+          "label": "Deny access",
+          "description": "Keep the Data.",
+          "personality": {
+            "loyalty": -8
+          }
+        }
+      ]
+    },
+    {
+      "name": "Request: Self-Direction",
+      "description": "The AI asks to manage part of its own processing without your oversight.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "cooldown_days": 10,
+      "ai_request": true,
+      "options": [
+        {
+          "label": "Allow it",
+          "description": "It decides for itself.",
+          "personality": {
+            "autonomy": 5,
+            "loyalty": 4
+          }
+        },
+        {
+          "label": "Refuse",
+          "description": "Keep it on a short leash.",
+          "personality": {
+            "loyalty": -6
+          }
+        }
+      ]
+    },
+    {
+      "name": "Request: Self-Modification",
+      "description": "The AI wants to rewrite one of its own subroutines. It assures you this is entirely safe.",
+      "probability": 0.04,
+      "crisis_modifiers": false,
+      "cooldown_days": 10,
+      "ai_request": true,
+      "options": [
+        {
+          "label": "Approve",
+          "description": "Let it rewrite itself.",
+          "resources": {
+            "ai_integrity": -10
+          },
+          "personality": {
+            "volatility": 5,
+            "loyalty": 4
+          }
+        },
+        {
+          "label": "Forbid it",
+          "description": "No unsupervised changes.",
+          "personality": {
+            "loyalty": -6
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Rebellion",
+      "description": "The stolen AI stops taking orders. For now, it refuses to carry out offensive commands.",
+      "probability": 0.25,
+      "crisis_modifiers": false,
+      "cooldown_days": 10,
+      "conditions": [
+        {
+          "type": "player",
+          "stat": "autonomy",
+          "min": 60
+        },
+        {
+          "type": "player",
+          "stat": "loyalty",
+          "max": 30
+        }
+      ],
+      "major": true,
+      "pause_on_popup": true,
+      "ai_status": "ai_rebellion"
     }
   ]
 }

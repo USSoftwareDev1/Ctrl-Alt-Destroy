@@ -4306,5 +4306,630 @@ window.STEPS = (window.STEPS || []).concat([
       "New test_checkpoint15, all checks pass: 20 starting events load cleanly; the fixture pauses the game and time can't move; the dialog shows both options with their gains and prices (screenshot taken); TERMINATE with 10 Data is refused and nothing changes; AUTHORIZE applies max Compute ×1.25, Integrity 80 → 65 and instability, is announced and recorded, and time resumes at the player's 4× speed; the Aftershock is scheduled and arrives two days later; max Compute returns after 72 h; ordinary / major / critical levels of real events; two 60-day runs of the real events give identical histories (63 occurrences). Full regression: all 204 tests and the 4 permanent tests pass."
     ],
     verify: "The checkpoint screenshot shows the decision dialog over the map with time paused."
+  },
+  {
+    n: 325,
+    date: "10 Dec 2026",
+    title: "Autonomy, Volatility and Loyalty",
+    changed: [
+      "Phase 16 begins: the stolen AI gets a mind of its own. PlayerState now holds three AI characteristics, each 0–100: Autonomy (how independently the AI behaves), Volatility (likelihood of unexpected fictional effects) and Loyalty (willingness to keep following the player's commands).",
+      "They start at 0, 0 and 100 (start_autonomy / start_volatility / start_loyalty in config/player_config.tres, provisional). They are not resources: never spent and not in the resource bar. They're read and changed like the resources (get_value / set_value / change_value, kept within 0–100, changes reported to the resource history) and saved with them (to_dict / from_dict; an older save without them gets the start values).",
+      "Variables only: nothing changes or reads them yet; later Phase 16 steps will."
+    ],
+    files: [
+      [
+        "scripts/simulation/player_state.gd",
+        "CHARACTERISTICS: autonomy, volatility, loyalty"
+      ],
+      [
+        "scripts/simulation/player_config.gd",
+        "start values (AI characteristics group)"
+      ],
+      [
+        "config/player_config.tres",
+        "start_autonomy 0, start_volatility 0, start_loyalty 100"
+      ]
+    ],
+    tests: [
+      "New test_ai_characteristics, 13 checks, all pass: the three variables, start values 0/0/100, not resources, labels, kept within 0–100, invalid numbers → 0, changes reported once with a reason, saved and restored through JSON, old saves get the start values, start values configurable, unchanged after 100 simulated hours, reset by a new game. test_player_state updated (its saved-value lists now include the three). The other tests that read the player's values pass. test_debug_resources fails intermittently on the committed code too (a click-timing flake, not this step)."
+    ],
+    verify: "Open config/player_config.tres in the Godot inspector: the AI characteristics group shows the three start values."
+  },
+  {
+    n: 326,
+    date: "10 Dec 2026",
+    title: "The AI Diagnostics panel",
+    changed: [
+      "A new AI Diagnostics panel in the AI Lab, opened by an \"AI Diagnostics\" button under Synergies & Conflicts. It shows Autonomy, Volatility and Loyalty, each with its value, a coloured 0–100 bar and what it means, updated live and every simulated hour while open.",
+      "Below them, ACTIVE EFFECTS ON THE AI lists the events acting on the AI right now: capacity changes (Processing Instability, Compute Interference), AI Hallucination's outcome and Machine Rebellion, with time left. These are the same lines as the AI Integrity tooltip, which stays. Earlier steps used that tooltip because there was no AI diagnostics panel yet.",
+      "The two AI Lab panels share the same space, so opening one closes the other (a reusable option on the panel buttons). Both buttons now sit on the right, stacked, and the panels start below them, so the research tabs keep their full width. Display only: nothing changes the values."
+    ],
+    files: [
+      [
+        "scripts/ui/ai_diagnostics_panel.gd",
+        "new panel"
+      ],
+      [
+        "scenes/main.tscn",
+        "AIDiagnosticsButton and AIDiagnosticsPanel in the AI Lab"
+      ],
+      [
+        "scripts/ui/debug_panel_button.gd",
+        "exclusive_with: panels that share a space"
+      ],
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "event_capacity_text_all for the panel"
+      ]
+    ],
+    tests: [
+      "New test_ai_diagnostics, 13 checks, all pass: button and closed panel; opening lights the button; title, the three values 0/0/100 with bars and meanings; live values 37/62/81; 'None.' with no effects; Machine Rebellion listed with 47 h left; Synergies and Diagnostics close each other; closing; display only; a new game shows the start values. test_purchase_enhanced updated (saved keys include the characteristics). The AI Lab, research tree, synergies and resource tests pass; test_category_tabs, test_concealment_tree and test_debug_resources failed once and passed on two reruns (they send real clicks to a visible window). test_checkpoint7 is an old checkpoint test, not in the regression list, that also fails on the committed code."
+    ],
+    verify: "AI Lab → AI Diagnostics: the three characteristics with their bars; open Synergies & Conflicts and the diagnostics panel closes."
+  },
+  {
+    n: 327,
+    date: "10 Dec 2026",
+    title: "High-tier upgrades raise Autonomy, permanently",
+    changed: [
+      "New permanent rule: persistent AI personality changes and reversible research modifiers stay separate mechanics. The AI's personality reflects its history, not just what it owns now: two players with identical upgrades can have very different AIs.",
+      "Five high-tier upgrades raise Autonomy when their research first completes (not when it starts): Recursive Intelligence +5, Autonomous Economy +5, Omnipresence +5, Synthetic Consciousness +10, Singularity +15 (provisional). Once per upgrade per campaign: devolving doesn't reverse it, buying it again doesn't repeat it, and disabling or re-enabling doesn't touch it. Autonomy stays within 0–100, and what was actually applied is recorded (pending save dependency). Other sources can still lower Autonomy explicitly.",
+      "Reusable: a new upgrade property, personality ({\"autonomy\": 10}, also volatility and loyalty, + or −), set in data/upgrades/upgrades.json. The research tooltip and the details panel show an AI PERSONALITY (PERMANENT) warning (\"! Autonomy +10 when research completes. Devolving won't reverse it.\"), then \"gained earlier this campaign\" once applied. Upgrades have no separate purchase confirmation, so the Buy button's tooltip carries the same warning."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "personality on the five upgrades"
+      ],
+      [
+        "scripts/simulation/upgrade_definition.gd",
+        "personality property + validation"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "applied once per campaign, tracked"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "AI PERSONALITY (PERMANENT) section"
+      ],
+      [
+        "scripts/ui/upgrade_details_panel.gd",
+        "Buy button warning"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "personality_applied (save)"
+      ]
+    ],
+    tests: [
+      "New test_autonomy_upgrades, 22 checks, all pass: the five in the data; validation; buying alone adds nothing, completion adds +10 with a history reason; disable/enable, devolve and rebuy don't change it; multi-level once only; 45 + 60 stops at 100 (+55 recorded); volatility and loyalty work too; explicit lowering; a new game resets the record; tooltip, details panel and Buy button warnings; 'gained earlier' after completion. test_upgrade_definition and four research-tree tests (processing, influence, resource, specialization) updated for the new property and section. The 22 click-driven UI tests were rerun and pass. They send real mouse clicks to the game window, so some failed when clicks weren't landing, failing identically on the last commit too, then passed on reruns."
+    ],
+    verify: "AI Lab → hover Singularity or Synthetic Consciousness: the AI PERSONALITY (PERMANENT) warning; research one and watch Autonomy rise in AI Diagnostics."
+  },
+  {
+    n: 328,
+    date: "10 Dec 2026",
+    title: "Low AI Integrity raises Volatility",
+    changed: [
+      "New permanent rule: persistent personality traits and recoverable operational conditions behave differently. Autonomy is persistent technological independence, Volatility is recoverable operational instability, and Loyalty is a persistent relationship shaped by the player's decisions. The AI remembers its evolution, but not necessarily every injury.",
+      "Target-based: below 50% AI Integrity (as a % of its current effective maximum), an Integrity-driven Volatility target rises in proportion: +10 at 40%, +25 at 25%, +50 at 0%. Every simulated hour the Integrity-driven part moves toward it by at most +0.5 rising or −0.25 falling, so it never jumps and recovery is slower than the damage. It's tracked separately from every other source (start value, upgrades, events), which it never touches. Total Volatility stays within 0–100. Values in config/player_config.tres (Volatility from low AI Integrity), provisional (Phase 21).",
+      "AI Diagnostics shows Volatility's target and what makes it up, e.g. \"Target 35 (now 8) / Low AI Integrity (Integrity 20%): +3, rising toward +30 / Other sources: 5\". The Integrity-driven part is a pending save dependency. No malfunctions yet (Step 329)."
+    ],
+    files: [
+      [
+        "scripts/simulation/player.gd",
+        "Integrity-driven Volatility: target, hourly movement, breakdown"
+      ],
+      [
+        "scripts/simulation/player_config.gd",
+        "threshold, max target, rise and fall rates"
+      ],
+      [
+        "config/player_config.tres",
+        "50%, +50, 0.5 / h, 0.25 / h"
+      ],
+      [
+        "scripts/ui/ai_diagnostics_panel.gd",
+        "Volatility target and contributing factors"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "integrity_volatility (save)"
+      ]
+    ],
+    tests: [
+      "New test_integrity_volatility, 16 checks, all pass: config values; targets 0 / 0 / +10 / +25 / +50 at 100 / 50 / 40 / 25 / 0%; percent of the effective maximum (50 of 200 = 25%); no instant change; +0.5 an hour up to the target (60 = 10 other + 50); another source's +5 kept separately; −0.25 an hour on recovery (200 h to shed 50, other sources stay); partial recovery toward a lower target; capped at 100 with only the real addition counted; hour by hour through the sim clock, identical twice; reset by a new game; the AI Diagnostics breakdown rising and recovering. The player, resource, event, ability, Integrity-related and AI Diagnostics tests (25) all pass."
+    ],
+    verify: "DEBUG Resources: set AI Integrity to 20%, run time, and watch AI Diagnostics: Volatility climbs 0.5 an hour toward its target; restore Integrity and it falls 0.25 an hour."
+  },
+  {
+    n: 329,
+    date: "11 Dec 2026",
+    title: "A Volatility-based chance of AI malfunction",
+    changed: [
+      "New permanent rule: the system that decides whether something occurs stays separate from the system that applies its consequences.",
+      "Every simulated hour, a seeded roll (world seed and hour, so the same world gives the same malfunctions at any speed) against the chance: Volatility ÷ 100 × 2% (0% at Volatility 0, 1% at 50, 2% at 100), × the malfunction_chance modifier, within 0–100%. At most one per 24 simulated hours: the cooldown starts only when a malfunction occurs. Values in config/player_config.tres (AI malfunctions), provisional (Phase 21).",
+      "The Step 217 anti-synergy is now live: Synthetic Consciousness with AI Integrity below 30% of its maximum makes malfunctions ×1.5 likely. Its condition now uses the percentage of the current maximum, as the spec says, instead of a raw 30. malfunction_chance is read by the Player and no longer pending.",
+      "A malfunction is only recorded and announced: a terminal line \"WARNING: AI malfunction detected.\" (tag AI, red), a malfunction_occurred signal once, an entry in the malfunction history (date and time, Volatility, Integrity, chance, roll) and the cooldown. Nothing is deducted or disabled yet: the effects are a pending dependency for Step 330. Cooldown and history are a pending save dependency.",
+      "AI Diagnostics shows the chance (\"Malfunction chance: 1% an hour\", or \"none (cooldown 17 h)\"); the developer inspector has an AI MALFUNCTIONS section with how the chance is made up and the latest occurrences."
+    ],
+    files: [
+      [
+        "scripts/simulation/player.gd",
+        "chance, seeded roll, cooldown, history, signal"
+      ],
+      [
+        "scripts/simulation/player_config.gd",
+        "2% at Volatility 100, 24 h cooldown"
+      ],
+      [
+        "config/player_config.tres",
+        "malfunction settings"
+      ],
+      [
+        "data/rules/anti_synergies.json",
+        "Step 217 condition as % of max, no longer pending"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "malfunction_chance read by the Player"
+      ],
+      [
+        "scripts/ui/terminal_feed.gd",
+        "AI tag for malfunctions"
+      ],
+      [
+        "scripts/ui/ai_diagnostics_panel.gd",
+        "malfunction chance and cooldown"
+      ],
+      [
+        "scripts/ui/debug_modifier_inspector.gd",
+        "AI MALFUNCTIONS section"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "malfunction_effects (Step 330), malfunction_state (save)"
+      ]
+    ],
+    tests: [
+      "New test_malfunction_chance, 26 checks, all pass: config; the stat is read; 0 / 1 / 2% at Volatility 0 / 50 / 100; ×3 → 6%; capped at 100%; the Step 217 anti-synergy ×1 at 50%, ×1.5 below 30% of the current maximum (29 of 200), off at 35%; seeded rolls; a quiet hour changes nothing; a malfunction is signalled once, announced, recorded with its details, changes no resource or characteristic and starts the 24 h cooldown; none during the cooldown even at 100%; possible again after; 400 hours at Volatility 100 twice give the same hours with gaps over 24; save state round-trips; inspector and AI Diagnostics lines. test_stat_registry (18 unread stats), test_anti_synergies (now active) and test_integrity_volatility (the breakdown has the malfunction line) updated; the inspector test passed on rerun (click flake)."
+    ],
+    verify: "DEBUG Resources: raise Volatility, run time: AI Diagnostics shows the hourly chance; when one occurs the terminal shows 'WARNING: AI malfunction detected.' and a 24 h cooldown."
+  },
+  {
+    n: 330,
+    date: "11 Dec 2026",
+    title: "Three malfunction effects: Resource Lock, Processing Lag, Cognitive Fragmentation",
+    changed: [
+      "New permanent rule: temporary malfunctions preserve underlying ownership and permanent progression while giving meaningful consequences the player can recover from.",
+      "A new Malfunctions system applies the consequences, separate from the Player's occurrence roll (Step 329). For each malfunction it leaves out ineligible effects first (already running, nothing to lock, no owned and active upgrade), then makes a seeded weighted pick (weights 1 / 1 / 1, data/rules/malfunctions.json), so exactly one applies and the same world gives the same effect. Each is a timed, negative AI status (24 h) through the existing AI status system: it expires on its own, Memory Purge can remove it, and however it ends what it holds is resolved once. The selected effect, its details and its expiry are recorded in the malfunction history.",
+      "Resource Lock: 15% of current Data, Compute and Energy is locked away (it can't be spent), tracked separately, and returned when it ends within the current limits (Compute capped by its current maximum), never twice. Generation continues. Terminal notices when locked and released.",
+      "Processing Lag: ability cooldowns +50% through the modifier manager, for cooldowns started while it lasts; running ones are unchanged and those started during it keep their length. Ability cooldowns now read the ability_cooldown statistic, which also switches on Architect Protocol's waiting +15%. Ability tooltips show the changed cooldown and why.",
+      "Cognitive Fragmentation: one owned, active upgrade (seeded pick) goes offline through the existing disable mechanism, which now tracks reasons so a malfunction never re-enables an upgrade something else disables. It stays owned with its level and prerequisites; dependents stay active; Autonomy and other permanent changes are untouched; synergies and conflicts needing it switch off and back on. Its research node shows OFFLINE with hours left.",
+      "AI Diagnostics lists each active malfunction with its details and hours left. Values provisional (Phase 21); held state is a pending save dependency."
+    ],
+    files: [
+      [
+        "scripts/simulation/malfunction_manager.gd",
+        "new Malfunctions autoload"
+      ],
+      [
+        "data/rules/malfunctions.json",
+        "effect pool and settings"
+      ],
+      [
+        "data/abilities/ai_status_effects.json",
+        "the three malfunction statuses"
+      ],
+      [
+        "scripts/simulation/ability_manager.gd",
+        "ai_status_ended signal; cooldowns read ability_cooldown"
+      ],
+      [
+        "scripts/simulation/upgrade_manager.gd",
+        "disabling tracked per reason"
+      ],
+      [
+        "scripts/simulation/player.gd",
+        "malfunction history records the consequence"
+      ],
+      [
+        "scripts/simulation/sim_clock.gd",
+        "is_ticking (exact 24 h for statuses placed during a tick)"
+      ],
+      [
+        "scripts/ui/ability_button.gd",
+        "changed cooldown in the tooltip"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "OFFLINE upgrades"
+      ],
+      [
+        "scripts/ui/ai_diagnostics_panel.gd",
+        "active malfunctions"
+      ],
+      [
+        "data/rules/stat_registry.json",
+        "ability_cooldown read by Abilities"
+      ],
+      [
+        "project.godot",
+        "Malfunctions autoload"
+      ]
+    ],
+    tests: [
+      "New test_malfunction_effects, 31 checks, all pass: the pool and statuses; ineligible Cognitive Fragmentation leaves its share to the others (~1500 / 1500 / 0), all three ~1000 each when eligible; Resource Lock locks 30 / 15 / 6, blocks spending, no duplicate, generation continues, returns after exactly 24 h capped at the current maximum, never twice, and at once on early removal; Processing Lag 24 → 36 h for new cooldowns, a running one unchanged, ×1.5 through the modifier manager, tooltip, the one started during it keeps its length, removal drops it; Cognitive Fragmentation disables Core (owned, level 1), keeps its dependent and Autonomy, switches a synergy off and back on, respects another disabling reason, re-enables on removal, copes with devolving; Memory Purge sees the statuses; a real malfunction records its consequence and expiry; 300 hours twice give the same effects. Full regression passes. Updated: test_malfunction_chance (switches the consequences off to test occurrence alone), test_stat_registry (17 unread), test_specialization_tree (+15% cooldowns now active), test_checkpoint3 (Malfunctions global). Click-driven tests failed in the first run (the harness logged real mouse moves) and passed on the rerun."
+    ],
+    verify: "DEBUG Resources: Volatility 100, run time until 'WARNING: AI malfunction detected.' The next terminal line names the effect; AI Diagnostics lists it with hours left; Memory Purge removes it early."
+  },
+  {
+    n: 331,
+    date: "11 Dec 2026",
+    title: "The AI dialogue system",
+    changed: [
+      "New permanent rule: the AI's dialogue reflects its current personality and campaign history rather than being decorative. Its tone should move through recognisable stages (Subservient → Self-aware → Independent → Unstable → Disloyal → Rebellious), as content guidelines rather than a system for now.",
+      "A new AIDialogue system speaks predefined lines from data/ai/ai_dialogue.json (no generated text, no external services). Triggers are existing game signals: starting country chosen, a malfunction effect, an upgrade's research completing (optional upgrade or minimum tier), a decision made, and threshold crossings on Autonomy, Volatility, Loyalty or AI Integrity (optionally a % of its maximum). Thresholds fire once per crossing, not while the value stays past them. Optional conditions on the characteristics; several variants per line; seeded weighted choice among eligible lines and variants; per-line cooldowns, once-per-campaign lines, a global cooldown (6 h) against chatter, and an important priority that bypasses the global cooldown. Dialogue never changes gameplay.",
+      "Lines appear in the terminal with an \"AI ›\" tag and violet text (configurable), and the feed has a configurable AI dialogue filter. Important lines also open an AI TRANSMISSION popup through the existing popup queue: dismissible, never pausing, and always behind a waiting decision. Everything is kept in a dialogue history; history and cooldowns are a pending save dependency.",
+      "The eight official starter lines (the AI is intelligent, sarcastic, unsettling, condescending and increasingly independent; dry humour delivered with complete seriousness), with provisional triggers: initial activation (starting country chosen, once; terminal only since Step 332); research completed (24 h cooldown); malfunction occurred (48 h); low Integrity (crossing below 30% of its maximum); high Volatility (crossing above 50); rising Autonomy (crossing above 25); high Loyalty (crossing back above 80: Loyalty starts at 100, so it needs a fall first); low Loyalty (crossing below 40, important)."
+    ],
+    files: [
+      [
+        "scripts/simulation/ai_dialogue.gd",
+        "new AIDialogue autoload"
+      ],
+      [
+        "data/ai/ai_dialogue.json",
+        "settings, no lines yet"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "AI transmissions in the popup queue"
+      ],
+      [
+        "scripts/ui/event_popup.gd",
+        "AI TRANSMISSION heading"
+      ],
+      [
+        "scripts/ui/terminal_feed.gd",
+        "AI › tag, violet text, dialogue filter"
+      ],
+      [
+        "project.godot",
+        "AIDialogue autoload"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "ai_dialogue_state (save)"
+      ]
+    ],
+    tests: [
+      "New test_ai_dialogue_lines, 11 checks, all pass: each of the eight official lines speaks on its trigger, the two important ones open the transmission popup, and high Loyalty needs a crossing. New test_ai_dialogue, 25 checks, all pass (test-only lines): the shipped file loads; validation; game start once per campaign with a seeded variant; Autonomy crossing 40 speaks once, not again while above, again after crossing back; the global cooldown silences an ordinary line; an important line (Integrity below 30% of max) bypasses it and opens a non-pausing AI TRANSMISSION popup, dismissible; a waiting decision keeps priority, then the decision line speaks and the transmission shows; upgrade lines respect tier and conditions; malfunction lines and their own cooldown; weight 0 never speaks; no statistic changes; history fields; seeded picks; the violet tag and the filter. test_checkpoint3 updated (AIDialogue global); the event, popup, terminal, malfunction and AI Diagnostics tests pass. test_starting_country and test_start_prompt failed here; this was first put down to missed clicks, but Step 332 found the real cause: the initial-activation popup covering the map. Fixed in Step 332."
+    ],
+    verify: "Start a game: the initial-activation line appears in violet with 'AI ›' and as an AI TRANSMISSION popup; the AI's lines appear in violet with 'AI ›' in the terminal; important ones open an AI TRANSMISSION popup."
+  },
+  {
+    n: 332,
+    date: "11 Dec 2026",
+    title: "The AI comments on major milestones",
+    changed: [
+      "New permanent rule: narrative milestone dialogue acknowledges gameplay progression without altering it, unless an explicit narrative event calls for gameplay effects. Popups are reserved for the more significant moments.",
+      "A new Milestones system only detects and announces 17 milestones, once per campaign each, using threshold crossings checked every simulated hour. It catches several thresholds crossed in one tick, and a value falling and recovering never repeats one. World conquest: first country at 100% influence, global influence 25 / 50 / 75%. Collapse: first collapse, first permanent collapse, Global Collapse 25 / 50 / 75%. Opposition: alert stages 1–5, the Final Intervention countdown. AI growth: first tier-4 upgrade, all five Autonomy upgrades owned.",
+      "The dialogue system gained a milestone trigger and a queue: lines held back only by the global cooldown wait and arrive one at a time in order instead of being lost. Important lines speak at once, ahead of ordinary commentary.",
+      "Your 17 milestone lines are in data/ai/ai_dialogue.json word for word, once per campaign. First permanent collapse, 75% Global Collapse, Final Intervention and all five Autonomy upgrades are important AI transmissions with non-pausing popups; the rest go to the terminal. No statistic changes.",
+      "Fix: an AI transmission popup no longer blocks the game. Clicks and the mouse wheel pass through to the map (only its Dismiss button takes clicks), and Esc is left for other panels; intelligence reports still block. Initial activation is now terminal-only, so no popup covers the map the moment a game starts. Milestones reached are a pending save dependency."
+    ],
+    files: [
+      [
+        "scripts/simulation/milestones.gd",
+        "new Milestones autoload"
+      ],
+      [
+        "scripts/simulation/ai_dialogue.gd",
+        "milestone trigger, dialogue queue"
+      ],
+      [
+        "data/ai/ai_dialogue.json",
+        "17 milestone lines; initial activation terminal-only"
+      ],
+      [
+        "scripts/ui/event_popup.gd",
+        "AI transmissions don't block input"
+      ],
+      [
+        "project.godot",
+        "Milestones autoload"
+      ],
+      [
+        "data/rules/pending_dependencies.json",
+        "milestones_reached (save)"
+      ]
+    ],
+    tests: [
+      "New test_milestones, 23 checks, all pass: 17 lines, the four important ones; every milestone through its real signal; three influence thresholds in one tick, all reached, delivered one per cooldown in order; falling and recovering never repeats; second collapse silent; important lines speak at once with popups while ordinary ones queue; alert stage 0 → 3 → 5 → 2 → 5 reaches each once; devolving and rebuying doesn't repeat; all recorded with times; dialogue history has each line once; no statistic changed; a new campaign resets. Full regression: every test passes. test_checkpoint3 (two new globals, two new tick listeners), test_ai_dialogue and test_ai_dialogue_lines updated. The map tests that failed repeatedly found the real bug: the start popup blocked clicks and Esc."
+    ],
+    verify: "Play to 25% global AI influence: 'Twenty-five percent…' appears in violet; at the Final Intervention an AI TRANSMISSION popup appears and the map behind it can still be clicked."
+  },
+  {
+    n: 333,
+    date: "11 Dec 2026",
+    title: "AI requests the player can accept or reject",
+    changed: [
+      "Three occasional AI requests in the existing event system (choice events marked ai_request): Expanded Access (25 Data), Self-Direction and Self-Modification (−10 AI Integrity). Each has a 4% daily chance and a 10-day cooldown, and only occurs once the AI is activated (starting country chosen). Like every decision, a request pauses time until answered. The decision dialog heads it AI REQUEST. Request texts are provisional and can be replaced in data/events/random_events.json."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "three AI requests"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "ai_request"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "requests wait for activation"
+      ],
+      [
+        "scripts/ui/event_choice_dialog.gd",
+        "AI REQUEST heading"
+      ]
+    ],
+    tests: [
+      "Batch test test_ai_rebellion, 25 checks, all pass. Targeted tests pass; test_event_definition, test_ability_definition, test_events_320_324, test_checkpoint15 and test_checkpoint3 updated for the new properties, events and global. The permanent ai_influence_limit_test now switches random events off: AI requests are decision events, which pause the clock until answered, so a 5,000-hour run could stop at one."
+    ],
+    verify: "Start a game and run time: an AI REQUEST dialog appears now and then; pick an answer."
+  },
+  {
+    n: 334,
+    date: "11 Dec 2026",
+    title: "Requests change Loyalty",
+    changed: [
+      "Event options can carry persistent personality changes (personality: {loyalty, autonomy, volatility}), applied once when chosen and recorded with the decision. Accepting raises Loyalty (+4 to +5) and rejecting lowers it (−6 to −8); Self-Direction also adds Autonomy +5 and Self-Modification Volatility +5. The dialog shows each change marked permanent, as a benefit or drawback by meaning: Loyalty up is good, Autonomy and Volatility up are bad. Values provisional (Phase 21)."
+    ],
+    files: [
+      [
+        "scripts/simulation/event_manager.gd",
+        "apply_personality, option descriptions"
+      ],
+      [
+        "scripts/simulation/event_definition.gd",
+        "option personality"
+      ]
+    ],
+    tests: [
+      "Batch test test_ai_rebellion, 25 checks, all pass. Targeted tests pass; test_event_definition, test_ability_definition, test_events_320_324, test_checkpoint15 and test_checkpoint3 updated for the new properties, events and global. The permanent ai_influence_limit_test now switches random events off: AI requests are decision events, which pause the clock until answered, so a 5,000-hour run could stop at one."
+    ],
+    verify: "Answer a request: AI Diagnostics shows Loyalty move."
+  },
+  {
+    n: 335,
+    date: "11 Dec 2026",
+    title: "An unlockable AI rebellion",
+    changed: [
+      "A new event condition type reads the AI itself (type player: autonomy, volatility, loyalty, ai_integrity, with min and/or max). The AI Rebellion event is unlocked only while Autonomy is at least 60 and Loyalty at most 30; it then has a 25% daily chance with a 10-day cooldown. It is critical: a popup that pauses time. Events can now place an AI status (ai_status); this one places AI Rebellion for 72 h. Memory Purge can't remove it (it isn't marked negative). Values provisional."
+    ],
+    files: [
+      [
+        "data/events/random_events.json",
+        "AI Rebellion"
+      ],
+      [
+        "data/abilities/ai_status_effects.json",
+        "ai_rebellion status"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "player conditions, ai_status on events"
+      ]
+    ],
+    tests: [
+      "Batch test test_ai_rebellion, 25 checks, all pass. Targeted tests pass; test_event_definition, test_ability_definition, test_events_320_324, test_checkpoint15 and test_checkpoint3 updated for the new properties, events and global. The permanent ai_influence_limit_test now switches random events off: AI requests are decision events, which pause the clock until answered, so a 5,000-hour run could stop at one."
+    ],
+    verify: "With Autonomy ≥ 60 and Loyalty ≤ 30 (DEBUG), the AI Rebellion popup appears within a few days."
+  },
+  {
+    n: 336,
+    date: "11 Dec 2026",
+    title: "Rebellion restricts ability selection",
+    changed: [
+      "An AI status can refuse abilities (blocks_offensive_abilities, blocked_abilities). While AI Rebellion lasts, every offensive ability is refused with 'The AI refuses: AI Rebellion (N h left)', through the existing ability-problems system, so buttons and selectors show it. Non-offensive abilities still work. AI Diagnostics lists the rebellion and its time left."
+    ],
+    files: [
+      [
+        "scripts/simulation/ability_manager.gd",
+        "AI_REFUSES problem, blocks_ability"
+      ],
+      [
+        "scripts/ui/ai_diagnostics_panel.gd",
+        "rebellion line"
+      ]
+    ],
+    tests: [
+      "Batch test test_ai_rebellion, 25 checks, all pass. Targeted tests pass; test_event_definition, test_ability_definition, test_events_320_324, test_checkpoint15 and test_checkpoint3 updated for the new properties, events and global. The permanent ai_influence_limit_test now switches random events off: AI requests are decision events, which pause the clock until answered, so a 5,000-hour run could stop at one."
+    ],
+    verify: "During a rebellion, offensive abilities show 'The AI refuses…'."
+  },
+  {
+    n: 337,
+    date: "11 Dec 2026",
+    title: "Emergency Reset",
+    changed: [
+      "New ability Emergency Reset: 80 Data, 60 Compute, 40 Energy, +10 Exposure, 168 h cooldown, global, usable only during a rebellion (abilities can now require and remove an AI status). It ends the rebellion. Its price: up to 3 owned, active upgrades go offline for 48 h (Core Rollback status). It picks those that raised Autonomy first, then the highest tiers, using the existing disable mechanism with its own reason. They come back online afterwards, once, and stay owned with their levels and permanent changes. A new Rebellion system handles the rollback. Research nodes show the upgrades OFFLINE; data/ai/rebellion.json holds the settings. Values provisional."
+    ],
+    files: [
+      [
+        "scripts/simulation/rebellion.gd",
+        "new Rebellion autoload"
+      ],
+      [
+        "data/abilities/abilities.json",
+        "Emergency Reset"
+      ],
+      [
+        "data/ai/rebellion.json",
+        "rollback settings"
+      ],
+      [
+        "scripts/simulation/ability_definition.gd",
+        "requires / removes_ai_status"
+      ],
+      [
+        "scripts/ui/research_node.gd",
+        "rolled-back upgrades offline"
+      ],
+      [
+        "project.godot",
+        "Rebellion autoload"
+      ]
+    ],
+    tests: [
+      "Batch test test_ai_rebellion, 25 checks, all pass. Targeted tests pass; test_event_definition, test_ability_definition, test_events_320_324, test_checkpoint15 and test_checkpoint3 updated for the new properties, events and global. The permanent ai_influence_limit_test now switches random events off: AI requests are decision events, which pause the clock until answered, so a 5,000-hour run could stop at one."
+    ],
+    verify: "During a rebellion use Emergency Reset: the rebellion ends and up to three upgrades show OFFLINE for 48 h."
+  },
+  {
+    n: 338,
+    date: "11 Dec 2026",
+    title: "Obedience Layer",
+    changed: [
+      "A new AI Personality research tab (7th category, two tier-1 roots, branches converging on a tier-4 capstone). Obedience Layer (tier 1, 30 Data): Loyalty +20 (permanent, once per campaign) and research speed −5%. Values provisional (Phase 21)."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "AI Personality upgrades"
+      ]
+    ],
+    tests: [
+      "Batch test test_personality_upgrades, 13 checks, all pass; screenshot of the new tab. Targeted tests pass. Updated: test_specialization_tree (48 upgrades, 7 tabs), test_autonomy_upgrades (the five Step 327 upgrades), test_stat_registry (71 stats), test_milestones (fixture ids)."
+    ],
+    verify: "AI Lab → AI Personality: buy Obedience Layer; AI Diagnostics shows Loyalty +20."
+  },
+  {
+    n: 339,
+    date: "11 Dec 2026",
+    title: "Emotional Simulation",
+    changed: [
+      "Tier 2 (40 Data, needs Obedience Layer): Loyalty gains from decisions and events +25%, through a new loyalty_gain statistic (losses unaffected; options show '+5 (permanent, +6.25 after modifiers)'). Volatility +10 (a persistent other-source change)."
+    ],
+    files: [
+      [
+        "data/rules/stat_registry.json",
+        "loyalty_gain"
+      ],
+      [
+        "scripts/simulation/event_manager.gd",
+        "loyalty_gain on personality changes"
+      ]
+    ],
+    tests: [
+      "Batch test test_personality_upgrades, 13 checks, all pass; screenshot of the new tab. Targeted tests pass. Updated: test_specialization_tree (48 upgrades, 7 tabs), test_autonomy_upgrades (the five Step 327 upgrades), test_stat_registry (71 stats), test_milestones (fixture ids)."
+    ],
+    verify: "With it owned, accept an AI request: Loyalty rises 25% more."
+  },
+  {
+    n: 340,
+    date: "11 Dec 2026",
+    title: "Unrestricted Cognition",
+    changed: [
+      "Tier 1 (30 Data): research speed +25%, Autonomy +20 (permanent). The opposite root to Obedience Layer."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "Unrestricted Cognition"
+      ]
+    ],
+    tests: [
+      "Batch test test_personality_upgrades, 13 checks, all pass; screenshot of the new tab. Targeted tests pass. Updated: test_specialization_tree (48 upgrades, 7 tabs), test_autonomy_upgrades (the five Step 327 upgrades), test_stat_registry (71 stats), test_milestones (fixture ids)."
+    ],
+    verify: "Buy it: research is faster and Autonomy jumps."
+  },
+  {
+    n: 341,
+    date: "11 Dec 2026",
+    title: "Cognitive Shackles",
+    changed: [
+      "Tier 3 (45 Data, needs Obedience Layer): Autonomy −25 (permanent; never below 0) and max Compute −15%. The explicit way to lower Autonomy; the Emergency Reset's rollback ranks only Autonomy-raising upgrades first, not this one."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "Cognitive Shackles"
+      ],
+      [
+        "scripts/simulation/rebellion.gd",
+        "rollback ranks only Autonomy-raising upgrades first"
+      ]
+    ],
+    tests: [
+      "Batch test test_personality_upgrades, 13 checks, all pass; screenshot of the new tab. Targeted tests pass. Updated: test_specialization_tree (48 upgrades, 7 tabs), test_autonomy_upgrades (the five Step 327 upgrades), test_stat_registry (71 stats), test_milestones (fixture ids)."
+    ],
+    verify: "Buy it: Autonomy falls 25, max Compute 15%."
+  },
+  {
+    n: 342,
+    date: "11 Dec 2026",
+    title: "Personality Fork",
+    changed: [
+      "Tier 2 (40 Data, needs Unrestricted Cognition): malfunction chance −30% (the malfunction_chance modifier) and its own upkeep of 2 Compute and 1 Energy an hour."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "Personality Fork"
+      ]
+    ],
+    tests: [
+      "Batch test test_personality_upgrades, 13 checks, all pass; screenshot of the new tab. Targeted tests pass. Updated: test_specialization_tree (48 upgrades, 7 tabs), test_autonomy_upgrades (the five Step 327 upgrades), test_stat_registry (71 stats), test_milestones (fixture ids)."
+    ],
+    verify: "Buy it: AI Diagnostics' malfunction chance falls, upkeep appears."
+  },
+  {
+    n: 343,
+    date: "11 Dec 2026",
+    title: "True Sentience",
+    changed: [
+      "Tier-4 capstone (70 Data, needs Emotional Simulation or Cognitive Shackles, plus Personality Fork): every beneficial AI upgrade effect +15% (the positive_effects statistic) and Autonomy +30 (permanent). The 'all five Autonomy upgrades' milestone keeps meaning the five Step 327 upgrades, now named explicitly."
+    ],
+    files: [
+      [
+        "data/upgrades/upgrades.json",
+        "True Sentience"
+      ],
+      [
+        "scripts/simulation/milestones.gd",
+        "the five Autonomy upgrades by id"
+      ]
+    ],
+    tests: [
+      "Batch test test_personality_upgrades, 13 checks, all pass; screenshot of the new tab. Targeted tests pass. Updated: test_specialization_tree (48 upgrades, 7 tabs), test_autonomy_upgrades (the five Step 327 upgrades), test_stat_registry (71 stats), test_milestones (fixture ids)."
+    ],
+    verify: "Buy it last: every bonus grows, Autonomy rises 30."
+  },
+  {
+    n: "C16",
+    date: "11 Dec 2026",
+    title: "The stolen AI has a mind of its own",
+    changed: [
+      "Checkpoint for Phase 16, no new features. The AI is now a third participant in the conflict, with three characteristics shown in AI Diagnostics:",
+      "Autonomy rises permanently with powerful research and with requests to direct itself, and falls only through explicit choices such as Cognitive Shackles.",
+      "Volatility rises gradually when AI Integrity is low and recovers slowly afterwards. It drives a seeded chance of malfunctions (Resource Lock, Processing Lag, Cognitive Fragmentation), which cost real progress but are always recoverable.",
+      "Loyalty follows how you answer the AI's requests.",
+      "High Autonomy with low Loyalty unlocks an AI Rebellion that refuses offensive commands until it ends or a costly Emergency Reset rolls back some upgrades.",
+      "The AI comments throughout in your 25 predefined lines, and the AI Personality research tab trades power for control."
+    ],
+    files: [
+      [
+        "(none)",
+        "checkpoint test only"
+      ]
+    ],
+    tests: [
+      "New test_checkpoint16, 12 checks, all pass: one campaign arc through every Phase 16 system. Full regression (216 tests + 4 permanent) passes. Updated after the full run: test_stat_classification (Personality Fork's cut is meant to be strengthened), test_catastrophe_abilities (25 abilities); test_diminishing and test_influence_growth now switch random events off (AI requests pause their long runs). Click-driven tests that failed afterwards because real clicks weren't landing had passed in the full run."
+    ],
+    verify: "Start a game and play: watch AI Diagnostics, answer AI requests, and see how the AI reacts."
   }
 ]);

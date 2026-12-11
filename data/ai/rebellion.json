@@ -1,0 +1,5 @@
+{
+  "about": "AI rebellion (Phase 16, Steps 335–337). The rebellion is the random event 'AI Rebellion' (data/events/random_events.json: conditions on Autonomy and Loyalty, daily chance) placing the AI status ai_rebellion (data/abilities/ai_status_effects.json: duration, which abilities it refuses). The Emergency Reset ability (data/abilities/abilities.json) ends it; its price: up to max_upgrades owned, active upgrades (those that raised Autonomy first, then the highest tiers) go offline for rollback_hours (status core_rollback), then come back. All values provisional (Phase 21).",
+  "rollback_hours": 48,
+  "max_upgrades": 3
+}

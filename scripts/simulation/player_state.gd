@@ -27,6 +27,16 @@ extends RefCounted
 ## AI Integrity is shown as a percentage but is limited by max_ai_integrity (100 at
 ## the start, start_max_ai_integrity; upgrades can raise it above 100) instead of
 ## a fixed 100; lowering the maximum lowers Integrity with it.
+##
+## AI characteristics (Phase 16, Step 325), each 0–100, not resources (never
+## spent, not in the resource bar):
+##   autonomy    how independently the AI behaves
+##   volatility  likelihood of unexpected fictional effects
+##   loyalty     willingness to keep following the player's commands
+## Start values: start_autonomy / start_volatility / start_loyalty in
+## config/player_config.tres (0, 0, 100). Read and changed like the resources
+## (get_value / set_value / change_value), saved with them (to_dict). Nothing
+## changes them or reads them yet: later Phase 16 steps do.
 
 const MIN_VALUE := 0.0
 ## Upper limit of the percentage resources.
@@ -48,6 +58,9 @@ const PERCENT_RESOURCES: Array[StringName] = [&"ai_integrity", &"exposure"]
 ## Resource limits (not resources themselves, but stats upgrades can change).
 const LIMITS: Array[StringName] = [&"max_compute", &"max_ai_integrity"]
 
+## The AI's characteristics (Step 325): 0–100 each, not resources.
+const CHARACTERISTICS: Array[StringName] = [&"autonomy", &"volatility", &"loyalty"]
+
 ## Display name of each resource and limit.
 const LABELS := {
 	&"data": "Data",
@@ -57,6 +70,9 @@ const LABELS := {
 	&"exposure": "Exposure",
 	&"max_compute": "Max Compute",
 	&"max_ai_integrity": "Max Integrity",
+	&"autonomy": "Autonomy",
+	&"volatility": "Volatility",
+	&"loyalty": "Loyalty",
 }
 
 ## Reason recorded for a change made without one (e.g. setting a property
@@ -111,6 +127,21 @@ var exposure: float = 0.0:
 		var old := exposure
 		exposure = _clamp(v, true)
 		_report(&"exposure", old, exposure)
+var autonomy: float = 0.0:
+	set(v):
+		var old := autonomy
+		autonomy = _clamp(v, true)
+		_report(&"autonomy", old, autonomy)
+var volatility: float = 0.0:
+	set(v):
+		var old := volatility
+		volatility = _clamp(v, true)
+		_report(&"volatility", old, volatility)
+var loyalty: float = 0.0:
+	set(v):
+		var old := loyalty
+		loyalty = _clamp(v, true)
+		_report(&"loyalty", old, loyalty)
 
 
 ## Where the initial values come from.
@@ -139,6 +170,9 @@ func apply_config(config: Resource) -> void:
 	energy = config.start_energy
 	ai_integrity = config.start_ai_integrity
 	exposure = config.start_exposure
+	autonomy = config.start_autonomy
+	volatility = config.start_volatility
+	loyalty = config.start_loyalty
 
 
 ## True if `resource` is one of the five resource names.
@@ -151,10 +185,16 @@ static func is_percent(resource: StringName) -> bool:
 	return PERCENT_RESOURCES.has(resource)
 
 
-## True if `stat` is a resource or a resource limit (e.g. max_compute):
-## anything get_value / set_value / change_value accept.
+## True if `stat` is a resource, a resource limit (e.g. max_compute) or an
+## AI characteristic (Step 325): anything get_value / set_value / change_value
+## accept.
 static func is_stat(stat: StringName) -> bool:
-	return RESOURCES.has(stat) or LIMITS.has(stat)
+	return RESOURCES.has(stat) or LIMITS.has(stat) or CHARACTERISTICS.has(stat)
+
+
+## True if `stat` is one of the AI's characteristics (Step 325).
+static func is_characteristic(stat: StringName) -> bool:
+	return CHARACTERISTICS.has(stat)
 
 
 ## A state holding the starting values from a PlayerConfig resource.
@@ -261,11 +301,12 @@ func _report(resource: StringName, old_value: float, new_value: float) -> void:
 	on_change.call(resource, old_value, new_value, _reason if _reason != "" else DEFAULT_REASON)
 
 
-## All values as a Dictionary {resource: value, ..., limit: value}; survives a
-## JSON round trip. The five resources come first, then the limits.
+## All values as a Dictionary {resource: value, ..., limit: value,
+## characteristic: value}; survives a JSON round trip. The five resources
+## come first, then the limits, then the characteristics (Step 325).
 func to_dict() -> Dictionary:
 	var d := {}
-	for r in RESOURCES + LIMITS:
+	for r in RESOURCES + LIMITS + CHARACTERISTICS:
 		d[String(r)] = get(r)
 	return d
 
@@ -275,7 +316,7 @@ func to_dict() -> Dictionary:
 ## Limits are applied first, so Compute is checked against the saved maximum.
 static func from_dict(d: Dictionary) -> RefCounted:
 	var s = load("res://scripts/simulation/player_state.gd").new()
-	for r in LIMITS + RESOURCES:
+	for r in LIMITS + RESOURCES + CHARACTERISTICS:
 		if d.has(String(r)):
 			s.set(r, float(d[String(r)]))
 	return s
@@ -290,7 +331,7 @@ func copy() -> RefCounted:
 func equals(other: RefCounted) -> bool:
 	if other == null:
 		return false
-	for r in RESOURCES + LIMITS:
+	for r in RESOURCES + LIMITS + CHARACTERISTICS:
 		if get(r) != other.get(r):
 			return false
 	return true

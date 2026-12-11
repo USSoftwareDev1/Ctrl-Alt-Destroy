@@ -426,7 +426,7 @@
     {
       "id": "ability_cooldown",
       "name": "Ability cooldowns",
-      "read_by": "not read yet",
+      "read_by": "Abilities",
       "description": "Multiplier on ability cooldowns.",
       "min": 0,
       "max": null
@@ -554,9 +554,16 @@
     {
       "id": "malfunction_chance",
       "name": "AI malfunction chance",
-      "read_by": "not read yet",
-      "pending_system": "AI malfunction system",
-      "description": "Multiplier on the chance of a fictional AI malfunction.",
+      "read_by": "Player",
+      "description": "Multiplier on the hourly chance of a fictional AI malfunction (Step 329: Volatility ÷ 100 × 2% × this).",
+      "min": 0,
+      "max": 10
+    },
+    {
+      "id": "loyalty_gain",
+      "name": "Loyalty gains",
+      "read_by": "EventManager",
+      "description": "Step 339: multiplier on the Loyalty the AI gains from decisions and events (×1 normally; Emotional Simulation +25%). Losses are unaffected.",
       "min": 0,
       "max": 10
     },

@@ -76,6 +76,10 @@ const NEIGHBOR_INFLUENCE := &"neighbor_influence"
 const FULL_INFLUENCE := &"full_influence"
 const FULL_RESOURCES := &"full_resources"
 const NOTHING_TO_PURGE := &"nothing_to_purge"
+## (Step 336) Refused by an active AI status (e.g. the AI Rebellion).
+const AI_REFUSES := &"ai_refuses"
+## (Step 337) Needs an AI status that isn't active.
+const NEEDS_AI_STATUS := &"needs_ai_status"
 const TARGET_ABILITY := &"target_ability"
 const GLOBAL_INFLUENCE := &"global_influence"
 ## Where the world event definitions come from.
@@ -99,6 +103,9 @@ signal history_changed()
 signal cooldown_changed(ability_id: String, hours_left: int)
 ## Emitted when a timed effect starts, restarts or ends.
 signal effects_changed()
+## (Step 330) An AI status effect ended: "expired" or "removed" (e.g. by
+## Memory Purge). Not emitted when a new game clears everything.
+signal ai_status_ended(effect_id: String, how: String)
 
 var source_path: String = ""
 
@@ -247,6 +254,19 @@ func set_cooldown(id: String, hours: int) -> void:
 	cooldown_changed.emit(id, hours)
 
 
+## The cooldown a use would start now (Step 330): the ability's cooldown ×
+## the "ability_cooldown" modifiers (e.g. +50% during Processing Lag),
+## rounded up, at least 1 if it has one. Fixed when the cooldown starts:
+## it keeps that length even after the modifiers end.
+func get_cooldown_hours(id: String) -> int:
+	var d = _defs.get(id)
+	if d == null or d.cooldown <= 0:
+		return 0
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var f: float = maxf(0.0, mods.get_value("ability_cooldown", 1.0)) if mods else 1.0
+	return maxi(1, ceili(d.cooldown * f - 1e-9))
+
+
 ## Takes one simulated hour off every remaining cooldown (file order).
 ## Called on every sim tick.
 func advance_cooldowns() -> void:
@@ -308,6 +328,11 @@ func get_problems(id: String, target_country: String = "", target: Variant = nul
 			out.append({"code": GLOBAL_INFLUENCE, "message": "Needs %s%% global AI influence (has %s%%)" % [_num(d.global_influence_requirement), _num(snappedf(g, 0.1))]})
 	if d.purges_negative_effects > 0 and get_negative_ai_effects().is_empty():
 		out.append({"code": NOTHING_TO_PURGE, "message": "No negative AI status effect to remove"})
+	for e in _effects:   # Step 336: an AI status can refuse abilities
+		if e.kind == "ai_status" and blocks_ability(e.effect_id, d):
+			out.append({"code": AI_REFUSES, "message": "The AI refuses: %s (%d h left)" % [e.name, e.remaining]})
+	if d.requires_ai_status != "" and not _effects.any(func(e): return e.kind == "ai_status" and e.effect_id == d.requires_ai_status):
+		out.append({"code": NEEDS_AI_STATUS, "message": "Only during %s" % _ai_status_defs.get(d.requires_ai_status, {}).get("name", d.requires_ai_status)})
 	# Cooldown
 	var left := get_cooldown_remaining(id)
 	if left > 0:
@@ -510,7 +535,8 @@ func load_ai_status_effects(path: String) -> int:
 			if typeof(m) == TYPE_DICTIONARY:
 				mods.append({"target": String(m.get("target", "")), "operation": String(m.get("operation", "")), "value": float(m.get("value", 0.0))})
 		_ai_status_defs[String(e.id)] = {"id": String(e.id), "name": String(e.get("name", e.id)), "negative": bool(e.get("negative", false)),
-			"duration_ticks": maxi(1, int(e.get("duration_ticks", 1))), "modifiers": mods, "description": String(e.get("description", ""))}
+			"duration_ticks": maxi(1, int(e.get("duration_ticks", 1))), "modifiers": mods, "description": String(e.get("description", "")),
+			"blocks_offensive_abilities": bool(e.get("blocks_offensive_abilities", false)), "blocked_abilities": Array(e.get("blocked_abilities", []))}
 	return _ai_status_defs.size()
 
 
@@ -560,6 +586,15 @@ func get_negative_ai_effects() -> Array:
 	return order.map(func(i): return neg[i])
 
 
+## (Step 336) Whether an AI status refuses this ability: offensive abilities
+## when it blocks_offensive_abilities, plus any in blocked_abilities.
+func blocks_ability(status_id: String, d) -> bool:
+	var sd: Dictionary = _ai_status_defs.get(status_id, {})
+	if sd.is_empty() or d == null or d.removes_ai_status == status_id:
+		return false
+	return (sd.get("blocks_offensive_abilities", false) and d.offensive) or d.id in sd.get("blocked_abilities", [])
+
+
 ## Removes an active AI status effect. Returns false if not active.
 func remove_ai_status_effect(effect_id: String) -> bool:
 	for i in _effects.size():
@@ -568,6 +603,7 @@ func remove_ai_status_effect(effect_id: String) -> bool:
 			_effects.remove_at(i)
 			_refresh_modifiers("AI status effect removed")
 			effects_changed.emit()
+			ai_status_ended.emit(effect_id, "removed")
 			return true
 	return false
 
@@ -668,7 +704,10 @@ func advance_effects() -> void:
 	if ended:
 		# Their temporary modifiers were registered with the same duration, so
 		# the Modifiers engine has already removed them this tick.
+		var gone: Array = _effects.filter(func(e): return e.remaining <= 0 and e.kind == "ai_status").map(func(e): return e.effect_id)
 		_effects = _effects.filter(func(e): return e.remaining > 0)
+		for eid in gone:
+			ai_status_ended.emit(eid, "expired")
 	effects_changed.emit()
 
 
@@ -1090,6 +1129,8 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 		purged.append(e.name)
 	if d.ai_status_effect != "":
 		apply_ai_status_effect(d.ai_status_effect, d.duration, d.id)
+	if d.removes_ai_status != "":   # Step 337: e.g. the Emergency Reset ends the rebellion
+		remove_ai_status_effect(d.removes_ai_status)
 	# World meters and world events (catastrophes)
 	for mid in d.meter_changes:
 		world.change_meter(mid, d.meter_changes[mid] * strength)
@@ -1112,7 +1153,7 @@ func _use(id: String, country_id: String, target: Variant, force: bool) -> bool:
 		if gain > 0.0 and player and player.get_state():
 			player.get_state().change_value(&"exposure", gain, EXPOSURE_REASON % d.name)
 		if d.cooldown > 0:
-			set_cooldown(id, d.cooldown)
+			set_cooldown(id, get_cooldown_hours(id))
 	# 5. Record (normal uses only; debug uses aren't gameplay) and announce
 	if not force:
 		_record(d, country_id, targets, landed, stress_landed, influence_landed, {"gains": gained, "purged": purged, "target_ability": reset_name, "world_event": event_name,
