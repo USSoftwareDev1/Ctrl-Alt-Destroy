@@ -5,6 +5,8 @@ extends Control
 
 const NEW_GAME_SCENE := "res://scenes/new_game.tscn"
 const LOAD_GAME_SCENE := "res://scenes/load_game.tscn"
+## Phase 21: the hidden developer screen (Ctrl+Shift+L on this menu).
+const SIM_LAB_SCENE := "res://scenes/sim_lab.tscn"
 
 var new_game_button: Button
 var load_game_button: Button
@@ -60,3 +62,14 @@ func start_new_game() -> void:
 	if gom and gom.is_over():
 		gom.new_game()
 	get_tree().change_scene_to_file(NEW_GAME_SCENE)
+
+
+## Ctrl+Shift+L opens the Simulation Laboratory (developer only; no button).
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_L and event.ctrl_pressed and event.shift_pressed:
+		get_viewport().set_input_as_handled()
+		open_lab()
+
+
+func open_lab() -> void:
+	get_tree().change_scene_to_file(SIM_LAB_SCENE)

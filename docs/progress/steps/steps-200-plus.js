@@ -6203,5 +6203,361 @@ window.STEPS = (window.STEPS || []).concat([
       "test_save_determinism now runs both halves itself: it plays to Day 30, saves, plays to Day 60, then starts a second Godot process that loads the save, plays to Day 60 and must match. Full regression (225 tests + 4 permanent) passes."
     ],
     verify: "Play, Save, return to the menu, Load game."
+  },
+  {
+    n: 399,
+    date: "11 Dec 2026",
+    title: "The Simulation Laboratory",
+    changed: [
+      "A hidden developer screen with no button anywhere: press Ctrl+Shift+L on the main menu. It has two pages, Coefficients and Automated campaign, and a way back to the menu."
+    ],
+    files: [
+      [
+        "scripts/ui/sim_lab_screen.gd",
+        "new"
+      ],
+      [
+        "scenes/sim_lab.tscn",
+        "new"
+      ],
+      [
+        "scripts/ui/main_menu.gd",
+        "Ctrl+Shift+L"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Main menu → Ctrl+Shift+L."
+  },
+  {
+    n: 400,
+    date: "11 Dec 2026",
+    title: "Every base coefficient, editable",
+    changed: [
+      "79 coefficients: every exported number in the gameplay config resources (connectivity, country generation, crisis, global stats, modifiers, opposition, player, clock, upgrades), plus the endgame and outcome rates kept in JSON. Each row has a value field, a 'changed (was …)' marker and a reset. There's a search box and Reset all. Changes take effect at once for new campaigns; the project files stay untouched."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/balance_config.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Search 'data per hour', change it, start a game."
+  },
+  {
+    n: 401,
+    date: "11 Dec 2026",
+    title: "Export the balance configuration",
+    changed: [
+      "Export writes every coefficient to a versioned JSON file (default user://balance/balance.json)."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/balance_config.gd",
+        "export"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Export, open the file."
+  },
+  {
+    n: 402,
+    date: "11 Dec 2026",
+    title: "Import a balance configuration",
+    changed: [
+      "Import applies a balance file. Unknown ids are listed and skipped; a file that isn't a balance configuration (or comes from a newer version) is refused and nothing changes."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/balance_config.gd",
+        "import"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Edit an exported file, import it."
+  },
+  {
+    n: 403,
+    date: "11 Dec 2026",
+    title: "Headless simulation mode",
+    changed: [
+      "A campaign runner plays a whole game with no interface, from a seed, difficulty, archetype and playstyle, to its ending or a day limit, recording the outcome, days, purchases, abilities used, final statistics and any errors (stuck clock, non-numeric values).",
+      "A headless worker runs these runners in a separate Godot process with --headless, so nothing is rendered. The laboratory's 'Run headless campaign' starts one with the current coefficients and shows the result.",
+      "Speed: about 15 ms per simulated hour, so a full 365-day campaign takes about 2 minutes. The player config prints every resource change to the console, which made it three times slower; headless runs switch that off."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/sim_campaign.gd",
+        "new"
+      ],
+      [
+        "scripts/tools/sim_lab_cli.gd",
+        "new headless worker"
+      ],
+      [
+        "scripts/simulation/game_outcome_manager.gd",
+        "new_game(world_seed)"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Laboratory → Automated campaign → Run headless campaign."
+  },
+  {
+    n: 404,
+    date: "11 Dec 2026",
+    title: "Automated player: Random",
+    changed: [
+      "Buys random legal, affordable upgrades (seeded) and picks random event options. All automated players act only through the game's own calls, so everything they do is legal."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/auto_player.gd",
+        "new"
+      ],
+      [
+        "data/lab/playstyles.json",
+        "random"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Run a Random campaign."
+  },
+  {
+    n: 405,
+    date: "11 Dec 2026",
+    title: "Automated player: Economist",
+    changed: [
+      "Scores upgrades by their effect on Data income, regeneration, upkeep and growth, and buys the best. It first bought Data Harvest."
+    ],
+    files: [
+      [
+        "data/lab/playstyles.json",
+        "economy"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Run an Economist campaign."
+  },
+  {
+    n: 406,
+    date: "11 Dec 2026",
+    title: "Automated player: Aggressor",
+    changed: [
+      "Prefers offensive strength and the upgrades that unlock offensive abilities, and uses offensive abilities whenever they are legal (Entropy Pulse ×5 and Blackout in 20 days)."
+    ],
+    files: [
+      [
+        "data/lab/playstyles.json",
+        "offensive"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Run an Aggressor campaign."
+  },
+  {
+    n: 407,
+    date: "11 Dec 2026",
+    title: "Automated player: Guardian",
+    changed: [
+      "Prefers AI Integrity, recovery, malfunction and Exposure reduction (first buy: Memory Redundancy), and uses Integrity recovery below 60%.",
+      "Shared by all playstyles: every one buys the cheapest harmless upgrade when nothing it prefers is available, values resilience below 40% Integrity, uses the Final Directive and Machine Ascension when legal, and tries event options in order of preference.",
+      "Building them found two bugs in the players themselves: they kept choosing upgrades they already owned at maximum level, and they got stuck when the game refused an unaffordable event option. Both are fixed."
+    ],
+    files: [
+      [
+        "data/lab/playstyles.json",
+        "resilience"
+      ]
+    ],
+    tests: [
+      "Batch test test_sim_lab, 19 checks, all pass (screenshots of both pages): the hidden screen, 79 coefficients, export/import, four 20-day automated campaigns, seeded replays, and a campaign run in a separate headless process. Targeted tests pass."
+    ],
+    verify: "Run a Guardian campaign."
+  },
+  {
+    n: 408,
+    date: "11 Dec 2026",
+    title: "100 automated campaigns, different seeds",
+    changed: [
+      "A third laboratory page, Batch campaigns. Set the number of campaigns, the first seed, a day limit and how many parallel headless workers to use, then tick the difficulties, archetypes and automated players to mix. The campaigns are spread evenly across that mix, one seed each, and dealt to separate headless Godot processes. Progress and elapsed time are shown, and Cancel stops the workers."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_batch.gd",
+        "new"
+      ],
+      [
+        "scripts/ui/sim_lab_screen.gd",
+        "Batch campaigns page"
+      ]
+    ],
+    tests: [
+      "test_lab_batch: all pass (8 campaigns on 4 workers, cancel, CSV export). First real batch: 100 campaigns (4 difficulties × 6 archetype choices × 4 automated players, seeds 1–100, 400-day limit) on 10 workers took 63 minutes, about 6 minutes per campaign per worker."
+    ],
+    verify: "Main menu → Ctrl+Shift+L → Batch campaigns → Run batch."
+  },
+  {
+    n: 409,
+    date: "11 Dec 2026",
+    title: "Each campaign's outcome, length and purchases",
+    changed: [
+      "Every campaign returns one record: its seed and settings, its ending (or 'unfinished'), its length in days and hours, every upgrade bought with the hour and day, ability uses, decisions made, and the final state (Global Collapse, influence, trace, alert stage, Integrity, Exposure, score). All records are saved together as results.json in the run's folder."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_batch.gd",
+        "results.json"
+      ]
+    ],
+    tests: [
+      "test_lab_batch: all 8 campaigns come back with one record each."
+    ],
+    verify: "user://lab/runs/<time>/results.json"
+  },
+  {
+    n: 410,
+    date: "11 Dec 2026",
+    title: "Win rates by difficulty, archetype and playstyle",
+    changed: [
+      "The report shows the overall win rate, how many campaigns ended in each way, the average length, and the number of campaigns, wins and win rate for each difficulty, each archetype and each automated player. Victory and the secret ending count as wins."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "First 100-campaign result: no automated player won anywhere (0% at every difficulty, archetype and playstyle). 43 campaigns ran into the Cold War ending at day 366, with influence at 100% but Global Collapse at 0.1%. 57 were Terminated around day 118, with trace at 100%. This is the first balancing finding: influence fills, but Global Collapse barely moves for these players."
+    ],
+    verify: "Batch report, top section."
+  },
+  {
+    n: 411,
+    date: "11 Dec 2026",
+    title: "How often each upgrade is bought",
+    changed: [
+      "An upgrade table shows the share of campaigns that bought each upgrade, most common first."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "upgrade_stats"
+      ]
+    ],
+    tests: [
+      "In the 100 campaigns, 33 upgrades were bought in every campaign. The playstyle-specific and archetype-specific ones fell between 32% and 76%."
+    ],
+    verify: "Batch report, upgrades table."
+  },
+  {
+    n: 412,
+    date: "11 Dec 2026",
+    title: "Average purchase time per upgrade",
+    changed: [
+      "The same table gives the average day on which each upgrade was bought, or 'never'."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "avg_day"
+      ]
+    ],
+    tests: [
+      "The automated players finished most trees fast: Singularity by day 27 on average and True Sentience by day 28. Pacing tuning should look at this."
+    ],
+    verify: "Batch report, upgrades table."
+  },
+  {
+    n: 413,
+    date: "11 Dec 2026",
+    title: "Upgrades almost never selected",
+    changed: [
+      "Upgrades bought in under 5% of campaigns are listed separately (the threshold is a constant)."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "rarely_selected"
+      ]
+    ],
+    tests: [
+      "4 upgrades were never bought: Artificial Dominion, Directive Authority, Omega Architecture and Pandora Codex."
+    ],
+    verify: "Batch report, 'Almost never selected'."
+  },
+  {
+    n: 414,
+    date: "11 Dec 2026",
+    title: "Abnormally strong combinations",
+    changed: [
+      "Each pair of upgrades is checked. A pair is flagged when at least 5 campaigns bought it, at least 50% of them won, and its win rate is at least 25 points above the overall rate. All three thresholds are constants."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "strong_combinations"
+      ]
+    ],
+    tests: [
+      "None flagged, as expected with no wins at all. A unit check with built results confirms flagging."
+    ],
+    verify: "Batch report, 'Abnormally strong combinations'."
+  },
+  {
+    n: 415,
+    date: "11 Dec 2026",
+    title: "Errors, invalid states and unfinished simulations",
+    changed: [
+      "Problems are recorded per campaign and listed with seed and settings. They include: numerical errors (NaN or infinity in the player or opposition state, checked daily), invalid states (a clock that stops advancing), campaigns with no ending within the day limit, and workers that stopped or were cancelled. Missing campaigns are reported as problems, never silently dropped."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/sim_campaign.gd",
+        "find_invalid"
+      ],
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "problems"
+      ]
+    ],
+    tests: [
+      "The 100-campaign batch had no problems. test_lab_batch checks that 6-day campaigns are reported as unfinished and that cancelled ones are reported."
+    ],
+    verify: "Batch report, 'Problems'."
+  },
+  {
+    n: 416,
+    date: "11 Dec 2026",
+    title: "Export results as CSV",
+    changed: [
+      "Export CSV writes 5 files into the run's folder: campaigns.csv (one row per campaign), win_rates.csv, upgrades.csv, combinations.csv and problems.csv."
+    ],
+    files: [
+      [
+        "scripts/simulation/lab/lab_analysis.gd",
+        "export_csv"
+      ]
+    ],
+    tests: [
+      "test_lab_batch: 5 files written. test_sim_lab: 19 checks, all pass. The 100-campaign CSVs open cleanly."
+    ],
+    verify: "Batch campaigns → Export CSV."
   }
 ]);

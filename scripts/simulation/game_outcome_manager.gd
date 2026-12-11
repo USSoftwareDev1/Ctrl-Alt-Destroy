@@ -372,8 +372,9 @@ func note(text: String) -> void:
 # ---- New game ------------------------------------------------------------------
 
 ## Step 367: resets every system for a fresh campaign (the caller reloads the
-## scene). Releases the outcome hold.
-func new_game() -> void:
+## scene). Releases the outcome hold. `world_seed` (Phase 21, the Simulation
+## Laboratory) builds the world from another seed; -1 keeps the configured one.
+func new_game(world_seed: int = -1) -> void:
 	var intel := get_node_or_null(^"/root/Intel")
 	var ev := get_node_or_null(^"/root/EventManager")
 	if _clock:
@@ -382,7 +383,10 @@ func new_game() -> void:
 		ev.clear_history()
 		ev.clear_effects()
 	if _world:
-		_world.reset()
+		if world_seed >= 0:
+			_world.reset(world_seed)
+		else:
+			_world.reset()
 	if _clock:
 		_clock.reset()
 	if intel:

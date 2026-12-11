@@ -1,0 +1,107 @@
+{
+  "about": "Automated playstyles for the Simulation Laboratory (Phase 21, Steps 404–407). An automated player buys legal upgrades and makes every decision through the same game systems a human uses. 'random' picks uniformly among legal, affordable upgrades. Otherwise each upgrade is scored by the weights below on the statistics its modifiers change (weight × the change's size, beneficial direction counted positive), plus endgame_bonus for endgame-tier upgrades; the best positive score is bought. use_offensive: uses offensive abilities whenever legal. use_recovery_below: uses abilities that restore AI Integrity when it falls below this percent. All playstyles use the Final Directive and Machine Ascension when legal. purchase_every_hours: how often it shops. fallback \"cheapest\": with nothing it prefers to buy, it buys the cheapest legal upgrade that does it no harm. survival_below: under this AI Integrity percent the survival_weights also count. Event decisions: random picks at random; the others score each option by the same weights on the resources and characteristics it changes. Provisional.",
+  "playstyles": [
+    {
+      "id": "random",
+      "name": "Random",
+      "description": "Buys random legal upgrades.",
+      "random": true,
+      "purchase_every_hours": 6,
+      "weights": {},
+      "endgame_bonus": 0,
+      "use_offensive": false,
+      "use_recovery_below": 0
+    },
+    {
+      "id": "economy",
+      "name": "Economist",
+      "description": "Prioritises resource generation.",
+      "random": false,
+      "purchase_every_hours": 6,
+      "weights": {
+        "passive_data": 10,
+        "influence_data": 8,
+        "compute_regen": 6,
+        "energy_regen": 6,
+        "max_compute": 3,
+        "research_time": 3,
+        "research_efficiency": 3,
+        "upkeep": 4,
+        "ai_growth": 4,
+        "influence_growth": 3,
+        "propagation": 3,
+        "data": 1,
+        "compute": 1,
+        "energy": 1
+      },
+      "endgame_bonus": 50,
+      "use_offensive": false,
+      "use_recovery_below": 25,
+      "fallback": "cheapest",
+      "survival_below": 40,
+      "survival_weights": {
+        "max_ai_integrity": 10,
+        "integrity_recovery": 10,
+        "integrity_decay": 8
+      }
+    },
+    {
+      "id": "offensive",
+      "name": "Aggressor",
+      "description": "Prioritises offensive abilities.",
+      "random": false,
+      "purchase_every_hours": 6,
+      "weights": {
+        "ability_strength": 10,
+        "offensive_strength": 10,
+        "ability_cost": 6,
+        "ability_cooldown": 6,
+        "sector_decay": 4,
+        "stability_drain": 4,
+        "crisis_growth": 3,
+        "passive_data": 3,
+        "unlock_offensive": 20
+      },
+      "endgame_bonus": 50,
+      "use_offensive": true,
+      "use_recovery_below": 25,
+      "fallback": "cheapest",
+      "survival_below": 40,
+      "survival_weights": {
+        "max_ai_integrity": 10,
+        "integrity_recovery": 10,
+        "integrity_decay": 8
+      }
+    },
+    {
+      "id": "resilience",
+      "name": "Guardian",
+      "description": "Prioritises AI resilience.",
+      "random": false,
+      "purchase_every_hours": 6,
+      "weights": {
+        "max_ai_integrity": 10,
+        "integrity_recovery": 10,
+        "integrity_decay": 8,
+        "malfunction_chance": 6,
+        "exposure_gain": 6,
+        "exposure_decay": 6,
+        "passive_exposure_gain": 4,
+        "loyalty_gain": 3,
+        "passive_data": 2,
+        "ai_integrity": 2,
+        "loyalty": 1
+      },
+      "endgame_bonus": 50,
+      "use_offensive": false,
+      "use_recovery_below": 60,
+      "fallback": "cheapest",
+      "survival_below": 40,
+      "survival_weights": {
+        "max_ai_integrity": 10,
+        "integrity_recovery": 10,
+        "integrity_decay": 8
+      }
+    }
+  ]
+}
