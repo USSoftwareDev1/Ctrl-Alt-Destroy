@@ -109,6 +109,11 @@ extends Resource
 ## Regeneration stops at this much Energy (Energy has no maximum; gains from
 ## abilities and events can still go above it). Some abilities cost up to 150.
 @export_range(0.0, 10000.0, 1.0, "or_greater") var energy_regen_limit: float = 200.0
+## Exposure lost every simulated hour without any upgrade (Phase 21 audit:
+## Exposure never fell unless Null Signature was owned, so every playstyle
+## that skipped it was traced). The "exposure_decay" statistic adds to it
+## (Null Signature +0.15). Provisional.
+@export_range(0.0, 10.0, 0.01, "or_greater") var exposure_decay_per_hour: float = 0.1
 
 @export_group("History")
 ## Most resource changes kept in the history log; older ones are dropped

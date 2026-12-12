@@ -52,7 +52,7 @@
     {
       "id": "exposure_decay",
       "name": "Passive Exposure decay per tick",
-      "read_by": "Player",
+      "read_by": "Player (base per hour from player_config + this)",
       "description": "Exposure lost every simulated hour.",
       "min": 0,
       "max": 10

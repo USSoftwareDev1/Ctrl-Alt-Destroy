@@ -126,8 +126,8 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	var crisis_exposure: float = maxf(0.0, world.get_world_value("exposure_per_hour", 0.0)) if world and world.has_method("get_world_value") else 0.0
 	if crisis_exposure > 0.0:
 		_state.change_value(&"exposure", crisis_exposure, CRISIS_EXPOSURE_REASON)
-	var decay := maxf(0.0, _upgrade_value(&"exposure_decay", 0.0))
-	if decay > 0.0:
+	var decay := get_exposure_decay()
+	if decay > 0.0 and _state.exposure > 0.0:
 		_state.change_value(&"exposure", -decay, EXPOSURE_DECAY_REASON)
 	_grow_starting_influence()
 	_spread_influence()
@@ -135,6 +135,12 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	check_malfunction(_total_hours)
 	if _state.ai_integrity <= 0.0:
 		_try_rebirth()   # e.g. the last recovery ability was used up while Integrity sat at 0
+
+
+## Exposure lost this hour: exposure_decay_per_hour (config/player_config.tres)
+## plus the "exposure_decay" statistic (Null Signature +0.15). Never below 0.
+func get_exposure_decay() -> float:
+	return maxf(0.0, _upgrade_value(&"exposure_decay", _config.exposure_decay_per_hour)) if _config else 0.0
 
 
 ## Compute and Energy regained this hour: compute_regen_per_hour and

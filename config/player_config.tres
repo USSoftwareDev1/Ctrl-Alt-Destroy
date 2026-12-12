@@ -33,6 +33,7 @@ data_per_influence_point = 0.05
 compute_regen_per_hour = 4.0
 energy_regen_per_hour = 2.0
 energy_regen_limit = 200.0
+exposure_decay_per_hour = 0.1
 diminishing_returns = true
 full_influence_snap = 99.95
 integrity_decay_per_hour = 0.0
