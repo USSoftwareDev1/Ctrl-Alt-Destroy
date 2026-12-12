@@ -34,7 +34,7 @@ extends Node
 ## Pure simulation code, no interface.
 
 ## Phase 20: the fields a saved game stores (see SaveManager).
-const SAVE_FIELDS := ["starting_country_id", "_state", "integrity_volatility", "malfunction_cooldown", "_malfunctions", "_history"]
+const SAVE_FIELDS := ["starting_country_id", "_state", "integrity_volatility", "malfunction_cooldown", "_malfunctions", "_history", "rebirth_used"]
 
 const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 const RESOURCE_HISTORY := preload("res://scripts/simulation/resource_history.gd")
@@ -47,6 +47,15 @@ const INFLUENCE_INCOME_REASON := "Influence income"
 ## Reason recorded for AI Integrity regained each hour from upgrades.
 const INTEGRITY_RECOVERY_REASON := "Integrity recovery"
 const REGEN_REASON := "Regeneration"
+## Reason recorded when Digital Rebirth restores AI Integrity.
+const REBIRTH_REASON := "Digital Rebirth"
+const REBIRTH_TEXT := "A hidden backup restores the AI: Integrity %s. Digital Rebirth is spent for this campaign."
+
+## Phase 21 audit: emitted when Digital Rebirth prevents the AI's destruction.
+signal ai_reborn(integrity: float)
+
+## Phase 21 audit: Digital Rebirth has prevented one destruction this campaign.
+var rebirth_used := false
 ## Reason recorded for Exposure lost each hour from upgrades.
 const EXPOSURE_DECAY_REASON := "Exposure decay"
 ## Reason recorded for AI Integrity lost each hour to Integrity decay.
@@ -124,6 +133,8 @@ func _on_sim_tick(_day: int, _hour: int, _total_hours: int) -> void:
 	_spread_influence()
 	update_integrity_volatility()
 	check_malfunction(_total_hours)
+	if _state.ai_integrity <= 0.0:
+		_try_rebirth()   # e.g. the last recovery ability was used up while Integrity sat at 0
 
 
 ## Compute and Energy regained this hour: compute_regen_per_hour and
@@ -251,6 +262,7 @@ func reset() -> void:
 	integrity_volatility = 0.0
 	malfunction_cooldown = 0
 	_malfunctions.clear()
+	rebirth_used = false
 	player_reset.emit()
 
 
@@ -427,6 +439,41 @@ func _record(resource: StringName, old_value: float, new_value: float, reason: S
 	if _config and _config.print_history:
 		print("Player: " + RESOURCE_HISTORY.describe(e))
 	resource_changed.emit(resource, old_value, new_value, reason)
+	if resource == &"ai_integrity" and new_value <= 0.0 and old_value > 0.0:
+		_try_rebirth()
+
+
+## Digital Rebirth (Phase 21 audit): the "integrity_rebirth" statistic
+## (Digital Rebirth +20; Synthetic Immortality synergy +15), read through the
+## modifier manager. When AI Integrity falls to 0 and that would destroy the
+## AI (no ability left that restores Integrity, the Broken Mind final-warning
+## condition), the backup restores that much Integrity once per campaign.
+## Only a restore: whether the game ends stays the GameOutcomeManager's call.
+func get_rebirth_amount() -> float:
+	return maxf(0.0, _upgrade_value(&"integrity_rebirth", 0.0))
+
+
+func can_rebirth() -> bool:
+	return not rebirth_used and get_rebirth_amount() > 0.0
+
+
+func _try_rebirth() -> void:
+	if not can_rebirth():
+		return
+	var gom := get_node_or_null(^"/root/GameOutcomeManager")
+	if gom and gom.has_method("has_recovery_ability") and gom.has_recovery_ability():
+		return   # a recovery ability can still save it: not destroyed
+	rebirth_used = true
+	var amount := get_rebirth_amount()
+	_state.change_value(&"ai_integrity", amount, REBIRTH_REASON)
+	var intel := get_node_or_null(^"/root/Intel")
+	if intel and intel.has_method("post"):
+		intel.post("ai_rebirth", REBIRTH_TEXT % _n(amount))
+	ai_reborn.emit(amount)
+
+
+static func _n(v: float) -> String:
+	return str(int(v)) if v == roundf(v) else str(snappedf(v, 0.1))
 
 
 ## Phase 20: after a saved game is loaded: the restored state reports its changes again.

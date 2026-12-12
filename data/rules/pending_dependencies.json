@@ -27,22 +27,6 @@
       "status": "connected in Step 277 for world stability recovery (sector recovery since Step 258)"
     },
     {
-      "id": "opposition_resistance",
-      "kind": "stat",
-      "what": "Opposition resistance (Aegis Network +20%)",
-      "source": "Step 259",
-      "phase": "Player counter-opposition abilities (trace suppression, trace-meter debuffs)",
-      "note": "Weaken those effects on the opposition by this percentage."
-    },
-    {
-      "id": "adaptive_shield",
-      "kind": "stat",
-      "what": "Adaptive Shield's temporary +30% opposition resistance (Step 269)",
-      "source": "Step 269",
-      "phase": "Player counter-opposition abilities (trace suppression, trace-meter debuffs)",
-      "note": "Until opposition resistance does something, the opposition never uses Adaptive Shield (no Defense Budget spent on a pending effect)."
-    },
-    {
       "id": "coalition_unity",
       "kind": "stat",
       "what": "Coalition unity (Unified Intelligence +10, Coalition Summit +5)",

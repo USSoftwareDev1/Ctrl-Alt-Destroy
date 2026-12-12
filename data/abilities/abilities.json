@@ -1,5 +1,5 @@
 {
-  "about": "Active ability definitions (Phase 10). Abilities are actions the player activates; upgrades are permanent modifications to the AI. Each entry in \"abilities\" is one ability: id (unique, letters/digits/_), name, tier (1-5; costs generally rise with tier), data_cost, compute_cost, energy_cost, exposure_cost (Exposure % added per use), cooldown (simulated hours), duration (simulated hours a status effect lasts), influence_requirement (AI influence % needed in the target country), effect_strength (immediate Health damage, weakened by Resilience), target_type (selected_sector | selected_sectors | selected_country | random_sector | global = the AI itself, no target country | ability = another of the player's unlocked abilities, chosen by id), distribution (shared = strength split across several targets; individual = full strength each), max_targets, status_effect (id from data/world/status_effects.json placed for the ability's duration instead of / as well as damage), target_health_below (0 = any target; otherwise the target must already be weakened below this Health), stress_min/stress_max (random fictional Stress added), influence_gain (AI influence added to the target country at once, weakened by its Security like influence growth), target_influence_below (0 = any; otherwise the target country's influence must be below this), neighbor_influence_min (0 = any; otherwise the target must border a country with at least this influence), modifiers (timed modifiers active for the ability's duration, upgrade format [{target, operation add|percent|multiply, value}]; global abilities apply them everywhere, country abilities only to the target country; e.g. ai_growth = influence growth and spread, spread_threshold = influence a neighbour needs to spread into the country, influence_received = multiplier on spread the country receives, ability_strength = multiplier on every ability's strength, upkeep = all upgrade upkeep, integrity_decay = AI Integrity lost per hour), resource_gains ({resource: amount} given to the player: data, compute, energy, ai_integrity; never above a limit), ai_status_effect (id from data/abilities/ai_status_effects.json placed on the AI for the ability's duration), purges_negative_effects (how many negative AI status effects it removes), world_events (ids from data/world/world_events.json; one is chosen at random, seeded, and starts on use), meter_changes ({meter id: amount} added to world meters from data/world/world_meters.json), global_influence_requirement (global AI influence % needed), world modifier targets: world_recovery (multiplier on every sector's recovery), stability_drain (social stability every country loses per hour), sector_decay (Health every sector loses per hour, weakened by Resilience), offensive (true for attacks on sectors, countries or the world: the Entropy and Catastrophe tables; used by conflicts such as Hibernation + offensive ability), required_upgrade (an upgrade id from data/upgrades/upgrades.json, or \"\"). Missing properties use defaults. ALL NUMBERS ARE PROVISIONAL BALANCING VALUES (final tuning in Phase 21). Provisional pricing by tier: T1 10/15/5 Data/Compute/Energy, 3% Exposure, 24 h; T2 25/30/15, 5%, 36 h; T3 50/60/30, 8%, 48 h; T4 100/120/60, 15%, 96 h; T5 200/150/120, 25%, 168 h (T5 Compute lowered from 200 to 150: the Compute bar is capped by max Compute, which upgrades raise only to about 155-175). All effects are fictional, local simulation mechanics.",
+  "about": "Active ability definitions (Phase 10). Phase 21 audit: required_unlock (a Modifiers unlock target an owned upgrade grants, e.g. False Echo → trace_meter_debuff; checked through the modifier manager) and counter_opposition (timed modifiers on the opposition, weakened by opposition resistance). Restoration Protocol, Decoy Echo and Vanish values are provisional (Phase 21). Abilities are actions the player activates; upgrades are permanent modifications to the AI. Each entry in \"abilities\" is one ability: id (unique, letters/digits/_), name, tier (1-5; costs generally rise with tier), data_cost, compute_cost, energy_cost, exposure_cost (Exposure % added per use), cooldown (simulated hours), duration (simulated hours a status effect lasts), influence_requirement (AI influence % needed in the target country), effect_strength (immediate Health damage, weakened by Resilience), target_type (selected_sector | selected_sectors | selected_country | random_sector | global = the AI itself, no target country | ability = another of the player's unlocked abilities, chosen by id), distribution (shared = strength split across several targets; individual = full strength each), max_targets, status_effect (id from data/world/status_effects.json placed for the ability's duration instead of / as well as damage), target_health_below (0 = any target; otherwise the target must already be weakened below this Health), stress_min/stress_max (random fictional Stress added), influence_gain (AI influence added to the target country at once, weakened by its Security like influence growth), target_influence_below (0 = any; otherwise the target country's influence must be below this), neighbor_influence_min (0 = any; otherwise the target must border a country with at least this influence), modifiers (timed modifiers active for the ability's duration, upgrade format [{target, operation add|percent|multiply, value}]; global abilities apply them everywhere, country abilities only to the target country; e.g. ai_growth = influence growth and spread, spread_threshold = influence a neighbour needs to spread into the country, influence_received = multiplier on spread the country receives, ability_strength = multiplier on every ability's strength, upkeep = all upgrade upkeep, integrity_decay = AI Integrity lost per hour), resource_gains ({resource: amount} given to the player: data, compute, energy, ai_integrity; never above a limit), ai_status_effect (id from data/abilities/ai_status_effects.json placed on the AI for the ability's duration), purges_negative_effects (how many negative AI status effects it removes), world_events (ids from data/world/world_events.json; one is chosen at random, seeded, and starts on use), meter_changes ({meter id: amount} added to world meters from data/world/world_meters.json), global_influence_requirement (global AI influence % needed), world modifier targets: world_recovery (multiplier on every sector's recovery), stability_drain (social stability every country loses per hour), sector_decay (Health every sector loses per hour, weakened by Resilience), offensive (true for attacks on sectors, countries or the world: the Entropy and Catastrophe tables; used by conflicts such as Hibernation + offensive ability), required_upgrade (an upgrade id from data/upgrades/upgrades.json, or \"\"). Missing properties use defaults. ALL NUMBERS ARE PROVISIONAL BALANCING VALUES (final tuning in Phase 21). Provisional pricing by tier: T1 10/15/5 Data/Compute/Energy, 3% Exposure, 24 h; T2 25/30/15, 5%, 36 h; T3 50/60/30, 8%, 48 h; T4 100/120/60, 15%, 96 h; T5 200/150/120, 25%, 168 h (T5 Compute lowered from 200 to 150: the Compute bar is capped by max Compute, which upgrades raise only to about 155-175). All effects are fictional, local simulation mechanics.",
   "abilities": [
     {
       "id": "entropy_pulse",
@@ -556,6 +556,57 @@
       "min_autonomy": 80,
       "secret": true,
       "starts_ascension": true
+    },
+    {
+      "id": "restoration_protocol",
+      "name": "Restoration Protocol",
+      "tier": 2,
+      "data_cost": 25,
+      "compute_cost": 30,
+      "energy_cost": 15,
+      "exposure_cost": 5,
+      "cooldown": 72,
+      "duration": 0,
+      "target_type": "global",
+      "resource_gains": {
+        "ai_integrity": 35
+      },
+      "required_unlock": "integrity_restore_ability"
+    },
+    {
+      "id": "decoy_echo",
+      "name": "Decoy Echo",
+      "tier": 2,
+      "data_cost": 25,
+      "compute_cost": 30,
+      "energy_cost": 15,
+      "exposure_cost": 0,
+      "cooldown": 72,
+      "duration": 24,
+      "target_type": "global",
+      "modifiers": [
+        { "target": "trace_rate", "operation": "multiply", "value": 0.5 }
+      ],
+      "required_unlock": "trace_meter_debuff",
+      "counter_opposition": true
+    },
+    {
+      "id": "vanish",
+      "name": "Vanish",
+      "tier": 3,
+      "data_cost": 50,
+      "compute_cost": 60,
+      "energy_cost": 30,
+      "exposure_cost": 0,
+      "cooldown": 168,
+      "duration": 12,
+      "target_type": "global",
+      "modifiers": [
+        { "target": "trace_rate", "operation": "multiply", "value": 0 },
+        { "target": "awareness_growth", "operation": "multiply", "value": 0 }
+      ],
+      "required_unlock": "trace_suppression",
+      "counter_opposition": true
     }
   ]
 }

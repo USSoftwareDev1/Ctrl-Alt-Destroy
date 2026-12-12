@@ -203,14 +203,13 @@ func _check_warning(trigger: String, active_now: bool) -> void:
 ## used this campaign (cooldowns don't count: it will come back).
 func has_recovery_ability() -> bool:
 	var ab := get_node_or_null(^"/root/Abilities")
-	var up := get_node_or_null(^"/root/Upgrades")
 	if ab == null:
 		return false
 	for id in ab.get_ids():
 		var d = ab.get_definition(id)
 		if float(d.resource_gains.get("ai_integrity", 0.0)) <= 0.0:
 			continue
-		if d.required_upgrade != "" and (up == null or up.get_level(d.required_upgrade) <= 0):
+		if not ab.is_unlocked(id):   # its upgrade (or unlock, e.g. Emergency Restoration) is owned and enabled
 			continue
 		if d.once_per_campaign and ab.get_problems(id, "").any(func(p): return p.code == ab.ALREADY_USED):
 			continue

@@ -42,6 +42,13 @@ extends RefCounted
 ##                          the sector's Resilience
 ##   required_upgrade       id of the upgrade that must be owned to use it
 ##                          ("neural_expansion"; "" = none)
+##   required_unlock        a Modifiers "unlock" target that must be active
+##                          (granted by an owned, enabled upgrade such as False
+##                          Echo → "trace_meter_debuff"; "" = none). Checked
+##                          through the central modifier manager, so devolving
+##                          or disabling the upgrade locks the ability again.
+##   counter_opposition     its timed modifiers act on the opposition (trace
+##                          and awareness); weakened by opposition resistance
 ##   influence_gain         AI influence (percentage points) added to the
 ##                          target country at once (0 = none); weakened by the
 ##                          target's Security like growth is (see
@@ -95,7 +102,7 @@ const PROPERTIES: Array[StringName] = [
 	&"resource_gains", &"ai_status_effect", &"purges_negative_effects",
 	&"world_events", &"meter_changes", &"global_influence_requirement", &"offensive",
 	&"requires_ai_status", &"removes_ai_status", &"requires_endgame", &"once_per_campaign", &"starts_final_directive",
-	&"min_autonomy", &"secret", &"starts_ascension",
+	&"min_autonomy", &"secret", &"starts_ascension", &"required_unlock", &"counter_opposition",
 ]
 
 ## Display name of each property.
@@ -117,6 +124,7 @@ const LABELS := {
 	&"requires_ai_status": "Only while this AI status is active", &"removes_ai_status": "AI status ended",
 	&"requires_endgame": "Endgame only", &"once_per_campaign": "Once per campaign", &"starts_final_directive": "Starts the Final Directive",
 	&"min_autonomy": "Autonomy needed", &"secret": "Secret (hidden until usable)", &"starts_ascension": "Starts the Machine Ascension",
+	&"required_unlock": "Required unlock", &"counter_opposition": "Counter-opposition effect",
 }
 
 ## Player resources an ability may give.
@@ -227,6 +235,10 @@ var min_autonomy: float = 0.0
 var secret: bool = false
 ## (Step 360) Begins the Machine Ascension (the secret Machine God ending).
 var starts_ascension: bool = false
+## Phase 21 audit: a Modifiers unlock target that must be active ("" = none).
+var required_unlock: String = ""
+## Phase 21 audit: its timed modifiers are weakened by opposition resistance.
+var counter_opposition: bool = false
 ## Negative AI status effects removed on use.
 var purges_negative_effects: int = 0:
 	set(v): purges_negative_effects = maxi(0, v)
@@ -292,6 +304,8 @@ static func from_dict(d: Dictionary) -> RefCounted:
 	a.secret = bool(d.get("secret", false))
 	a.starts_ascension = bool(d.get("starts_ascension", false))
 	a.purges_negative_effects = roundi(_to_float(d.get("purges_negative_effects", 0)))
+	a.required_unlock = String(d.get("required_unlock", "")).strip_edges()
+	a.counter_opposition = bool(d.get("counter_opposition", false))
 	return a
 
 

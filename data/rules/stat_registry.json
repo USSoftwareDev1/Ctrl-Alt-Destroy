@@ -352,7 +352,7 @@
       "id": "opposition_resistance",
       "name": "Opposition resistance",
       "owner": "Opposition",
-      "read_by": "not read yet",
+      "read_by": "Abilities (weakens counter_opposition effects)",
       "description": "How much the opposition resists the player's counter-opposition effects (trace suppression, trace-meter debuffs), in percent (0 at the start; +20 with Aegis Network). Separate from Sector Resilience, Offline Resilience and recovery effectiveness.",
       "min": 0,
       "max": 100,
@@ -409,7 +409,7 @@
     {
       "id": "event_probability",
       "name": "Event probability",
-      "read_by": "not read yet",
+      "read_by": "EventManager (regional event chance, via WorldState.get_event_probability)",
       "description": "Per country: multiplier on the chance of random regional events (Emergency or worse: +50%).",
       "min": 0,
       "max": 10,
@@ -474,7 +474,7 @@
     {
       "id": "min_influence",
       "name": "Minimum retained influence",
-      "read_by": "not read yet",
+      "read_by": "WorldState (change_attribute: influence floor)",
       "description": "AI influence a country never drops below.",
       "min": 0,
       "max": null
@@ -530,7 +530,7 @@
     {
       "id": "integrity_restore_ability",
       "name": "Integrity recovery ability (cooldown-based)",
-      "read_by": "not read yet",
+      "read_by": "Abilities (Restoration Protocol, required_unlock)",
       "description": "An ability that restores Integrity.",
       "min": 0,
       "max": null
@@ -538,7 +538,7 @@
     {
       "id": "integrity_rebirth",
       "name": "Integrity restored when one defeat is prevented",
-      "read_by": "not read yet",
+      "read_by": "Player (Digital Rebirth, once per campaign)",
       "description": "Integrity restored when a defeat is prevented.",
       "min": 0,
       "max": null
@@ -546,7 +546,7 @@
     {
       "id": "trace_meter_debuff",
       "name": "Temporary fictional trace-meter debuff",
-      "read_by": "not read yet",
+      "read_by": "Abilities (Decoy Echo, required_unlock)",
       "description": "A temporary debuff on the fictional trace meter.",
       "min": 0,
       "max": null
@@ -570,7 +570,7 @@
     {
       "id": "trace_suppression",
       "name": "Temporary trace suppression (long cooldown)",
-      "read_by": "not read yet",
+      "read_by": "Abilities (Vanish, required_unlock)",
       "description": "Temporary suppression of the fictional trace meter.",
       "min": 0,
       "max": null

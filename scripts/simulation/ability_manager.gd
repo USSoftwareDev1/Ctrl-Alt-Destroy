@@ -312,6 +312,8 @@ func get_problems(id: String, target_country: String = "", target: Variant = nul
 		var upgrades := get_node_or_null(^"/root/Upgrades")
 		if upgrades == null or upgrades.get_level(d.required_upgrade) < 1:
 			out.append({"code": REQUIRED_UPGRADE, "message": "Requires %s" % _upgrade_name(d.required_upgrade)})
+	if d.required_unlock != "" and not _unlock_active(d.required_unlock):
+		out.append({"code": REQUIRED_UPGRADE, "message": "Requires %s" % _unlock_source_name(d.required_unlock)})
 	if target_country != "" and d.influence_requirement > 0.0:
 		var world := get_node_or_null(^"/root/WorldState")
 		var c = world.get_country(target_country) if world else null
@@ -392,10 +394,54 @@ func is_unlocked(id: String) -> bool:
 	var d = _defs.get(id)
 	if d == null:
 		return false
+	if d.required_unlock != "" and not _unlock_active(d.required_unlock):
+		return false
 	if d.required_upgrade == "":
 		return true
 	var upgrades := get_node_or_null(^"/root/Upgrades")
 	return upgrades != null and upgrades.get_level(d.required_upgrade) >= 1
+
+
+## Phase 21 audit: whether a Modifiers "unlock" target is active now (an owned,
+## enabled upgrade grants it), through the central modifier manager.
+func _unlock_active(target: String) -> bool:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return mods != null and mods.is_unlocked(target)
+
+
+## The name of the upgrade whose "unlock" modifier grants the target (for
+## "Requires …" messages); the target itself if none does.
+func _unlock_source_name(target: String) -> String:
+	var upgrades := get_node_or_null(^"/root/Upgrades")
+	if upgrades:
+		for uid in upgrades.get_ids():
+			for m in upgrades.get_definition(uid).modifiers:
+				if String(m.get("operation", "")) == "unlock" and String(m.get("target", "")) == target:
+					return _upgrade_name(uid)
+	return target
+
+
+## Phase 21 audit: opposition resistance (0–100%, "opposition_resistance":
+## Aegis Network +20, Adaptive Shield +30 for 48 h) weakens the player's
+## counter-opposition effects (abilities with counter_opposition) by that
+## percentage, fixed when the ability is used. A multiplier moves toward ×1
+## (×0.5 at 20% resistance counts as ×0.6); an add or percent shrinks.
+func get_opposition_resistance() -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	return clampf(mods.get_value("opposition_resistance", 0.0), 0.0, 100.0) if mods else 0.0
+
+
+func resisted_modifiers(d) -> Array:
+	var out: Array = d.modifiers.duplicate(true)
+	if not d.counter_opposition:
+		return out
+	var k := 1.0 - get_opposition_resistance() / 100.0
+	for m in out:
+		if m.operation == "multiply":
+			m.value = 1.0 - (1.0 - float(m.value)) * k
+		elif m.operation in ["add", "percent"]:
+			m.value = float(m.value) * k
+	return out
 
 
 ## Unlocked abilities (other than `except`) with a cooldown running, in file
@@ -770,10 +816,11 @@ func _start_effect(d, country_id: String) -> void:
 	for e in _effects:
 		if e.kind == "ability" and e.ability_id == d.id and e.country == country_id:
 			e.remaining = d.duration   # restart, don't stack
+			e.modifiers = resisted_modifiers(d)   # resistance as it is now
 			_register_effect(e)       # restart its modifiers' duration too
 			effects_changed.emit()
 			return
-	_effects.append({"kind": "ability", "ability_id": d.id, "effect_id": "", "name": d.name, "country": country_id, "modifiers": d.modifiers.duplicate(true), "remaining": d.duration, "negative": false})
+	_effects.append({"kind": "ability", "ability_id": d.id, "effect_id": "", "name": d.name, "country": country_id, "modifiers": resisted_modifiers(d), "remaining": d.duration, "negative": false})
 	_register_effect(_effects.back())
 	_refresh_modifiers(EXPOSURE_REASON % d.name)
 	effects_changed.emit()

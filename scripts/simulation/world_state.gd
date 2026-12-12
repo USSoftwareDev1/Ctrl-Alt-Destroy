@@ -970,6 +970,8 @@ func change_attribute(country_id: String, attribute: StringName, amount: float) 
 	if COUNTRY_STATE.DERIVED_ATTRIBUTES.has(attribute):
 		push_error("WorldState: %s is worked out from the sectors; change a sector instead" % attribute)
 		return -1.0
+	if attribute == &"ai_influence" and amount < 0.0:
+		amount = maxf(amount, get_influence_floor(s.ai_influence) - s.ai_influence)
 	var v: float = s.change_value(attribute, amount)
 	# Full-influence rule: AI influence raised to full_influence_snap (99.95 by
 	# default, config/player_config.tres) or more counts as exactly 100.
@@ -979,6 +981,16 @@ func change_attribute(country_id: String, attribute: StringName, amount: float) 
 	country_changed.emit(country_id, attribute, v)
 	_announce_global_stability()
 	return v
+
+
+## Minimum retained influence (Phase 21 audit, "min_influence": Synthetic
+## Ubiquity +5, through the modifier manager): influence the AI already has
+## in a country never falls below this foothold (or below its current value
+## if that is lower: the floor never raises influence). 0 = no floor.
+func get_influence_floor(current: float) -> float:
+	var mods := get_node_or_null(^"/root/Modifiers")
+	var m: float = maxf(0.0, mods.get_value("min_influence", 0.0)) if mods else 0.0
+	return minf(current, m)
 
 
 static func _full_influence_snap() -> float:
