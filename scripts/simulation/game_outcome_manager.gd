@@ -43,7 +43,6 @@ var ascension_hours := 72
 var warnings_config := {}
 var endings := {}            # id -> definition
 var ending_order: Array = []
-var tone_seconds := 0.32
 var score_weights := {}
 var timeline_labels := {}
 
@@ -109,7 +108,6 @@ func load_file(path: String) -> void:
 	for e in d.get("endings", []):
 		endings[String(e.id)] = e.duplicate(true)
 		ending_order.append(String(e.id))
-	tone_seconds = float(d.get("tone_seconds", 0.32))
 	score_weights = d.get("score_weights", {}).duplicate(true)
 	timeline_labels = d.get("timeline_labels", {}).duplicate(true)
 

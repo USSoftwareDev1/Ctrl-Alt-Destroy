@@ -79,6 +79,10 @@ signal upgrades_loaded(count: int)
 ## Emitted after an upgrade with no research time is bought; `level` is its
 ## new level.
 signal upgrade_purchased(upgrade_id: String, level: int)
+## A purchase was refused and nothing changed (Phase 22: the rejected-purchase
+## sound). reason: "unavailable" (unknown, locked or excluded), "maxed",
+## "researching", "no_player" or "data" (not enough Data).
+signal purchase_refused(upgrade_id: String, reason: String)
 ## Emitted when an upgrade with research time is bought and starts researching.
 signal research_started(upgrade_id: String, hours: int)
 ## Emitted every simulated hour that research is in progress, after the countdown.
@@ -410,16 +414,19 @@ func is_endgame_locked(id: String) -> bool:
 ## there isn't enough Data.
 func purchase(id: String) -> bool:
 	if not is_available(id) or is_maxed(id) or is_researching(id):
+		purchase_refused.emit(id, "maxed" if is_maxed(id) else ("researching" if is_researching(id) else "unavailable"))
 		return false
 	var player := get_node_or_null(^"/root/Player")
 	if player == null or player.get_state() == null:
 		push_error("Upgrades: Player not found; cannot buy '%s'" % id)
+		purchase_refused.emit(id, "no_player")
 		return false
 	var d = _defs[id]
 	var state = player.get_state()
 	var reason := PURCHASE_REASON % d.name
 	var price := get_cost(id)
 	if not state.try_spend_data(price, reason):
+		purchase_refused.emit(id, "data")
 		return false
 	if not _paid.has(id):
 		_paid[id] = []

@@ -1,19 +1,18 @@
 extends PanelContainer
-## Interface notification and warning sound shown whenever the opposition
+## Interface notification shown whenever the opposition
 ## advances an alert stage (Opposition.alert_stage_changed with a higher
 ## stage): a red banner below the resource bar, e.g.
 ##   ⚠ ALERT STAGE 2: INVESTIGATION
 ##   Regional defensive bonuses become available.
 ## (the stage's name and description from data/opposition/alert_stages.json),
-## and a short two-tone warning sound. A jump of several stages at once is one
+## A jump of several stages at once is one
 ## notification, for the stage reached. Falling stages are not announced.
 ## It stays for `show_seconds` (real time: it is only a display) and fades
-## out; several advances in a row are queued and shown one after another,
-## each with its sound.
+## out; several advances in a row are queued and shown one after another.
 ##
-## The warning sound is generated here (a fictional two-tone alarm built from
-## a sine wave; no audio files): its pitches, length and volume are the
-## exports below.
+## The warning sound, the system announcement and the intercepted command
+## transmission are played by the AudioManager (Phase 22, Step 422), which
+## replaced the tone this banner used to synthesise.
 ##
 ## UI only: listens to the Opposition and changes nothing in the simulation.
 
@@ -24,22 +23,8 @@ extends PanelContainer
 @export var fade_seconds: float = 0.6
 @export var warning_color: Color = Color(0.937, 0.325, 0.314)
 
-@export_group("Warning sound")
-@export var sound_enabled: bool = true
-## The two alternating pitches of the alarm, in Hz.
-@export var tone_high_hz: float = 880.0
-@export var tone_low_hz: float = 660.0
-## Length of each tone and how many tones (high, low, high, …).
-@export var tone_seconds: float = 0.16
-@export var tone_count: int = 4
-## Loudness in decibels (0 = full).
-@export var volume_db: float = -8.0
-
 var heading_label: Label
 var text_label: Label
-var sound_player: AudioStreamPlayer
-## How many warning sounds have started (for tests).
-var sounds_played := 0
 
 var _opp: Node
 var _queue: Array = []                  # [[heading, text]]
@@ -73,11 +58,6 @@ func _ready() -> void:
 	text_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text_label)
-	sound_player = AudioStreamPlayer.new()
-	sound_player.name = "WarningSound"
-	sound_player.stream = make_warning_sound()
-	sound_player.volume_db = volume_db
-	add_child(sound_player)
 	_opp = get_node_or_null(^"/root/Opposition")
 	if _opp:
 		_opp.alert_stage_changed.connect(_on_alert_stage_changed)
@@ -104,9 +84,6 @@ func _show_next() -> void:
 	modulate.a = 1.0
 	_time_left = show_seconds + fade_seconds
 	visible = true
-	if sound_enabled and sound_player.stream:
-		sound_player.play()
-		sounds_played += 1
 
 
 func _process(delta: float) -> void:
@@ -118,29 +95,6 @@ func _process(delta: float) -> void:
 	elif _time_left < fade_seconds:
 		modulate.a = _time_left / fade_seconds
 
-
-## Builds the warning sound: tone_count alternating sine tones (high, low, …),
-## each tone_seconds long with a short fade in and out, 16-bit mono.
-func make_warning_sound() -> AudioStreamWAV:
-	var rate := 22050
-	var per := maxi(1, int(tone_seconds * rate))
-	var ramp := maxi(1, int(0.01 * rate))
-	var data := PackedByteArray()
-	data.resize(per * maxi(1, tone_count) * 2)
-	var i := 0
-	for t in maxi(1, tone_count):
-		var hz: float = tone_high_hz if t % 2 == 0 else tone_low_hz
-		for n in per:
-			var env := minf(1.0, minf(float(n) / ramp, float(per - n) / ramp))
-			var v := int(sin(TAU * hz * n / rate) * env * 0.8 * 32767.0)
-			data.encode_s16(i, v)
-			i += 2
-	var s := AudioStreamWAV.new()
-	s.format = AudioStreamWAV.FORMAT_16_BITS
-	s.mix_rate = rate
-	s.stereo = false
-	s.data = data
-	return s
 
 
 ## The text currently shown ("" if hidden) and how many are waiting (for tests).

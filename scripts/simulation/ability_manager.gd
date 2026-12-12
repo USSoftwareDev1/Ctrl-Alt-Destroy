@@ -106,6 +106,9 @@ signal abilities_loaded(count: int)
 ## country or several chosen sectors), and the total Health change that actually landed at once (after Resilience; 0 if the sector was already at
 ## 0, or for an ability that places a status effect instead).
 signal ability_used(ability_id: String, country_id: String, sector_id: StringName, health_change: float)
+## A (non-debug) use was refused and nothing changed (Phase 22: the rejected
+## action sound).
+signal use_refused(ability_id: String)
 ## Emitted when the activation history changes (a use recorded, or cleared).
 signal history_changed()
 ## Emitted when an ability's cooldown changes (set, or counted down by a tick).
@@ -1109,6 +1112,8 @@ func use(id: String, country_id: String, target: Variant = &"", force := false) 
 	_using = true
 	var ok := _use(id, country_id, target, force)
 	_using = false
+	if not ok and not force:
+		use_refused.emit(id)
 	return ok
 
 

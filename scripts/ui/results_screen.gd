@@ -1,9 +1,11 @@
 extends PanelContainer
 ## The end of a campaign (Phase 18, Steps 363–367), UI only. Shown when the
 ## GameOutcomeManager declares an ending:
-##   1. a short narrative sequence in the ending's colour, line by line, with
-##      the ending's own cue (synthesised tones from data/rules/outcomes.json);
-##      click Skip (or wait) to continue;
+##   1. a short narrative sequence in the ending's colour, line by line, over
+##      the ending's sound (played by the AudioManager since Phase 22: the
+##      soundtrack falls to near silence, then the ending's sting and
+##      announcement; the results get their own track); click Skip (or wait)
+##      to continue;
 ##   2. the results: the ending, the final score and how it was made, the final
 ##      global statistics (363), purchased upgrades and active synergies (364),
 ##      the timeline of major events (365), the score (366), and buttons to
@@ -18,7 +20,6 @@ const NEW_GAME := "res://scenes/new_game.tscn"
 
 ## Seconds between narrative lines, and after the last one (real time; presentation only).
 @export var line_seconds: float = 1.6
-@export var cue_volume_db: float = -8.0
 
 var title_label: Label
 var narrative_label: Label
@@ -34,7 +35,6 @@ var synergies_label: Label
 var timeline_label: Label
 var new_game_button: Button
 var menu_button: Button
-var cue: AudioStreamPlayer
 var ending_id := ""
 
 var _outcome: Node
@@ -53,10 +53,6 @@ func _ready() -> void:
 	backdrop.name = "Backdrop"
 	backdrop.color = Color(0.03, 0.035, 0.04)
 	add_child(backdrop)
-	cue = AudioStreamPlayer.new()
-	cue.name = "EndingCue"
-	cue.volume_db = cue_volume_db
-	add_child(cue)
 	_timer = Timer.new()
 	_timer.one_shot = true
 	_timer.timeout.connect(_next_line)
@@ -177,8 +173,6 @@ func show_outcome(id: String) -> void:
 	_narrative.visible = true
 	get_node("Results").visible = false
 	visible = true
-	cue.stream = make_cue(PackedFloat32Array(e.get("tones", [])), _outcome.tone_seconds)
-	cue.play()
 	_fill_results()
 	_next_line()
 
@@ -290,22 +284,3 @@ func request_main_menu() -> void:
 	if tree and tree.current_scene and tree.current_scene.is_ancestor_of(self):
 		tree.change_scene_to_file(MAIN_MENU)
 
-
-## The ending's cue: its tones in sequence, sine waves with a soft attack and
-## release, 16-bit mono (synthesised: real sound design comes with the audio batch).
-static func make_cue(tones: PackedFloat32Array, seconds: float) -> AudioStreamWAV:
-	var rate := 22050
-	var data := PackedByteArray()
-	for f in tones:
-		var n := int(rate * seconds)
-		for i in n:
-			var env := minf(1.0, i / (rate * 0.02)) * minf(1.0, (n - i) / (rate * 0.12))
-			var s := int(clampf(sin(TAU * f * i / rate) * 0.5 * env, -1.0, 1.0) * 32767.0)
-			data.append(s & 0xFF)
-			data.append((s >> 8) & 0xFF)
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w

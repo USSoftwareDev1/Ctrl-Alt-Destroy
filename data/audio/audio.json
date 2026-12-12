@@ -1,0 +1,126 @@
+{
+  "about": "Phase 22 sound design (Steps 417-431). All audio was generated for this game with ElevenLabs (music stems, sound effects, voices). Buses: Music, Interface, Ambience, Alert, Voice (all under Master). Adaptive soundtrack: every gameplay layer is a stem of the same piece (90 BPM, D minor, 4/4) cut into a 16-bar loop (loop_seconds); all layers start together and switch to their second player at each loop boundary with a short crossfade, so they stay in sync. Each layer's loudness follows one game value (driver) between `from` and `to` (0 = silent, 1 = max_db), with smooth fades (fade_seconds). Sounds: file, bus, volume_db, cooldown (real seconds before the same sound may play again), repetitive (skipped when repetitive warnings are switched off in the audio settings), pitch_jitter (random pitch variation). Voice lines go through a queue so they never overlap. Every value is provisional and can be tuned here without code changes.",
+  "music": {
+    "bpm": 90,
+    "beats_per_bar": 4,
+    "loop_bars": 16,
+    "crossfade_seconds": 1.5,
+    "fade_seconds": 3.0,
+    "layers": [
+      { "id": "drone", "file": "res://audio/music/drone.mp3", "bus": "Ambience", "max_db": -4.0, "driver": "always" },
+      { "id": "ambient", "file": "res://audio/music/ambient.mp3", "bus": "Music", "max_db": -6.0, "driver": "calm", "from": 45.0, "to": 5.0, "floor": 0.2 },
+      { "id": "percussion", "file": "res://audio/music/percussion.mp3", "bus": "Music", "max_db": -7.0, "driver": "awareness", "from": 10.0, "to": 80.0 },
+      { "id": "bass", "file": "res://audio/music/bass.mp3", "bus": "Music", "max_db": -6.0, "driver": "crisis", "from": 5.0, "to": 50.0 },
+      { "id": "glitch", "file": "res://audio/music/glitch.mp3", "bus": "Music", "max_db": -9.0, "driver": "volatility", "from": 10.0, "to": 75.0 },
+      { "id": "endgame", "file": "res://audio/music/endgame.mp3", "bus": "Music", "max_db": -4.0, "driver": "endgame" }
+    ],
+    "endgame_ducks": ["ambient"],
+    "heartbeat": {
+      "sound": "heartbeat",
+      "driver": "trace",
+      "start": 15.0,
+      "every_beats": [[75.0, 1], [50.0, 2], [15.0, 4]],
+      "min_db": -18.0,
+      "max_db": -2.0
+    },
+    "tracks": {
+      "menu": { "file": "res://audio/music/menu.mp3", "bus": "Music", "volume_db": -6.0 },
+      "results": { "file": "res://audio/music/results.mp3", "bus": "Music", "volume_db": -6.0 }
+    }
+  },
+  "sounds": {
+    "ui_click": { "file": "res://audio/sfx/ui_click.mp3", "bus": "Interface", "volume_db": -10.0, "cooldown": 0.04, "pitch_jitter": 0.05 },
+    "ui_hover": { "file": "res://audio/sfx/ui_hover.mp3", "bus": "Interface", "volume_db": -20.0, "cooldown": 0.06 },
+    "toggle": { "file": "res://audio/sfx/toggle.mp3", "bus": "Interface", "volume_db": -10.0, "cooldown": 0.05 },
+    "panel_open": { "file": "res://audio/sfx/panel_open.mp3", "bus": "Interface", "volume_db": -12.0, "cooldown": 0.1 },
+    "purchase": { "file": "res://audio/sfx/purchase.mp3", "bus": "Interface", "volume_db": -6.0, "cooldown": 0.1 },
+    "reject": { "file": "res://audio/sfx/reject.mp3", "bus": "Interface", "volume_db": -8.0, "cooldown": 0.25 },
+    "terminal": { "file": "res://audio/sfx/terminal.mp3", "bus": "Interface", "volume_db": -16.0, "cooldown": 0.35, "repetitive": true, "pitch_jitter": 0.04 },
+    "typing": { "file": "res://audio/sfx/typing.mp3", "bus": "Interface", "volume_db": -18.0, "cooldown": 1.0, "repetitive": true },
+    "pause": { "file": "res://audio/sfx/pause.mp3", "bus": "Interface", "volume_db": -10.0, "cooldown": 0.2 },
+    "resume": { "file": "res://audio/sfx/resume.mp3", "bus": "Interface", "volume_db": -10.0, "cooldown": 0.2 },
+    "save": { "file": "res://audio/sfx/save.mp3", "bus": "Interface", "volume_db": -8.0, "cooldown": 0.5 },
+    "boot": { "file": "res://audio/sfx/boot.mp3", "bus": "Interface", "volume_db": -6.0, "cooldown": 2.0 },
+    "research_start": { "file": "res://audio/sfx/research_start.mp3", "bus": "Interface", "volume_db": -10.0, "cooldown": 0.2 },
+    "research_complete": { "file": "res://audio/sfx/research_complete.mp3", "bus": "Interface", "volume_db": -6.0, "cooldown": 0.3 },
+    "synergy": { "file": "res://audio/sfx/synergy.mp3", "bus": "Interface", "volume_db": -6.0, "cooldown": 0.5 },
+    "milestone": { "file": "res://audio/sfx/milestone.mp3", "bus": "Interface", "volume_db": -5.0, "cooldown": 1.0 },
+    "ability_use": { "file": "res://audio/sfx/ability_use.mp3", "bus": "Interface", "volume_db": -5.0, "cooldown": 0.1 },
+    "ability_attack": { "file": "res://audio/sfx/ability_attack.mp3", "bus": "Interface", "volume_db": -4.0, "cooldown": 0.1 },
+    "infection": { "file": "res://audio/sfx/infection.mp3", "bus": "Ambience", "volume_db": -6.0, "cooldown": 3.0 },
+    "rebirth": { "file": "res://audio/sfx/rebirth.mp3", "bus": "Alert", "volume_db": -4.0, "cooldown": 1.0 },
+    "event_incoming": { "file": "res://audio/sfx/event_incoming.mp3", "bus": "Alert", "volume_db": -8.0, "cooldown": 1.5, "repetitive": true },
+    "choice_prompt": { "file": "res://audio/sfx/choice_prompt.mp3", "bus": "Alert", "volume_db": -5.0, "cooldown": 1.0 },
+    "global_event": { "file": "res://audio/sfx/global_event.mp3", "bus": "Ambience", "volume_db": -6.0, "cooldown": 6.0 },
+    "country_collapse": { "file": "res://audio/sfx/country_collapse.mp3", "bus": "Ambience", "volume_db": -6.0, "cooldown": 8.0, "repetitive": true },
+    "malfunction_glitch": { "file": "res://audio/sfx/malfunction_glitch.mp3", "bus": "Alert", "volume_db": -5.0, "cooldown": 0.5 },
+    "malfunction_overload": { "file": "res://audio/sfx/malfunction_overload.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 0.5 },
+    "malfunction_voice": { "file": "res://audio/sfx/malfunction_voice.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 0.5 },
+    "opposition_scan": { "file": "res://audio/sfx/opposition_scan.mp3", "bus": "Alert", "volume_db": -8.0, "cooldown": 3.0, "repetitive": true },
+    "countermeasure": { "file": "res://audio/sfx/countermeasure.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 3.0, "repetitive": true },
+    "alert_warning": { "file": "res://audio/sfx/alert_warning.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 2.0 },
+    "alert_klaxon": { "file": "res://audio/sfx/alert_klaxon.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 2.0 },
+    "trace_siren": { "file": "res://audio/sfx/trace_siren.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 10.0, "repetitive": true },
+    "integrity_critical": { "file": "res://audio/sfx/integrity_critical.mp3", "bus": "Alert", "volume_db": -6.0, "cooldown": 20.0, "repetitive": true },
+    "final_warning": { "file": "res://audio/sfx/final_warning.mp3", "bus": "Alert", "volume_db": -4.0, "cooldown": 2.0 },
+    "endgame_impact": { "file": "res://audio/sfx/endgame_impact.mp3", "bus": "Alert", "volume_db": -2.0, "cooldown": 5.0 },
+    "heartbeat": { "file": "res://audio/sfx/heartbeat.mp3", "bus": "Ambience", "volume_db": -2.0, "cooldown": 0.0 },
+    "victory": { "file": "res://audio/sfx/victory.mp3", "bus": "Alert", "volume_db": -3.0, "cooldown": 5.0 },
+    "defeat": { "file": "res://audio/sfx/defeat.mp3", "bus": "Alert", "volume_db": -3.0, "cooldown": 5.0 },
+    "outcome_tone": { "file": "res://audio/sfx/outcome_tone.mp3", "bus": "Ambience", "volume_db": -16.0, "cooldown": 5.0 }
+  },
+  "voices": {
+    "system": {
+      "about": "EXTINCTION OS, the workstation's own announcer (not the stolen AI's personality dialogue).",
+      "bus": "Voice",
+      "volume_db": -3.0,
+      "lines": {
+        "boot": "res://audio/voice/system_boot.mp3",
+        "upgrade": "res://audio/voice/system_upgrade.mp3",
+        "insufficient": "res://audio/voice/system_insufficient.mp3",
+        "research": "res://audio/voice/system_research.mp3",
+        "alert": "res://audio/voice/system_alert.mp3",
+        "trace": "res://audio/voice/system_trace.mp3",
+        "final_trace": "res://audio/voice/system_final_trace.mp3",
+        "integrity": "res://audio/voice/system_integrity.mp3",
+        "malfunction": "res://audio/voice/system_malfunction.mp3",
+        "collapse": "res://audio/voice/system_collapse.mp3",
+        "endgame": "res://audio/voice/system_endgame.mp3",
+        "victory": "res://audio/voice/system_victory.mp3",
+        "defeat": "res://audio/voice/system_defeat.mp3",
+        "rebirth": "res://audio/voice/system_rebirth.mp3",
+        "saved": "res://audio/voice/system_saved.mp3",
+        "decision": "res://audio/voice/system_decision.mp3"
+      },
+      "cooldowns": { "upgrade": 20.0, "insufficient": 8.0, "research": 10.0, "collapse": 45.0, "saved": 10.0, "decision": 5.0, "malfunction": 15.0 }
+    },
+    "intercept": {
+      "about": "Intercepted government radio chatter (the coalition commander), heard as the alert stage rises and when the trace closes in or is lost.",
+      "bus": "Voice",
+      "volume_db": -4.0,
+      "radio_filter": true,
+      "lines": {
+        "stage1": "res://audio/voice/gov_stage1.mp3",
+        "stage2": "res://audio/voice/gov_stage2.mp3",
+        "stage3": "res://audio/voice/gov_stage3.mp3",
+        "stage4": "res://audio/voice/gov_stage4.mp3",
+        "stage5": "res://audio/voice/gov_stage5.mp3",
+        "trace_fix": "res://audio/voice/gov_trace_fix.mp3",
+        "signal_lost": "res://audio/voice/gov_signal_lost.mp3"
+      },
+      "cooldowns": {}
+    }
+  },
+  "thresholds": {
+    "integrity_critical_below": 25.0,
+    "trace_warning_at": 50.0,
+    "trace_lost_below": 25.0,
+    "alert_klaxon_from_stage": 4
+  },
+  "endings": {
+    "victory": { "sound": "victory", "voice": "victory" },
+    "secret": { "sound": "victory", "voice": "victory" },
+    "defeat": { "sound": "defeat", "voice": "defeat" },
+    "stalemate": { "sound": "outcome_tone", "voice": "" }
+  }
+}

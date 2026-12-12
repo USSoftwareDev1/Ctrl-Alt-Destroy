@@ -37,6 +37,7 @@ GameOutcomeManager="*res://scripts/simulation/game_outcome_manager.gd"
 Difficulty="*res://scripts/simulation/difficulty.gd"
 Archetypes="*res://scripts/simulation/archetypes.gd"
 SaveManager="*res://scripts/simulation/save_manager.gd"
+AudioManager="*res://scripts/audio/audio_manager.gd"
 
 [display]
 

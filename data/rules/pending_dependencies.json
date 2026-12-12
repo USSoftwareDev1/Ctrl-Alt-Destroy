@@ -212,14 +212,6 @@
       "note": "Extend this menu rather than replacing it."
     },
     {
-      "id": "ending_audio",
-      "kind": "audio",
-      "what": "Ending cues are synthesised tones from data/rules/outcomes.json",
-      "source": "Step 363",
-      "phase": "Audio (Steps 417–431)",
-      "note": "Replace the tones with real sound design per ending."
-    },
-    {
       "id": "archetype_art",
       "kind": "art",
       "what": "Archetype icons are drawn shapes (icon.shape, icon.color in data/archetypes/archetypes.json); icon.image may point at artwork",

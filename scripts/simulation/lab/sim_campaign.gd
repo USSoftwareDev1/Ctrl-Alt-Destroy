@@ -21,6 +21,9 @@ static func quiet(root: Window) -> void:
 	root.get_node("SimClock").print_each_hour = false
 	load("res://config/player_config.tres").print_history = false
 	load("res://config/intel_config.tres").print_notifications = false
+	var audio := root.get_node_or_null("AudioManager")
+	if audio:
+		audio.suppress(true)   # Phase 22: campaigns run silently
 
 
 static func run(spec: Dictionary, root: Window = null) -> Dictionary:

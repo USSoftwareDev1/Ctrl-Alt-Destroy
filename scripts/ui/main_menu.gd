@@ -1,5 +1,5 @@
 extends Control
-## The main menu (Step 367): the title, New game, Load game (Step 393) and Quit. Since Phase 19 the
+## The main menu (Step 367): the title, New game, Load game (Step 393), Audio (Step 430) and Quit. Since Phase 19 the
 ## game starts here; New game opens the new-game screen (difficulty, Step 373).
 ## A foundation for the menus batch (Steps 443–452), which extends it.
 
@@ -11,6 +11,7 @@ const SIM_LAB_SCENE := "res://scenes/sim_lab.tscn"
 var new_game_button: Button
 var load_game_button: Button
 var quit_button: Button
+var audio_button: Button
 
 
 func _ready() -> void:
@@ -40,6 +41,8 @@ func _ready() -> void:
 	new_game_button.pressed.connect(start_new_game)
 	load_game_button = _button(box, "LoadGameButton", "Load game")
 	load_game_button.pressed.connect(func(): get_tree().change_scene_to_file(LOAD_GAME_SCENE))
+	audio_button = _button(box, "AudioButton", "Audio")
+	audio_button.pressed.connect(open_audio_settings)
 	quit_button = _button(box, "QuitButton", "Quit")
 	quit_button.pressed.connect(func(): get_tree().quit())
 
@@ -62,6 +65,12 @@ func start_new_game() -> void:
 	if gom and gom.is_over():
 		gom.new_game()
 	get_tree().change_scene_to_file(NEW_GAME_SCENE)
+
+
+## Phase 22 (Step 430): the audio settings over the menu.
+func open_audio_settings() -> void:
+	if not has_node(^"AudioSettings"):
+		load("res://scripts/ui/audio_settings_panel.gd").open_in(self)
 
 
 ## Ctrl+Shift+L opens the Simulation Laboratory (developer only; no button).
