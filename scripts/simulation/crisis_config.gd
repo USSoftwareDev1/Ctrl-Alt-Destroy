@@ -74,6 +74,21 @@ extends Resource
 @export_range(0.0, 1000.0, 0.1) var recovery_pressure_fall_bonus: float = 100.0
 @export_range(0.0, 100.0, 0.1) var recovery_end_pressure: float = 40.0
 
+## Influence pressure on infrastructure (Phase 21 audit, collapse options A + B).
+## PROVISIONAL values. The AI's influence over a country now wears down its
+## infrastructure, so spreading the AI drives collapse, not only abilities.
+## A. Erosion: every hour, each sector of a country whose AI influence is above
+## influence_erosion_threshold loses influence_erosion_per_hour_at_full ×
+## (influence − threshold) ÷ (100 − threshold) Health: nothing at the
+## threshold, the full amount at 100 influence. It is a negative effect, so the
+## sector's Resilience and the country's incoming-damage factor weaken it.
+## B. Recovery slowdown: every sector's recovery rate is multiplied by
+## 1 − influence_recovery_slowdown × influence ÷ 100 (with 0.5: −50% at 100
+## influence, −25% at 50). 0 turns either one off.
+@export_range(0.0, 100.0, 0.1) var influence_erosion_threshold: float = 25.0
+@export_range(0.0, 10.0, 0.01) var influence_erosion_per_hour_at_full: float = 0.6
+@export_range(0.0, 1.0, 0.01) var influence_recovery_slowdown: float = 0.5
+
 ## Terminal notifications (Step 284): post one when a country enters or leaves
 ## a crisis stage. Entering and leaving Collapsed keep their own wording.
 @export var notify_stage_changes: bool = true

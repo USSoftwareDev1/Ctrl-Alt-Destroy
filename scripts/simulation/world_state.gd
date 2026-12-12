@@ -571,15 +571,32 @@ static func load_status_effects(path: String) -> Dictionary:
 ## going past 100. Each change goes through
 ## change_sector_health, so it is announced with sector_changed. Paused =
 ## no ticks = no recovery; the result depends only on the number of ticks.
+## The world, country and influence factors are worked out once per hour /
+## per country, and each country's combined infrastructure is synced once
+## after all its sectors (the same values as one change_sector_health call per
+## sector, without the repeated work).
 func recover_sectors() -> void:
-	for sector in _sectors:
-		for id in _ids:
-			var s = _states[id].get_sector(sector.id)
+	var world_f := get_world_recovery_factor()
+	var cfg: Resource = load_crisis_config()
+	for id in _ids:
+		var c = _states[id]
+		var country_f := -1.0
+		var infl_f := 1.0
+		var changed := false
+		for sector in _sectors:
+			var s = c.get_sector(sector.id)
 			if s == null or s.health >= SECTOR_STATE.MAX_VALUE:
 				continue
-			var rate := get_recovery_rate(id, sector.id)
+			if country_f < 0.0:
+				country_f = get_country_recovery_factor(id)
+				infl_f = _influence_recovery_factor(c, cfg)
+			var rate := _sector_recovery_rate(id, s, sector.recovery_per_tick, world_f, country_f, infl_f)
 			if rate > 0.0:
-				change_sector_health(id, sector.id, minf(rate, SECTOR_STATE.MAX_VALUE - s.health))
+				s.health += minf(rate, SECTOR_STATE.MAX_VALUE - s.health)
+				sector_changed.emit(id, sector.id, s.health)
+				changed = true
+		if changed:
+			_sync_infrastructure(id)
 
 
 ## Current recovery rate (Health per tick) of one sector in one country:
@@ -589,7 +606,8 @@ func recover_sectors() -> void:
 ##   rate = (base + Σ recovery_add) × (1 + Σ recovery_percent / 100)
 ## times (1 − Stress/100), and never below 0 (a negative modifier can slow or
 ## stop recovery, never turn it into damage). 0 while the sector is disabled
-## or an effect suspends its recovery (e.g. Stasis). Negative modifiers are incoming negative effects, so
+## or an effect suspends its recovery (e.g. Stasis). The AI's influence over
+## the country slows it too (get_influence_recovery_factor). Negative modifiers are incoming negative effects, so
 ## each is first weakened by the sector's Resilience (−50% at Resilience 20
 ## counts as −40%); positive ones count in full. 0 if unknown.
 func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
@@ -601,6 +619,12 @@ func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
 	for sector in _sectors:
 		if sector.id == sector_id:
 			base = sector.recovery_per_tick
+	return _sector_recovery_rate(country_id, s, base, get_world_recovery_factor(), get_country_recovery_factor(country_id), get_influence_recovery_factor(country_id))
+
+
+## get_recovery_rate with the world, country and influence factors given.
+func _sector_recovery_rate(country_id: String, s, base: float, world_f: float, country_f: float, infl_f: float) -> float:
+	var sector_id: StringName = s.sector_id
 	var add := 0.0
 	var percent := 0.0
 	for e in s.active_effects:
@@ -618,7 +642,7 @@ func get_recovery_rate(country_id: String, sector_id: StringName) -> float:
 		return 0.0   # a disabled sector doesn't recover
 	# Stress slows recovery: × (1 − Stress/100).
 	# World events (Deadlock, Cascade Failure…) scale every sector's recovery.
-	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0) * (1.0 - s.stress / SECTOR_STATE.MAX_VALUE) * get_world_recovery_factor() * get_country_recovery_factor(country_id))
+	return maxf(0.0, (base + add) * maxf(0.0, 1.0 + percent / 100.0) * (1.0 - s.stress / SECTOR_STATE.MAX_VALUE) * world_f * country_f * infl_f)
 
 
 ## The country's own recovery multiplier: the per-country "country_recovery"
@@ -702,11 +726,69 @@ func apply_world_pressure() -> void:
 		var regain := get_stability_recovery(id, crisis_cfg)
 		if regain > 0.0:
 			change_attribute(id, stability_attribute(), regain)   # a gain: the stability-loss multiplier never touches it
+	apply_influence_erosion(crisis_cfg)
 	var decay := get_world_value("sector_decay", 0.0)
 	if decay > 0.0:
 		for id in _ids:
 			for sector in _sectors:
 				change_sector_health(id, sector.id, -decay)
+
+
+## Influence erosion (crisis_config, option A): Health each sector of the
+## country loses this hour from the AI's influence over it (before Resilience):
+## influence_erosion_per_hour_at_full × (influence − threshold) ÷
+## (100 − threshold), 0 at or below the threshold.
+func get_influence_erosion(country_id: String, crisis_cfg: Resource = null) -> float:
+	var cfg: Resource = crisis_cfg if crisis_cfg else load_crisis_config()
+	var c = get_country(country_id)
+	if c == null or cfg == null:
+		return 0.0
+	var t: float = cfg.influence_erosion_threshold
+	if c.ai_influence <= t or t >= 100.0:
+		return 0.0
+	return cfg.influence_erosion_per_hour_at_full * (c.ai_influence - t) / (100.0 - t)
+
+
+## Hourly influence erosion: every sector of every country above the
+## threshold loses get_influence_erosion through change_sector_health (so
+## Resilience and the incoming-damage factor apply, and it counts as new
+## damage). Countries at or below the threshold are untouched.
+func apply_influence_erosion(crisis_cfg: Resource = null) -> void:
+	var cfg: Resource = crisis_cfg if crisis_cfg else load_crisis_config()
+	for id in _ids:
+		var e := get_influence_erosion(id, cfg)
+		if e <= 0.0:
+			continue
+		# the same steps as change_sector_health(id, sector, −e), with the
+		# incoming-damage factor read and the infrastructure synced once per country
+		var dmg := get_incoming_damage_factor(id)
+		var c = _states[id]
+		var changed := false
+		for sector in _sectors:
+			var s = c.get_sector(sector.id)
+			if s == null or s.health <= 0.0:
+				continue
+			var before: float = s.health
+			s.health += s.apply_resilience(-minf(e, s.health) * dmg)
+			if s.health < before:
+				_damaged[id] = true
+				changed = true
+			sector_changed.emit(id, sector.id, s.health)
+		if changed:
+			_sync_infrastructure(id)
+
+
+## Influence recovery slowdown (crisis_config, option B): the multiplier on a
+## country's sector recovery from the AI's influence over it,
+## 1 − influence_recovery_slowdown × influence ÷ 100, within 0–1.
+func get_influence_recovery_factor(country_id: String) -> float:
+	return _influence_recovery_factor(get_country(country_id), load_crisis_config())
+
+
+func _influence_recovery_factor(c, cfg: Resource) -> float:
+	if c == null or cfg == null:
+		return 1.0
+	return clampf(1.0 - cfg.influence_recovery_slowdown * c.ai_influence / 100.0, 0.0, 1.0)
 
 
 ## The multiplier on all stability loss: the "stability_loss" statistic (×1

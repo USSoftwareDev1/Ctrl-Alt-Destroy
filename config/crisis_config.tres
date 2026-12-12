@@ -21,4 +21,7 @@ recovery_quiet_hours = 12
 recovery_sector_bonus = 50.0
 recovery_pressure_fall_bonus = 100.0
 recovery_end_pressure = 40.0
+influence_erosion_threshold = 25.0
+influence_erosion_per_hour_at_full = 0.6
+influence_recovery_slowdown = 0.5
 notify_stage_changes = true
