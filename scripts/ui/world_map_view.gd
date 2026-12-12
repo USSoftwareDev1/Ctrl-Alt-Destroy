@@ -72,7 +72,7 @@ signal overlay_changed(index: int)
 ## How long one pulse lasts, in real seconds (it's only an animation).
 @export_range(0.1, 10.0, 0.1) var pulse_duration: float = 1.6
 ## Colour of the pulse (magenta, like the AI influence overlay).
-@export var pulse_color: Color = Color(0.85, 0.45, 0.95, 1.0)
+@export var pulse_color: Color = Color(0.66, 0.55, 1.0, 1.0)
 ## How far the expanding ring grows beyond the country's size, in pixels.
 @export_range(0.0, 400.0, 1.0) var pulse_ring_growth: float = 60.0
 
@@ -106,6 +106,19 @@ var redraw_count := 0
 var _pulse_layer: Control       # first-influence pulses, inside _content
 var _pulses := {}               # region id -> pulse start time (msec)
 var _influenced := {}           # region ids that have had AI influence this game
+# ---- Phase 23 presentation ----
+const PALETTES := preload("res://scripts/ui/design/ui_palettes.gd")
+const MASK := preload("res://assets/world_mask.png")
+const T := preload("res://scripts/ui/design/ui_tokens.gd")
+const BACKDROP_SCRIPT := preload("res://scripts/ui/components/backdrop.gd")
+var _palette_cache := {}
+var _pulse_colors := {}         # region id -> pulse colour (Step 438: by cause)
+var _ocean: ColorRect           # ocean shader, behind the countries
+var _land_fx: ColorRect         # land texture, over the fills
+## Pulse colours by cause (Step 438).
+@export var pulse_event_color: Color = Color(1.0, 0.71, 0.28)
+@export var pulse_collapse_color: Color = Color(1.0, 0.33, 0.37)
+@export var pulse_ability_color: Color = Color(0.24, 0.86, 0.95)
 
 
 func _ready() -> void:
@@ -120,6 +133,7 @@ func _ready() -> void:
 	_canvas.clip_contents = true
 	_content = _make_layer("MapContent", _canvas)
 	_content.draw.connect(_draw_map)
+	_build_fx_layers()
 	_overlay = _make_layer("SelectionOverlay", _content)
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.draw.connect(_draw_overlay)
@@ -139,6 +153,10 @@ func _ready() -> void:
 	var clock := get_node_or_null(^"/root/SimClock")
 	if clock:
 		clock.sim_tick.connect(func(_d, _h, _t): _update_colors())
+	_connect_event_pulses()
+	var ui := get_node_or_null(^"/root/UiSettings")
+	if ui:
+		ui.changed.connect(func(k, _v): if k == "palette": _colors.clear(); _update_colors())
 	_build_sector_overlays()
 	if coloring and not coloring.overlays.is_empty():
 		current_overlay = clampi(coloring.default_overlay, 0, coloring.overlays.size() - 1)
@@ -218,7 +236,33 @@ func color_for_value(value: float) -> Color:
 	var o := get_overlay()
 	if o == null or o.gradient == null:
 		return get_theme_color(&"land", &"WorldMap")
-	return o.gradient.sample(clampf(value, 0.0, 100.0) / 100.0)
+	var g: Gradient = o.gradient
+	var pal := palette()
+	if pal != "standard":   # Phase 23 (Step 447): colour-blind palettes
+		var key := "%s:%s:%s" % [pal, o.attribute, o.sector]
+		if not _palette_cache.has(key):
+			_palette_cache[key] = PALETTES.gradient_for(PALETTES.kind_of(o.attribute, o.sector), pal)
+		g = _palette_cache[key]
+	return display_color(g.sample(clampf(value, 0.0, 100.0) / 100.0))
+
+
+## Phase 23: how a data colour is painted on the map: a dark land tint
+## blended toward it (fill_strength), so the map stays dark and readable and
+## colour works as an accent. High contrast paints the data colour as is.
+@export_range(0.2, 1.0, 0.01) var fill_strength: float = 0.58
+
+
+func display_color(c: Color) -> Color:
+	if palette() == "high_contrast":
+		return c
+	var base := get_theme_color(&"land", &"WorldMap")
+	return base.lerp(c, fill_strength)
+
+
+## The map palette chosen in the settings ("standard" by default).
+func palette() -> String:
+	var ui := get_node_or_null(^"/root/UiSettings")
+	return String(ui.get_value("palette")) if ui else "standard"
 
 
 func _compute_colors() -> bool:
@@ -506,7 +550,8 @@ func _draw_map() -> void:
 	var grid := get_theme_color(&"grid", &"WorldMap")
 	var border_w := float(get_theme_constant(&"coast_width", &"WorldMap"))
 	var area := Rect2(Vector2.ZERO, _content.size)
-	_content.draw_rect(area, ocean)
+	if _ocean == null:
+		_content.draw_rect(area, ocean)   # (the ocean shader draws behind otherwise)
 	if grid_step > 0.0:
 		var lon := ceilf(lon_range.x / grid_step) * grid_step
 		while lon <= lon_range.y:
@@ -524,6 +569,7 @@ func _draw_map() -> void:
 	for r in _draw_order:
 		for ring in _outlines.get(r.id, []):
 			_outline(_content, ring, border, border_w)
+	_draw_crisis_markers()
 	_content.draw_rect(area, border * Color(1, 1, 1, 0.35), false, 1.0)
 
 
@@ -533,6 +579,7 @@ func _draw_overlay() -> void:
 	if selected_region_id != "":
 		_highlight(selected_region_id, get_theme_color(&"selected", &"WorldMap"), get_theme_color(&"selected_border", &"WorldMap"),
 			float(get_theme_constant(&"selected_border_width", &"WorldMap")))
+		_draw_selection_glow(selected_region_id)
 
 
 ## Ids of the countries currently pulsing.
@@ -541,10 +588,11 @@ func get_active_pulses() -> PackedStringArray:
 
 
 ## Starts a pulse on a map country (restarts it if already pulsing).
-func pulse_region(id: String) -> void:
+func pulse_region(id: String, color: Color = Color(0, 0, 0, 0)) -> void:
 	if not pulse_enabled or _data == null or not _data.has_region(id):
 		return
 	_pulses[id] = Time.get_ticks_msec()
+	_pulse_colors[id] = pulse_color if color.a == 0.0 else color
 	set_process(true)
 	_pulse_layer.queue_redraw()
 
@@ -571,8 +619,10 @@ func _on_country_changed(id: String, attribute: StringName, value: float) -> voi
 
 func _process(_delta: float) -> void:
 	# Animation only: ages the pulses in real time. Nothing here affects the simulation.
+	_update_fx()
+	if selected_region_id != "":
+		_overlay.queue_redraw()   # the selection glow breathes
 	if _pulses.is_empty():
-		set_process(false)
 		return
 	var now := Time.get_ticks_msec()
 	for id in _pulses.keys():
@@ -586,11 +636,12 @@ func _draw_pulses() -> void:
 	for id in _pulses:
 		var t := clampf((now - _pulses[id]) / 1000.0 / pulse_duration, 0.0, 1.0)
 		var fade := 1.0 - t
-		var flash := pulse_color
+		var pc: Color = _pulse_colors.get(id, pulse_color)
+		var flash := pc
 		flash.a = 0.45 * fade * fade
 		for ring in _fills.get(id, []):
 			_fill(_pulse_layer, ring, flash)
-		var line := pulse_color
+		var line := pc
 		line.a = fade
 		for ring in _outlines.get(id, []):
 			_outline(_pulse_layer, ring, line, lerpf(2.0, 6.0, t))
@@ -598,8 +649,12 @@ func _draw_pulses() -> void:
 		var box := _region_box(id)
 		if box.size != Vector2.ZERO:
 			var radius := box.size.length() * 0.5 + pulse_ring_growth * t
-			var ring_col := pulse_color
+			var ring_col := pc
 			ring_col.a = 0.8 * fade
+			# a second, wider echo ring
+			var echo := pc
+			echo.a = 0.35 * fade
+			_pulse_layer.draw_arc(box.get_center(), radius * 1.45, 0.0, TAU, 64, echo, 1.0, true)
 			_pulse_layer.draw_arc(box.get_center(), radius, 0.0, TAU, 64, ring_col, 2.0, true)
 
 
@@ -633,3 +688,110 @@ static func _outline(target: CanvasItem, ring: PackedVector2Array, color: Color,
 	var closed: PackedVector2Array = ring.duplicate()
 	closed.append(ring[0])
 	target.draw_polyline(closed, color, width, true)
+
+
+# ---- Phase 23: map presentation ---------------------------------------------------
+
+func _build_fx_layers() -> void:
+	_ocean = ColorRect.new()
+	_ocean.name = "Ocean"
+	_ocean.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ocean.show_behind_parent = true
+	_ocean.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var om := ShaderMaterial.new()
+	om.shader = load("res://scripts/ui/fx/map_ocean.gdshader")
+	om.set_shader_parameter("land_mask", MASK)
+	om.set_shader_parameter("lon_range", lon_range)
+	om.set_shader_parameter("lat_range", lat_range)
+	_ocean.material = om
+	_content.add_child(_ocean)
+	_land_fx = ColorRect.new()
+	_land_fx.name = "LandTexture"
+	_land_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_land_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var lm := ShaderMaterial.new()
+	lm.shader = load("res://scripts/ui/fx/map_land.gdshader")
+	lm.set_shader_parameter("land_mask", MASK)
+	lm.set_shader_parameter("lon_range", lon_range)
+	lm.set_shader_parameter("lat_range", lat_range)
+	_land_fx.material = lm
+	_content.add_child(_land_fx)
+	# test scripts see the plain map (deterministic pixels) unless CAD_MOTION=1
+	_land_fx.visible = not OS.get_cmdline_args().has("--script") or OS.get_environment("CAD_MOTION") == "1"
+	set_process(true)
+
+
+## Keeps the shaders in step with zoom, reduced motion and urgency.
+func _update_fx() -> void:
+	if _ocean == null:
+		return
+	var ui := get_node_or_null(^"/root/UiSettings")
+	var ts := 0.0 if ui and ui.reduced_motion() else 1.0
+	var om := _ocean.material as ShaderMaterial
+	om.set_shader_parameter("time_scale", ts)
+	om.set_shader_parameter("zoom", zoom)
+	om.set_shader_parameter("urgency", BACKDROP_SCRIPT.get_urgency())
+	(_land_fx.material as ShaderMaterial).set_shader_parameter("time_scale", ts)
+
+
+## A breathing glow around the selected country plus target brackets around it.
+func _draw_selection_glow(id: String) -> void:
+	var c := get_theme_color(&"selected_border", &"WorldMap")
+	var ui := get_node_or_null(^"/root/UiSettings")
+	var breathe := 0.5 if ui and ui.reduced_motion() else 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
+	for w in [9.0, 5.0]:
+		var g := c
+		g.a = (0.10 if w > 6.0 else 0.22) * (0.6 + 0.4 * breathe)
+		for ring in _outlines.get(id, []):
+			_outline(_overlay, ring, g, w)
+	var box := _region_box(id).grow(10.0 + 3.0 * breathe)
+	if box.size == Vector2.ZERO:
+		return
+	var L := minf(18.0, box.size.x * 0.3)
+	var bc := c
+	bc.a = 0.9
+	for corner in [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]:
+		var sx := 1.0 if corner.x == box.position.x else -1.0
+		var sy := 1.0 if corner.y == box.position.y else -1.0
+		_overlay.draw_line(corner, corner + Vector2(L * sx, 0), bc, 1.5, true)
+		_overlay.draw_line(corner, corner + Vector2(0, L * sy), bc, 1.5, true)
+
+
+## A ◆ on every country in systemic crisis or collapse, whatever the overlay,
+## so critical states never rely on colour alone.
+func _draw_crisis_markers() -> void:
+	if _world == null or _data == null:
+		return
+	for r in _data.regions:
+		var st = _world.get_country(r.id)
+		if st == null:
+			continue
+		var cp := float(st.get("crisis_pressure"))
+		if cp < 80.0:
+			continue
+		var box := _region_box(r.id)
+		if box.size == Vector2.ZERO:
+			continue
+		var c := box.get_center()
+		var s := 5.0 if cp < 95.0 else 6.5
+		var col := Color(1.0, 0.33, 0.37) if cp < 95.0 else Color(1.0, 0.85, 0.85)
+		_content.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, 0), c + Vector2(0, s), c + Vector2(-s, 0)]), col)
+		_content.draw_polyline(PackedVector2Array([c + Vector2(0, -s - 2), c + Vector2(s + 2, 0), c + Vector2(0, s + 2), c + Vector2(-s - 2, 0), c + Vector2(0, -s - 2)]), Color(0, 0, 0, 0.6), 1.0, true)
+
+
+## Step 438: regional events pulse on the map, coloured by cause.
+func _connect_event_pulses() -> void:
+	var em := get_node_or_null(^"/root/EventManager")
+	if em:
+		if em.has_signal("event_triggered"):
+			em.event_triggered.connect(func(_n, _d, cid): if String(cid) != "": pulse_region(String(cid), pulse_event_color))
+		if em.has_signal("continent_event_triggered"):
+			em.continent_event_triggered.connect(func(_n, _d, _c, ids): for i in ids: pulse_region(String(i), pulse_event_color))
+	if _world and _world.has_signal("country_collapsed"):
+		_world.country_collapsed.connect(func(id): pulse_region(String(id), pulse_collapse_color))
+	var ab := get_node_or_null(^"/root/Abilities")
+	if ab and ab.has_signal("ability_used"):
+		ab.ability_used.connect(func(_a, cid, _s, _h): if String(cid) != "": pulse_region(String(cid), pulse_ability_color))
+	var opp := get_node_or_null(^"/root/Opposition")
+	if opp and opp.has_signal("capability_activated"):
+		opp.capability_activated.connect(func(_c, _r, ids): for i in ids: pulse_region(String(i), pulse_event_color))

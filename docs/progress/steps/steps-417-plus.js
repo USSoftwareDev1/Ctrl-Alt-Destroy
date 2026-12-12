@@ -378,5 +378,420 @@ window.STEPS = (window.STEPS || []).concat([
       "test_audio (44 checks, headless): switched off, the terminal blip is skipped; the voice switches work."
     ],
     verify: "Audio settings → untick 'Repetitive warning sounds'."
+  },
+  {
+    n: 432,
+    date: "12 Dec 2026",
+    title: "Boot sequence",
+    changed: [
+      "The game now opens with the Monkey Business Software logo (\"© 2027 Monkey Business Software\") over a troop of apes. It glitches, recolours into the game's cyan and dissolves with a cinematic bass drop into a fictional restricted-firmware boot (\"CRYPTOGRAPHIC CUSTODY SEAL … BROKEN\", \"LICENSE AGREEMENT … ACCEPTED ON YOUR BEHALF\") accompanied only by the keyboard. On the last keystroke it snaps to the CTRL - ALT - DESTROY wordmark with the startup sound, which leads into the main menu, and the menu music waits for it to finish.",
+      "Phase 23 also opened with an audit of the whole interface against the presentation directive (docs/phase23_audit.md) and a new design system: bundled open-license fonts (Orbitron, Rajdhani, JetBrains Mono), UiTokens (palette, sizes, cut-corner shapes), a theme generated from them, shared animation timing (UiMotion) and shaders (backdrop, CRT, globe, logo transition, map ocean and land)."
+    ],
+    files: [
+      [
+        "scripts/ui/boot_sequence.gd",
+        "new"
+      ],
+      [
+        "scenes/boot.tscn",
+        "main scene"
+      ],
+      [
+        "scripts/ui/design/ui_tokens.gd",
+        "design tokens"
+      ],
+      [
+        "tools/build_theme.gd",
+        "theme generator"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Launch the game."
+  },
+  {
+    n: 433,
+    date: "12 Dec 2026",
+    title: "Option to skip the boot sequence",
+    changed: [
+      "Any key or click skips straight to the menu; Settings → Display → Boot sequence turns it off for good."
+    ],
+    files: [
+      [
+        "scripts/ui/ui_settings.gd",
+        "skip_boot"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Settings → Display."
+  },
+  {
+    n: 434,
+    date: "12 Dec 2026",
+    title: "Optional CRT scanline effect",
+    changed: [
+      "A subtle scanline and edge-darkening overlay across the whole interface (on by default, switchable). It never reads the screen, so it costs almost nothing."
+    ],
+    files: [
+      [
+        "scripts/ui/fx/crt.gdshader",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Settings → Display → CRT scanlines."
+  },
+  {
+    n: 435,
+    date: "12 Dec 2026",
+    title: "Glow on selected terminal text",
+    changed: [
+      "Terminal text has a faint phosphor glow; selected text gets a bright cyan highlight. Key titles (DESTROY) carry a soft glow."
+    ],
+    files: [
+      [
+        "scripts/ui/terminal_feed.gd",
+        "glow"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Select text in the terminal."
+  },
+  {
+    n: 436,
+    date: "12 Dec 2026",
+    title: "Smooth screen transitions",
+    changed: [
+      "Switching between World, AI Lab, Systems and Intel fades and lifts the new screen in (0.22 s, shared easing); reduced motion skips it."
+    ],
+    files: [
+      [
+        "scripts/ui/view_switcher.gd",
+        "_animate_in"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Switch screens."
+  },
+  {
+    n: 437,
+    date: "12 Dec 2026",
+    title: "Animated resource counters",
+    changed: [
+      "Resource values roll quickly toward a new value and flash teal for a good change or red for a bad one (Exposure the other way round)."
+    ],
+    files: [
+      [
+        "scripts/ui/resource_bar_display.gd",
+        "_rolled"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Buy something and watch Data."
+  },
+  {
+    n: 438,
+    date: "12 Dec 2026",
+    title: "Map pulses for important regional events",
+    changed: [
+      "Countries pulse with an expanding ring and echo, coloured by cause: violet first AI influence, amber regional events and coalition operations, red collapse, cyan your abilities."
+    ],
+    files: [
+      [
+        "scripts/ui/world_map_view.gd",
+        "_connect_event_pulses"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Use an ability on a country."
+  },
+  {
+    n: 439,
+    date: "12 Dec 2026",
+    title: "Notification queue",
+    changed: [
+      "Important and critical messages appear as cards stacked in the upper right; at most three show at once, the rest wait. The centre banners (alert stage, synergy) take turns instead of overlapping."
+    ],
+    files: [
+      [
+        "scripts/ui/notification_center.gd",
+        "new"
+      ],
+      [
+        "scripts/ui/design/banner_lane.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Let several alerts arrive together."
+  },
+  {
+    n: 440,
+    date: "12 Dec 2026",
+    title: "Notification priority levels",
+    changed: [
+      "Every message is ordinary (·), important (▲) or critical (◆): shown by glyph and label as well as colour. The stolen AI's words arrive as violet TRANSMISSION cards that type themselves out, its own identity."
+    ],
+    files: [
+      [
+        "scripts/ui/design/ui_priority.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Watch the terminal and the cards."
+  },
+  {
+    n: 441,
+    date: "12 Dec 2026",
+    title: "Filter for unimportant terminal messages",
+    changed: [
+      "ALL / ▲ IMPORTANT / ◆ CRITICAL buttons on the terminal hide lower-priority lines."
+    ],
+    files: [
+      [
+        "scripts/ui/workstation_shell.gd",
+        "filter bar"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Terminal → ▲ IMPORTANT."
+  },
+  {
+    n: 442,
+    date: "12 Dec 2026",
+    title: "Keyboard shortcuts",
+    changed: [
+      "Space pause/resume, 1/2/3 speed, F1–F4 screens, Tab next screen, Esc the system menu (Resume, Save, Settings, Statistics, Glossary, Main menu, Exit)."
+    ],
+    files: [
+      [
+        "scripts/ui/workstation_shell.gd",
+        "shortcuts"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Press Space, F2, Esc."
+  },
+  {
+    n: 443,
+    date: "12 Dec 2026",
+    title: "Searchable upgrade names and descriptions",
+    changed: [
+      "A search field in the AI Lab lists matching upgrades with their category; non-matching nodes fade back; a result opens its category and selects it."
+    ],
+    files: [
+      [
+        "scripts/ui/upgrade_search.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "AI Lab → Search upgrades."
+  },
+  {
+    n: 444,
+    date: "12 Dec 2026",
+    title: "Tooltips on numerical statistics",
+    changed: [
+      "Every label naming a game term (resources, Global collapse, Crisis Pressure, Awareness…) explains it on hover, from the glossary data; resource tooltips already show live breakdowns."
+    ],
+    files: [
+      [
+        "scripts/ui/workstation_shell.gd",
+        "_glossary_tooltips"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Hover a statistic."
+  },
+  {
+    n: 445,
+    date: "12 Dec 2026",
+    title: "Statistics history with graphs",
+    changed: [
+      "A new StatsHistory recorder samples the campaign daily (saved with the game as an optional section, so older saves still load). Campaign Statistics shows six charts covering the whole campaign with hover readouts."
+    ],
+    files: [
+      [
+        "scripts/simulation/stats_history.gd",
+        "new autoload"
+      ],
+      [
+        "scripts/ui/stats_history_panel.gd",
+        "new"
+      ],
+      [
+        "scripts/ui/components/line_chart.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Intel → Campaign Statistics."
+  },
+  {
+    n: 446,
+    date: "12 Dec 2026",
+    title: "Glossary",
+    changed: [
+      "41 terms grouped by section, searchable, from data/ui/glossary.json (also used for tooltips)."
+    ],
+    files: [
+      [
+        "data/ui/glossary.json",
+        "new"
+      ],
+      [
+        "scripts/ui/glossary_panel.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Intel → Glossary."
+  },
+  {
+    n: 447,
+    date: "12 Dec 2026",
+    title: "Colour-blind friendly map palette",
+    changed: [
+      "Map palettes: Standard, Deuteranopia, Protanopia, Tritanopia, High contrast. Systemic crisis and collapse are also marked ◆ on the map, so nothing relies on colour alone. The map itself was rebuilt as the centerpiece: shader ocean with coastal glow and dot grid, animated land texture, dark tinted fills, breathing selection glow with target brackets."
+    ],
+    files: [
+      [
+        "scripts/ui/design/ui_palettes.gd",
+        "new"
+      ],
+      [
+        "scripts/ui/fx/map_ocean.gdshader",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Settings → Accessibility → Map colour palette."
+  },
+  {
+    n: 448,
+    date: "12 Dec 2026",
+    title: "Adjustable interface text size",
+    changed: [
+      "90%, 100%, 115% or 130% interface scale."
+    ],
+    files: [
+      [
+        "scripts/ui/ui_settings.gd",
+        "text_scale"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Settings → Accessibility."
+  },
+  {
+    n: 449,
+    date: "12 Dec 2026",
+    title: "Reduced-motion option",
+    changed: [
+      "Shortens or removes animations and freezes animated backgrounds everywhere (UiMotion)."
+    ],
+    files: [
+      [
+        "scripts/ui/design/ui_motion.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Settings → Accessibility."
+  },
+  {
+    n: 450,
+    date: "12 Dec 2026",
+    title: "Complete settings menu",
+    changed: [
+      "Display (boot, CRT, atmosphere strength, developer tools), Accessibility (text size, reduced motion, palette) and Audio (every bus and the audio switches). Debug tools are hidden in normal play unless Developer tools is on."
+    ],
+    files: [
+      [
+        "scripts/ui/settings_panel.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Main menu → Settings."
+  },
+  {
+    n: 451,
+    date: "12 Dec 2026",
+    title: "Main menu with Continue, New Game, Load Game, Settings and Exit",
+    changed: [
+      "Redesigned: the CTRL - ALT - DESTROY wordmark, numbered entries with sliding accent bars, a slowly turning holographic globe built from the game's own country shapes. Continue resumes the campaign in memory or loads the latest unfinished save."
+    ],
+    files: [
+      [
+        "scripts/ui/main_menu.gd",
+        "rebuilt"
+      ],
+      [
+        "scripts/ui/components/holo_globe.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "Main menu."
+  },
+  {
+    n: 452,
+    date: "12 Dec 2026",
+    title: "Confirmation before abandoning a campaign",
+    changed: [
+      "Starting a new game while a campaign runs, leaving to the menu and exiting from the system menu all ask first in a styled confirmation dialog."
+    ],
+    files: [
+      [
+        "scripts/ui/components/confirm_dialog.gd",
+        "new"
+      ]
+    ],
+    tests: [
+      "test_phase23 (25 checks)"
+    ],
+    verify: "New Game with a campaign running."
   }
 ]);

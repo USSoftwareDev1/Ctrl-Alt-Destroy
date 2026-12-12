@@ -31,6 +31,9 @@ var _queue: Array = []                  # [[heading, text]]
 var _time_left := 0.0
 
 
+const BANNER := preload("res://scripts/ui/design/banner_lane.gd")
+
+
 func _ready() -> void:
 	theme_type_variation = &"PromptPanel"
 	var sb = get_theme_stylebox(&"panel", &"PromptPanel")
@@ -42,6 +45,7 @@ func _ready() -> void:
 		add_theme_stylebox_override(&"panel", sb)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	add_to_group(BANNER.GROUP)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 4)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -70,7 +74,7 @@ func _on_alert_stage_changed(old_stage: int, new_stage: int) -> void:
 	var name_text: String = st[new_stage].name if new_stage < st.size() else ""
 	var desc: String = st[new_stage].description if new_stage < st.size() else ""
 	_queue.append([heading_format % [new_stage, name_text.to_upper()], desc])
-	if not visible:
+	if not visible and BANNER.is_free(self):
 		_show_next()
 
 
@@ -88,6 +92,9 @@ func _show_next() -> void:
 
 func _process(delta: float) -> void:
 	if not visible:
+		# Phase 23 (Step 439): wait for the shared banner lane to be free
+		if not _queue.is_empty() and BANNER.is_free(self):
+			_show_next()
 		return
 	_time_left -= delta
 	if _time_left <= 0.0:

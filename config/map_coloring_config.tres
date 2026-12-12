@@ -5,63 +5,63 @@
 
 [sub_resource type="Gradient" id="Gradient_stability"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.36, 0.05, 0.05, 1, 0.55, 0.45, 0.1, 1, 0.13, 0.55, 0.26, 1)
+colors = PackedColorArray(0.46, 0.08, 0.13, 1, 0.56, 0.39, 0.12, 1, 0.08, 0.44, 0.46, 1)
 
 [sub_resource type="Resource" id="Overlay_stability"]
 script = ExtResource("2_ov")
 display_name = "Stability"
 attribute = &"social_stability"
 gradient = SubResource("Gradient_stability")
-description = "Social stability: dark red at 0, amber at 50, green at 100."
+description = "Social stability: crimson at 0, amber at 50, teal at 100."
 
 [sub_resource type="Gradient" id="Gradient_security"]
 offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.1, 0.12, 0.2, 1, 0.25, 0.62, 0.9, 1)
+colors = PackedColorArray(0.04, 0.09, 0.12, 1, 0.2, 0.62, 0.76, 1)
 
 [sub_resource type="Resource" id="Overlay_security"]
 script = ExtResource("2_ov")
 display_name = "Security"
 attribute = &"security"
 gradient = SubResource("Gradient_security")
-description = "Security: dark navy at 0, bright blue at 100."
+description = "Security: near-black at 0, bright cyan-blue at 100."
 
 [sub_resource type="Gradient" id="Gradient_ai"]
 offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0.16, 0.17, 0.19, 1, 0.75, 0.15, 0.85, 1)
+colors = PackedColorArray(0.06, 0.07, 0.13, 1, 0.56, 0.42, 0.96, 1)
 
 [sub_resource type="Resource" id="Overlay_ai"]
 script = ExtResource("2_ov")
 display_name = "AI influence"
 attribute = &"ai_influence"
 gradient = SubResource("Gradient_ai")
-description = "AI influence: dark grey at 0, bright magenta at 100."
+description = "AI influence: near-black at 0, bright violet at 100."
 
 [sub_resource type="Gradient" id="Gradient_alert"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.16, 0.17, 0.19, 1, 0.7, 0.45, 0.08, 1, 0.95, 0.85, 0.2, 1)
+colors = PackedColorArray(0.04, 0.09, 0.12, 1, 0.56, 0.39, 0.12, 1, 0.62, 0.2, 0.25, 1)
 
 [sub_resource type="Resource" id="Overlay_alert"]
 script = ExtResource("2_ov")
 display_name = "Alert level"
 attribute = &"alert_level"
 gradient = SubResource("Gradient_alert")
-description = "Alert level: dark grey at 0, orange at 50, bright yellow at 100."
+description = "Alert level: near-black at 0, amber at 50, red at 100."
 
 [sub_resource type="Gradient" id="Gradient_crisis"]
 interpolation_mode = 1
 offsets = PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8, 0.95)
-colors = PackedColorArray(0.13, 0.5, 0.26, 1, 0.62, 0.62, 0.16, 1, 0.78, 0.5, 0.12, 1, 0.82, 0.32, 0.1, 1, 0.75, 0.12, 0.1, 1, 0.38, 0.04, 0.08, 1)
+colors = PackedColorArray(0.08, 0.44, 0.46, 1, 0.37, 0.41, 0.26, 1, 0.56, 0.39, 0.12, 1, 0.51, 0.24, 0.13, 1, 0.46, 0.08, 0.13, 1, 0.25, 0.04, 0.07, 1)
 
 [sub_resource type="Resource" id="Overlay_crisis"]
 script = ExtResource("2_ov")
 display_name = "Crisis"
 attribute = &"crisis_pressure"
 gradient = SubResource("Gradient_crisis")
-description = "Crisis Pressure by stage: green Stable (0–19), yellow Strained (20–39), amber Unstable (40–59), orange Emergency (60–79), red Systemic crisis (80–94), dark crimson Collapsed (95–100)."
+description = "Crisis Pressure by stage: teal Stable (0–19), olive Strained (20–39), amber Unstable (40–59), rust Emergency (60–79), crimson Systemic crisis (80–94, marked ◆), near-black crimson Collapsed (95–100, marked ◆)."
 
 [sub_resource type="Gradient" id="Gradient_sector"]
 offsets = PackedFloat32Array(0, 0.25, 0.5, 0.75, 1)
-colors = PackedColorArray(0.3, 0.04, 0.04, 1, 0.62, 0.16, 0.08, 1, 0.66, 0.46, 0.1, 1, 0.42, 0.56, 0.16, 1, 0.13, 0.55, 0.26, 1)
+colors = PackedColorArray(0.25, 0.04, 0.07, 1, 0.46, 0.08, 0.13, 1, 0.56, 0.39, 0.12, 1, 0.3, 0.42, 0.3, 1, 0.08, 0.44, 0.46, 1)
 
 [resource]
 script = ExtResource("1_mc")
@@ -70,4 +70,4 @@ overlays = Array[Resource]([SubResource("Overlay_stability"), SubResource("Overl
 default_overlay = 0
 sector_overlays = true
 sector_gradient = SubResource("Gradient_sector")
-sector_description = "%s health in every country: dark red when collapsed (0), red when critical (25), amber when strained (50), green when operational (75–100)."
+sector_description = "%s health in every country: near-black crimson when collapsed (0), crimson when critical (25), amber when strained (50), teal when operational (75–100)."

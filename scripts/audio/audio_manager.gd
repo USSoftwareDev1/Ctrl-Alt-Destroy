@@ -78,6 +78,10 @@ var _last_beat := -1
 var _integrity_low := false
 var _trace_high := false
 var _connected := false
+## Menu/results tracks don't start before this time (msec) — e.g. while the
+## boot's startup sound is still playing.
+var _music_hold_until_ms := 0
+var _pending_track := ""
 
 
 func _ready() -> void:
@@ -260,6 +264,37 @@ func play(id: String, volume_offset_db := 0.0) -> bool:
 	return true
 
 
+## Starts a catalogue sound on its own player that the caller controls (to
+## stop it early or read its position), e.g. the boot sequence's keyboard and
+## power-up. Returns null when sound is off or the id is unknown.
+func start_sound(id: String) -> AudioStreamPlayer:
+	var s: Dictionary = data.get("sounds", {}).get(id, {})
+	if s.is_empty() or suppressed:
+		return null
+	history.append(id)
+	sound_played.emit(id)
+	if not enabled:
+		return null
+	var stream := _stream(String(s.get("file", "")))
+	if stream == null:
+		return null
+	var p := AudioStreamPlayer.new()
+	p.stream = stream
+	p.bus = String(s.get("bus", "Interface"))
+	p.volume_db = float(s.get("volume_db", 0.0))
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	return p
+
+
+## Length in seconds of a catalogue sound (0 if unknown).
+func sound_length(id: String) -> float:
+	var s: Dictionary = data.get("sounds", {}).get(id, {})
+	var stream := _stream(String(s.get("file", ""))) if not s.is_empty() else null
+	return stream.get_length() if stream else 0.0
+
+
 ## Queues a voice line ("system" announcer or "intercept" radio chatter).
 ## Returns true if queued (known line, allowed by the settings, off cooldown).
 func voice(kind: String, line: String) -> bool:
@@ -353,9 +388,19 @@ func set_mode(new_mode: String) -> void:
 			_stop_music()
 
 
+## Holds the menu/results music until `ms` (Time.get_ticks_msec()), e.g. so the
+## boot's startup sound finishes before the menu music begins.
+func hold_music_until(ms: int) -> void:
+	_music_hold_until_ms = ms
+
+
 func _play_track(id: String) -> void:
 	if _track_id == id and _track_player.playing:
 		return
+	if Time.get_ticks_msec() < _music_hold_until_ms:
+		_pending_track = id
+		return
+	_pending_track = ""
 	_track_id = id
 	if not enabled or suppressed:
 		return
@@ -373,6 +418,7 @@ func _play_track(id: String) -> void:
 
 func _stop_track() -> void:
 	_track_id = ""
+	_pending_track = ""
 	_track_player.stop()
 
 
@@ -553,6 +599,8 @@ func _swap_loops(offset: float) -> void:
 
 
 func _process(delta: float) -> void:
+	if _pending_track != "" and Time.get_ticks_msec() >= _music_hold_until_ms:
+		_play_track(_pending_track)
 	_update_mode_from_scene()
 	update_music(delta)
 
@@ -576,7 +624,7 @@ func _update_mode_from_scene() -> void:
 
 func _on_node_added(node: Node) -> void:
 	# Step 418: a subtle click for navigation (and every other) button.
-	if node is BaseButton and not node.has_meta("no_click_sound"):
+	if node is BaseButton and not node.has_meta("no_click_sound") and not node.pressed.is_connected(_on_button_pressed):
 		node.pressed.connect(_on_button_pressed)
 
 

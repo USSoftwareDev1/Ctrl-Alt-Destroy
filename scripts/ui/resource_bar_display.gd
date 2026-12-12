@@ -17,6 +17,10 @@ extends HBoxContainer
 ## The bar re-reads the values every frame, so any change, from any system
 ## and even while paused, shows on the next frame. Reading doesn't advance the
 ## simulation, so frame rate never affects gameplay.
+##
+## Phase 23 (Step 437): the shown numbers roll quickly toward a new value and
+## flash briefly, teal for a good change, red for a bad one (Exposure is the
+## other way round). With reduced motion they change at once.
 
 ## Resources drawn in the red warning style (ones you want to keep low).
 @export var warning_resources: Array[StringName] = [&"exposure"]
@@ -99,8 +103,48 @@ func _ready() -> void:
 	_refresh()
 
 
-func _process(_delta: float) -> void:
+const MOTION := preload("res://scripts/ui/design/ui_motion.gd")
+const TOKENS := preload("res://scripts/ui/design/ui_tokens.gd")
+## resource -> the value currently shown (rolls toward the real one)
+var _shown := {}
+var _last_target := {}
+
+
+func _process(delta: float) -> void:
+	_delta = delta
 	_refresh()
+
+
+var _delta := 0.0
+
+
+## The value the counter shows for a resource this frame: the real value with
+## reduced motion, otherwise a fast roll toward it.
+func _rolled(r: StringName, target: float) -> float:
+	if MOTION.reduced() or not _shown.has(r):
+		_shown[r] = target
+		_last_target[r] = target
+		return target
+	if not is_equal_approx(float(_last_target.get(r, target)), target):
+		var good := (target > float(_last_target[r])) != warning_resources.has(r)
+		_flash(r, good)
+		_last_target[r] = target
+	var v: float = _shown[r]
+	v += (target - v) * clampf(_delta * 11.0, 0.0, 1.0)
+	if absf(target - v) < 0.5:
+		v = target
+	_shown[r] = v
+	return v
+
+
+func _flash(r: StringName, good: bool) -> void:
+	var l: Label = _values.get(r)
+	if l == null:
+		return
+	var c := TOKENS.TEAL if good else TOKENS.RED
+	l.self_modulate = Color(c.r * 1.6, c.g * 1.6, c.b * 1.6, 1.0)
+	var tw := l.create_tween()
+	tw.tween_property(l, "self_modulate", Color.WHITE, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
 ## Text shown for a resource's value, e.g. "100" or "0%".
@@ -275,7 +319,7 @@ func _refresh() -> void:
 	if s == null:   # Player hasn't created its state yet (only during start-up)
 		return
 	for r in _values:
-		var t := format_value(r, s.get_value(r))
+		var t := format_value(r, _rolled(r, s.get_value(r)))
 		if resource_limits.has(r):
 			t += " / " + format_value(resource_limits[r], s.get_value(resource_limits[r])) + ("%" if PLAYER_STATE.is_percent(r) else "")
 		if _values[r].text != t:

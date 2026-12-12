@@ -60,7 +60,7 @@ const RESEARCH_NODE := preload("res://scripts/ui/research_node.gd")
 @export var tier_label_width: float = 90.0
 ## Tier label text (%d = tier).
 @export var tier_label_format: String = "TIER %d"
-@export var tier_label_color := Color("6b6f76")
+@export var tier_label_color := Color(0.3, 0.38, 0.43)
 @export var tier_label_font_size: int = 14
 @export_group("Zoom and pan")
 ## Smallest zoom (zoomed out).
@@ -79,16 +79,16 @@ const RESEARCH_NODE := preload("res://scripts/ui/research_node.gd")
 ## Width of the connection lines, in pixels.
 @export var line_width: float = 3.0
 ## Line colour once the prerequisite is owned.
-@export var met_color := Color("4ade80")
+@export var met_color := Color(0.16, 0.76, 0.66)
 ## Line colour while the prerequisite isn't owned yet.
-@export var unmet_color := Color("5b5f66")
+@export var unmet_color := Color(0.16, 0.25, 0.29)
 ## Dash length of lines to "any one of" prerequisites, in pixels.
 @export var dash_length: float = 9.0
 ## Caption above a node that needs any one of several prerequisites.
 @export var any_caption: String = "ANY ONE REQUIRED"
 ## Caption under a row's mutually exclusive nodes.
 @export var exclusive_caption: String = "MUTUALLY EXCLUSIVE"
-@export var caption_color := Color("a78bfa")
+@export var caption_color := Color(1.0, 0.71, 0.28)
 @export var caption_font_size: int = 12
 ## Distance between a caption and its node(s), in pixels.
 @export var caption_gap: float = 10.0

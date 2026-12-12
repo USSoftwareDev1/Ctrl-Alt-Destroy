@@ -1,4 +1,4 @@
-[gd_scene load_steps=47 format=3 uid="uid://b7k2m4ctrlalt"]
+[gd_scene load_steps=48 format=3 uid="uid://b7k2m4ctrlalt"]
 
 [ext_resource type="Theme" path="res://themes/extinction_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/ui/view_switcher.gd" id="2_viewsw"]
@@ -45,6 +45,7 @@
 [ext_resource type="Script" path="res://scripts/ui/final_countdowns.gd" id="45_countdowns"]
 [ext_resource type="Script" path="res://scripts/ui/results_screen.gd" id="46_results"]
 [ext_resource type="Script" path="res://scripts/ui/audio_settings_button.gd" id="47_audiobtn"]
+[ext_resource type="Script" path="res://scripts/ui/workstation_shell.gd" id="48_shell"]
 [ext_resource type="Script" path="res://scripts/ui/save_controls.gd" id="47_savectl"]
 
 [node name="Main" type="Control"]
@@ -66,6 +67,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"BackgroundPanel"
+
+[node name="Shell" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("48_shell")
 
 [node name="Header" type="Panel" parent="."]
 layout_mode = 1
@@ -896,3 +907,4 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("46_results")
+

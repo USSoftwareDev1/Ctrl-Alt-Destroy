@@ -38,7 +38,10 @@ const EXTENSION := "sav"
 ## The saved systems (autoload names), restored in this order.
 const SYSTEMS := ["SimClock", "WorldState", "Player", "Intel", "Upgrades", "Abilities", "Synergies", "AntiSynergies",
 	"EventManager", "Opposition", "Malfunctions", "Milestones", "Rebellion", "Endgame", "AIDialogue",
-	"GameOutcomeManager", "Difficulty", "Archetypes", "Modifiers"]
+	"GameOutcomeManager", "Difficulty", "Archetypes", "Modifiers", "StatsHistory"]
+## Systems a save may lack (added after saves already existed): a missing
+## section is skipped on load instead of rejecting the save.
+const OPTIONAL_SYSTEMS := ["StatsHistory"]
 
 ## Autosave intervals offered (simulated hours; 0 = off).
 const AUTOSAVE_OPTIONS := [0, 6, 12, 24, 72, 168]
@@ -323,7 +326,8 @@ func validate_payload(p: Dictionary) -> PackedStringArray:
 		if n == null:
 			continue
 		if not p.has(sys):
-			out.append("missing %s" % sys)
+			if not OPTIONAL_SYSTEMS.has(sys):
+				out.append("missing %s" % sys)
 			continue
 		for f in n.get("SAVE_FIELDS"):
 			if not p[sys].has(f):
