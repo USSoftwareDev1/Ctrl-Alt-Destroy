@@ -22,10 +22,10 @@ extends PanelContainer
 const INSPECTOR := preload("res://scripts/ui/debug_modifier_inspector.gd")
 
 @export var heading_text: String = "OPPOSITION INTEL REPORT"
-@export var section_color: Color = Color(0.62, 0.64, 0.68)
-@export var value_color: Color = Color(0.961, 0.647, 0.141)
+@export var section_color: Color = Color(0.24, 0.86, 0.95)
+@export var value_color: Color = Color(1.0, 0.71, 0.28)
 ## Colour of the endgame countdown line.
-@export var countdown_color: Color = Color(0.937, 0.325, 0.314)
+@export var countdown_color: Color = Color(1.0, 0.33, 0.37)
 
 var report: RichTextLabel
 
@@ -43,6 +43,17 @@ func _ready() -> void:
 	report.scroll_active = true
 	report.selection_enabled = true
 	report.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Phase 23 look: a sunken dossier, Orbitron headings, readable body text
+	var sb := UiTokens.box(UiTokens.PANEL_SUNKEN, UiTokens.LINE, 1, UiTokens.CUT, 22)
+	sb.border_width_top = 2
+	sb.border_color = Color(UiTokens.CYAN.r, UiTokens.CYAN.g, UiTokens.CYAN.b, 0.45)
+	add_theme_stylebox_override(&"panel", sb)
+	report.add_theme_font_override(&"normal_font", UiTokens.font("ui_medium"))
+	report.add_theme_font_override(&"bold_font", UiTokens.font("display"))
+	report.add_theme_font_size_override(&"normal_font_size", 16)
+	report.add_theme_font_size_override(&"bold_font_size", 14)
+	report.add_theme_color_override(&"default_color", UiTokens.TEXT)
+	report.add_theme_constant_override(&"line_separation", 4)
 	add_child(report)
 	_opp = get_node_or_null(^"/root/Opposition")
 	_mods = get_node_or_null(^"/root/Modifiers")
@@ -80,7 +91,7 @@ func refresh() -> void:
 ## The report as BBCode text.
 func build_report() -> String:
 	var lines := PackedStringArray()
-	lines.append("[b]%s[/b]" % heading_text)
+	lines.append("[b][font_size=18][color=#%s]%s[/color][/font_size][/b]" % [UiTokens.TEXT_BRIGHT.to_html(false), heading_text])
 	if _opp == null or _opp.get_state() == null:
 		lines.append("No opposition data.")
 		return "\n".join(lines)
@@ -289,7 +300,7 @@ func _effect(op: String, v: float) -> String:
 
 
 func _section(t: String) -> String:
-	return "[color=#%s]%s[/color]" % [section_color.to_html(false), t]
+	return "[b][color=#%s]%s[/color][/b]" % [section_color.to_html(false), t]
 
 
 func _val(t: String) -> String:

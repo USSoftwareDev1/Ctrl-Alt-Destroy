@@ -793,5 +793,33 @@ window.STEPS = (window.STEPS || []).concat([
       "test_phase23 (25 checks)"
     ],
     verify: "New Game with a campaign running."
+  },
+  {
+    n: "452a",
+    date: "12 Dec 2026",
+    title: "Second visual pass: event cards, Systems, Intel, map legend, AI instability",
+    changed: [
+      "Event reports are dossier cards: cyan CLASSIFIED for intelligence, red when time is held, violet SUBJECT // LIVE for the AI (its words type out). Effects are colour-coded.",
+      "Decisions are a held-time console: two option cards (A / B) with every consequence coloured (benefits teal, costs amber, drawbacks red); the hovered card lights up.",
+      "Systems: a 4 × 3 grid of status tiles (status chip, stripe and segmented bar in the status colour, selection brackets), a header naming the target, a status key, and framed Ability Console and Operations Log bays.",
+      "Intel: threat meters on their own cards; the opposition report uses Orbitron headings and readable body text.",
+      "World: a colour key for the current overlay (exactly the map's colours, palette included); a 'No target selected' reticle in the empty info panel; wide events flash their countries without dozens of rings.",
+      "AI instability: above Volatility 35 a faint violet haze, colour fringing and rare tearing lines grow toward 100; each malfunction plays a short glitch burst and shake. Reduced motion keeps only the haze. Presentation only."
+    ],
+    files: [
+      ["scripts/ui/event_popup.gd", "restyled"],
+      ["scripts/ui/event_choice_dialog.gd", "restyled"],
+      ["scripts/ui/sector_health_bar.gd", "status tiles"],
+      ["scripts/ui/workstation_shell.gd", "Systems/Intel/legend/empty state/instability"],
+      ["scripts/ui/components/map_legend.gd", "new"],
+      ["scripts/ui/components/empty_target.gd", "new"],
+      ["scripts/ui/components/ai_instability_fx.gd", "new"],
+      ["scripts/ui/fx/ai_instability.gdshader", "new"]
+    ],
+    tests: [
+      "test_phase23b (18 checks)",
+      "full regression"
+    ],
+    verify: "Play: open Systems and Intel, wait for an event decision, raise Volatility."
   }
 ]);

@@ -43,6 +43,11 @@ func _ready() -> void:
 	_notifications()
 	_research_search()
 	_intel_buttons()
+	_systems()
+	_intel_cards()
+	_map_legend()
+	_empty_target()
+	_instability()
 	_glossary_tooltips(main)
 	get_tree().node_added.connect(_on_node_added)
 	_apply_developer()
@@ -132,6 +137,165 @@ func _intel_buttons() -> void:
 		b.pressed.connect(item[3])
 		intel.add_child(b)
 		y = b.offset_bottom + 10
+
+
+# ---- Systems screen (Phase 23 second pass) -----------------------------------
+
+const STATUS_KEYS := [["Operational", Color(0.16, 0.76, 0.66)], ["Strained", Color(1.0, 0.71, 0.28)], ["Critical", Color(1.0, 0.33, 0.37)], ["Collapsed", Color(0.62, 0.12, 0.18)]]
+
+func _systems() -> void:
+	var sv := main.get_node_or_null(^"DisplayArea/SystemsView") as Control
+	var grid := main.get_node_or_null(^"DisplayArea/SystemsView/SectorBars") as GridContainer
+	if sv == null or grid == null or sv.has_node(^"SystemsHeader"):
+		return
+	grid.columns = 4
+	grid.offset_left = 40
+	grid.offset_right = -40
+	grid.offset_top = 84
+	var head := T.caption("◢ Infrastructure grid", T.CYAN)
+	head.name = "SystemsHeader"
+	head.position = Vector2(26, 22)
+	sv.add_child(head)
+	var ctx := T.label("", 13, T.TEXT_DIM, "tech")
+	ctx.name = "SystemsContext"
+	ctx.position = Vector2(26, 44)
+	sv.add_child(ctx)
+	var keys := HBoxContainer.new()
+	keys.name = "StatusKey"
+	keys.add_theme_constant_override(&"separation", 18)
+	keys.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	keys.offset_top = 24
+	keys.offset_right = -26
+	keys.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for k in STATUS_KEYS:
+		var sw := ColorRect.new()
+		sw.color = k[1]
+		sw.custom_minimum_size = Vector2(10, 10)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		keys.add_child(sw)
+		var kl := T.label(String(k[0]).to_upper(), 12, T.TEXT_DIM, "tech")
+		keys.add_child(kl)
+	sv.add_child(keys)
+	var map := main.get_node_or_null(^"DisplayArea/WorldView/WorldMap")
+	var update_ctx := func(_id = ""):
+		var id: String = map.selected_region_id if map else ""
+		var data = map.get_data() if map and map.has_method("get_data") else null
+		ctx.text = "WORLD AVERAGE  //  SELECT A COUNTRY ON THE MAP TO INSPECT IT" if id == "" or data == null or not data.has_region(id) else "TARGET  //  " + String(data.get_region(id).name).to_upper()
+	update_ctx.call()
+	if map and map.has_signal("region_selected"):
+		map.region_selected.connect(update_ctx)
+	# framed bays for the ability console and the operations log
+	var console := _bay(sv, "AbilityConsoleFrame", "◢ Ability console", 12, 436, -246)
+	var ops := _bay(sv, "OperationsFrame", "◢ Operations log", 460, -12, -246)
+	var hint := T.label("Choose an ability, pick its target on the map or in the grid above, then activate it.", 13, T.TEXT_DIM, "ui_medium")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.position = Vector2(14, 36)
+	hint.size = Vector2(396, 40)
+	console.add_child(hint)
+	sv.move_child(console, 0)
+	sv.move_child(ops, 0)
+	var hist := sv.get_node_or_null(^"AbilityHistory") as Control
+	if hist:
+		hist.offset_left = 484
+		hist.offset_top = -204
+		hist.offset_right = -36
+		(func():   # after the history built itself: the bay's caption names it
+			var tl = hist.get("title_label")
+			if tl is Label:
+				tl.visible = false).call_deferred()
+
+
+## The AI's instability over the whole display (Volatility, malfunctions).
+func _instability() -> void:
+	if main.has_node(^"InstabilityFX"):
+		return
+	var fx := preload("res://scripts/ui/components/ai_instability_fx.gd").new()
+	fx.name = "InstabilityFX"
+	fx.shake_target = main.get_node_or_null(^"DisplayArea") as Control
+	main.add_child.call_deferred(fx)
+
+
+## Info panel: the empty "no target" state.
+func _empty_target() -> void:
+	var ip := main.get_node_or_null(^"InfoPanel") as Control
+	if ip == null or ip.has_node(^"EmptyTarget"):
+		return
+	var e := preload("res://scripts/ui/components/empty_target.gd").new()
+	e.name = "EmptyTarget"
+	e.map = main.get_node_or_null(^"DisplayArea/WorldView/WorldMap")
+	e.hide_when = ip.get_node_or_null(^"UpgradeDetails")
+	e.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ip.add_child(e)
+	ip.move_child(e, 0)
+
+
+## World screen: the overlay colour key in the map's bottom-right corner.
+func _map_legend() -> void:
+	var wv := main.get_node_or_null(^"DisplayArea/WorldView") as Control
+	var map := main.get_node_or_null(^"DisplayArea/WorldView/WorldMap") as Control
+	if wv == null or map == null or wv.has_node(^"MapLegend"):
+		return
+	var lg := preload("res://scripts/ui/components/map_legend.gd").new()
+	lg.name = "MapLegend"
+	lg.map = map
+	lg.anchor_left = 1.0
+	lg.anchor_right = 1.0
+	lg.anchor_top = 1.0
+	lg.anchor_bottom = 1.0
+	lg.offset_left = -296
+	lg.offset_right = -26
+	lg.offset_top = -78
+	lg.offset_bottom = -24
+	wv.add_child(lg)
+	wv.move_child(lg, map.get_index() + 1)
+
+
+## Intel screen: each threat meter sits on its own sunken card with a stripe
+## in the meter's colour (Phase 23 second pass).
+func _intel_cards() -> void:
+	var iv := main.get_node_or_null(^"DisplayArea/IntelView") as Control
+	if iv == null or iv.has_node(^"AwarenessDisplayCard"):
+		return
+	for n in [["AwarenessDisplay", UiTokens.AMBER], ["TraceMeter", UiTokens.RED], ["ResearchMeter", Color(0.38, 0.66, 0.96)]]:
+		var m := iv.get_node_or_null(NodePath(n[0])) as Control
+		if m == null:
+			continue
+		var card := Panel.new()
+		card.name = n[0] + "Card"
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.offset_left = m.offset_left - 12
+		card.offset_top = m.offset_top - 12
+		card.offset_right = m.offset_right + 12
+		card.offset_bottom = m.offset_bottom + 2
+		card.add_theme_stylebox_override(&"panel", T.box(T.PANEL_SUNKEN, T.LINE, 1, T.CUT, 0))
+		var stripe := ColorRect.new()
+		stripe.color = n[1]
+		stripe.position = Vector2(0, 10)
+		stripe.size = Vector2(3, card.offset_bottom - card.offset_top - 20)
+		card.add_child(stripe)
+		iv.add_child(card)
+		iv.move_child(card, 0)
+
+
+func _bay(parent: Control, n: String, title: String, left: float, right: float, top: float) -> Panel:
+	var p := Panel.new()
+	p.name = n
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.anchor_left = 0.0 if left >= 0 else 1.0
+	p.anchor_right = 0.0 if right >= 0 else 1.0
+	p.anchor_top = 1.0
+	p.anchor_bottom = 1.0
+	p.offset_left = left
+	p.offset_right = right
+	p.offset_top = top
+	p.offset_bottom = -12
+	p.add_theme_stylebox_override(&"panel", T.box(T.PANEL_SUNKEN, T.LINE, 1, T.CUT, 0))
+	var c := T.caption(title, T.CYAN)
+	c.position = Vector2(14, 12)
+	p.add_child(c)
+	parent.add_child(p)
+	return p
 
 
 func open_stats() -> void:

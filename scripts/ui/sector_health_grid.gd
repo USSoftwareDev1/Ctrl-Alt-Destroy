@@ -25,8 +25,8 @@ const SECTOR_HEALTH_BAR := preload("res://scripts/ui/sector_health_bar.gd")
 ## The world map whose selected country the bars show (WorldMap node).
 @export var map: Control
 ## Space between bars.
-@export var h_gap: int = 32
-@export var v_gap: int = 24
+@export var h_gap: int = 44
+@export var v_gap: int = 30
 
 
 func _ready() -> void:

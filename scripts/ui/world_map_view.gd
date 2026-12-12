@@ -633,6 +633,9 @@ func _process(_delta: float) -> void:
 
 func _draw_pulses() -> void:
 	var now := Time.get_ticks_msec()
+	# Phase 23: a wide event (a continent or the world) flashes its countries
+	# without a ring each, so dozens of circles never pile up on the map
+	var crowded := _pulses.size() > 6
 	for id in _pulses:
 		var t := clampf((now - _pulses[id]) / 1000.0 / pulse_duration, 0.0, 1.0)
 		var fade := 1.0 - t
@@ -647,8 +650,8 @@ func _draw_pulses() -> void:
 			_outline(_pulse_layer, ring, line, lerpf(2.0, 6.0, t))
 		# Expanding ring around the country.
 		var box := _region_box(id)
-		if box.size != Vector2.ZERO:
-			var radius := box.size.length() * 0.5 + pulse_ring_growth * t
+		if box.size != Vector2.ZERO and not crowded:
+			var radius := minf(box.size.length() * 0.5, 70.0) + pulse_ring_growth * t
 			var ring_col := pc
 			ring_col.a = 0.8 * fade
 			# a second, wider echo ring

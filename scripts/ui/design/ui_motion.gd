@@ -65,8 +65,11 @@ static func flash(item: CanvasItem, col: Color = Color(1.6, 1.8, 1.9, 1.0), d: f
 static func shake(item: Control, amount: float = 6.0) -> void:
 	if reduced():
 		return
-	var x := item.position.x
+	if not item.has_meta(&"shake_base_x"):   # overlapping shakes return to the true rest position
+		item.set_meta(&"shake_base_x", item.position.x)
+	var x: float = item.get_meta(&"shake_base_x")
 	var tw := item.create_tween()
 	for i in 4:
 		tw.tween_property(item, "position:x", x + (amount if i % 2 == 0 else -amount) * (1.0 - i * 0.22), 0.035)
 	tw.tween_property(item, "position:x", x, 0.04)
+	tw.tween_callback(func(): item.remove_meta(&"shake_base_x"))
