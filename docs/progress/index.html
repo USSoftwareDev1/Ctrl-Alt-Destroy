@@ -139,6 +139,7 @@ td.v{white-space:nowrap;font-family:"JetBrains Mono",monospace;font-size:14px}
 <script src="steps/steps-001-099.js"></script>
 <script src="steps/steps-100-199.js"></script>
 <script src="steps/steps-200-plus.js"></script>
+<script src="steps/steps-417-plus.js"></script>
 <script>
 {
 // ---- Edit this data after each step ----
@@ -247,7 +248,7 @@ const fileCount = new Set(STEPS.flatMap(s => s.files.map(f => f[0]))).size;
 document.getElementById("tally").innerHTML =
   `<div><b>${STEPS.length}</b>steps done</div><div><b>${fileCount}</b>project files</div><div><b>${STEPS.reduce((a, s) => a + s.tests.length, 0)}</b>checks passed</div>`;
 
-const list = (arr, tag) => `<${tag}>${arr.map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>`;
+const list = (arr, tag) => `<${tag}>${(Array.isArray(arr) ? arr : (arr ? [arr] : [])).map(x => `<li>${esc(x)}</li>`).join("")}</${tag}>`;
 document.getElementById("steps").innerHTML = STEPS.slice().reverse().map(s => `
   <article class="step" id="step-${s.n}">
     <header><h3 style="margin:0">${stepName(s.n)}: ${esc(s.title)}</h3><span class="when">${esc(s.date)}</span></header>

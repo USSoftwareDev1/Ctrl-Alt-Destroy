@@ -1,4 +1,4 @@
-// Build log data: Steps 200 onwards and their checkpoints. New steps are appended to the end of this file (before the closing "]);").
+// Build log data: Steps 200–416. Closed: new entries go in steps-417-plus.js.
 // Loaded by index.html, in order; each file adds its entries to window.STEPS.
 window.STEPS = (window.STEPS || []).concat([
   {
