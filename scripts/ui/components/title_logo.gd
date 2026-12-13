@@ -31,7 +31,7 @@ func _make_row(tint: Color, real := false) -> HBoxContainer:
 	for part in [["CTRL", T.TEXT_BRIGHT], ["-", T.CYAN_DIM.lightened(0.3)], ["ALT", T.TEXT_BRIGHT], ["-", T.CYAN_DIM.lightened(0.3)], ["DESTROY", T.CYAN]]:
 		var l := Label.new()
 		l.text = part[0]
-		l.add_theme_font_override(&"font", T.font("display_bold"))
+		l.add_theme_font_override(&"font", T.font("logo"))
 		l.add_theme_font_size_override(&"font_size", size_px)
 		l.add_theme_color_override(&"font_color", part[1] if real else tint)
 		if real and part[0] == "DESTROY":

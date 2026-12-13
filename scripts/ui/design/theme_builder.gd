@@ -344,19 +344,19 @@ func _grabber(col: Color) -> ImageTexture:
 func _tabs() -> void:
 	for t in ["TabBar", "TabContainer"]:
 		var sel := T.underline(Color(T.CYAN.r, T.CYAN.g, T.CYAN.b, 0.07), T.CYAN, 2, 10)
-		sel.content_margin_left = 16
-		sel.content_margin_right = 16
+		sel.content_margin_left = 9
+		sel.content_margin_right = 9
 		var un := T.underline(Color(0, 0, 0, 0), T.LINE, 1, 10)
-		un.content_margin_left = 16
-		un.content_margin_right = 16
+		un.content_margin_left = 9
+		un.content_margin_right = 9
 		var hov := T.underline(Color(T.CYAN.r, T.CYAN.g, T.CYAN.b, 0.04), T.CYAN_DIM, 1, 10)
-		hov.content_margin_left = 16
-		hov.content_margin_right = 16
+		hov.content_margin_left = 9
+		hov.content_margin_right = 9
 		s(t, "tab_selected", sel)
 		s(t, "tab_unselected", un)
 		s(t, "tab_hovered", hov)
 		s(t, "tab_disabled", un)
-		f(t, "ui_bold", 16)
+		f(t, "ui_bold", 13)   # with the readability boost, six of the eight category tabs still fit
 		c(t, "font_selected_color", T.CYAN_SOFT)
 		c(t, "font_unselected_color", T.TEXT_DIM)
 		c(t, "font_hovered_color", T.TEXT_BRIGHT)

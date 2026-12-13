@@ -307,6 +307,11 @@ func _make_card(id: String, col: Color) -> Button:
 	nl.size = Vector2(CARD_W - 8, 18)
 	nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	nl.clip_text = true
+	var nfont := nl.get_theme_font(&"font")
+	var nsz := T.fs(13)
+	while nsz > 10 and nfont.get_string_size(d.name, HORIZONTAL_ALIGNMENT_LEFT, -1, nsz).x > CARD_W - 10:
+		nsz -= 1
+	nl.add_theme_font_size_override(&"font_size", nsz)
 	b.add_child(nl)
 	var st := T.label("", 11, T.TEAL, "tech")
 	st.name = "State"

@@ -38,12 +38,16 @@ static var RED_DIM := Color(0.33, 0.07, 0.09)
 static var VIOLET := Color(0.66, 0.55, 1.0)             # AI influence
 
 # ---- Typography -----------------------------------------------------------------
-const FONT_UI := "res://fonts/Rajdhani-SemiBold.ttf"
-const FONT_UI_MEDIUM := "res://fonts/Rajdhani-Medium.ttf"
-const FONT_UI_BOLD := "res://fonts/Rajdhani-Bold.ttf"
-const FONT_DISPLAY := "res://fonts/Orbitron[wght].ttf"
+# Type (Phase 23, font pass): Audiowide for headings, names, tabs and
+# buttons; Oxanium for body text, labels and numbers; JetBrains Mono for the
+# terminal; Orbitron Black stays the CTRL-ALT-DESTROY logo ("logo").
+const FONT_UI := "res://fonts/Oxanium[wght].ttf"
+const FONT_UI_MEDIUM := "res://fonts/Oxanium[wght].ttf"
+const FONT_UI_BOLD := "res://fonts/Oxanium[wght].ttf"
+const FONT_DISPLAY := "res://fonts/Audiowide-Regular.ttf"
+const FONT_LOGO := "res://fonts/Orbitron[wght].ttf"
 const FONT_MONO := "res://fonts/JetBrainsMono[wght].ttf"
-const FONT_TECH := "res://fonts/ShareTechMono-Regular.ttf"
+const FONT_TECH := "res://fonts/Oxanium[wght].ttf"
 const SIZE_SMALL := 13
 const SIZE_BODY := 16
 const SIZE_LABEL := 14
@@ -113,32 +117,46 @@ static func font(kind: String = "ui") -> Font:
 	# readability pass: every face one weight heavier, thin faces emboldened
 	var f: Font
 	match kind:
-		"ui_medium": f = _bolder(load(FONT_UI), 0.0)
-		"ui_bold": f = _bolder(load(FONT_UI_BOLD), 0.35)
+		"ui_medium": f = _weighted(FONT_UI, 600)
+		"ui_bold": f = _weighted(FONT_UI_BOLD, 800)
 		"display", "display_bold":
-			var v := FontVariation.new()
-			v.base_font = load(FONT_DISPLAY)
-			v.variation_opentype = {WGHT: 900 if kind == "display_bold" else 700}
-			f = v
+			# Audiowide has one weight; the bold role is gently emboldened
+			f = _bolder(load(FONT_DISPLAY), 0.4 if kind == "display_bold" else 0.0)
+		"logo":
+			var lv := FontVariation.new()
+			lv.base_font = load(FONT_LOGO)
+			lv.variation_opentype = {WGHT: 900}
+			f = lv
 		"mono", "mono_bold":
 			var v := FontVariation.new()
 			v.base_font = load(FONT_MONO)
 			v.variation_opentype = {WGHT: 800 if kind == "mono_bold" else 600}
 			f = v
-		"tech": f = _bolder(load(FONT_TECH), 0.45)
-		_: f = _bolder(load(FONT_UI_BOLD), 0.0)
+		"tech":
+			# small caps labels: Oxanium with a touch of tracking
+			var tv: FontVariation = _weighted(FONT_TECH, 700)
+			tv.spacing_glyph = 1
+			f = tv
+		_: f = _weighted(FONT_UI, 700)
 	_fonts[kind] = f
 	return f
 
 
 ## Every text size in the interface is this many points larger than the
 ## number written in code (readability pass). Use fs() for literal sizes.
-const TEXT_BOOST := 1
+const TEXT_BOOST := 2
 
 
 ## A literal font size with the readability boost applied.
 static func fs(size: int) -> int:
 	return size + TEXT_BOOST
+
+
+static func _weighted(path: String, wght: int) -> FontVariation:
+	var v := FontVariation.new()
+	v.base_font = load(path)
+	v.variation_opentype = {WGHT: wght}
+	return v
 
 
 static func _bolder(base: Font, embolden: float) -> Font:

@@ -105,6 +105,9 @@ func _style() -> void:
 	status_chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	status_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	name_label.add_child(status_chip)
+	# visual-first: the status shows as a glowing lamp (hover for its name);
+	# the chip label stays as the source of the text and colour
+	status_chip.visible = false
 	# third pass: the screen header names the target, so the tile stays compact
 	target_label.visible = false
 	if selection_color.is_equal_approx(Color(0.24, 0.86, 0.95)):
@@ -158,6 +161,14 @@ func _draw() -> void:
 	var strip := Rect2(r.position + Vector2(5, 10), Vector2(3, r.size.y - 20))
 	draw_rect(strip.grow(2), Color(_status_color.r, _status_color.g, _status_color.b, 0.18))
 	draw_rect(strip, _status_color)
+	# status lamp, top right
+	var lamp := Vector2(size.x - 6.0, name_label.position.y + name_label.size.y * 0.5)
+	for k in 3:
+		draw_circle(lamp, 13.0 - k * 3.0, Color(_status_color.r, _status_color.g, _status_color.b, 0.07 + k * 0.06))
+	draw_circle(lamp, 6.5, Color(0, 0, 0, 0.6))
+	draw_circle(lamp, 5.5, _status_color.darkened(0.15))
+	draw_circle(lamp, 3.8, _status_color.lightened(0.3))
+	draw_circle(lamp + Vector2(-1.5, -1.7), 1.5, Color(1, 1, 1, 0.75))
 
 
 func _process(_delta: float) -> void:
@@ -211,6 +222,7 @@ func refresh() -> void:
 			if st.stress > 0.0:
 				status_text += "\nStress: %s / 100" % String.num(st.stress, 1)
 	bar.tooltip_text = "%s Health: %s / 100%s" % [name_label.text, String.num(h, 1), status_text]
+	tooltip_text = "%s  ·  %s  ·  %d / 100" % [name_label.text, status_chip.text.capitalize(), floori(h)]
 
 
 # Long names ("Communications", "Transportation") shrink a little so they
@@ -222,8 +234,7 @@ func _fit_name() -> void:
 		return
 	_fitted_for = key
 	var font := name_label.get_theme_font(&"font")
-	var chip_w := status_chip.get_theme_font(&"font").get_string_size(status_chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, status_chip.get_theme_font_size(&"font_size")).x
-	var room := size.x - chip_w - 10.0
+	var room := size.x - 28.0
 	var fsz := UiTokens.fs(15)
 	while fsz > 11 and font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > room:
 		fsz -= 1
