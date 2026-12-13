@@ -27,9 +27,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_difficulty = get_node_or_null(^"/root/Difficulty")
 	_archetypes = get_node_or_null(^"/root/Archetypes")
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.035, 0.04)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := preload("res://scripts/ui/components/backdrop.gd").new()
+	bg.name = "Backdrop"
 	add_child(bg)
 	var scroll := ScrollContainer.new()
 	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -45,10 +44,10 @@ func _ready() -> void:
 	content = VBoxContainer.new()
 	content.add_theme_constant_override(&"separation", 18)
 	margin.add_child(content)
-	var title := Label.new()
-	title.text = "NEW CAMPAIGN"
-	title.add_theme_font_size_override(&"font_size", 48)
-	title.add_theme_color_override(&"font_color", Color(0.3, 0.82, 0.52))
+	var kicker := T.caption("◢ Extinction OS  //  Campaign setup", T.CYAN)
+	content.add_child(kicker)
+	var title := T.label("NEW CAMPAIGN", 46, T.TEXT_BRIGHT, "display_bold")
+	T.glow(title, T.CYAN, 0.25)
 	content.add_child(title)
 	_section("DIFFICULTY")
 	var row := HBoxContainer.new()
@@ -64,7 +63,8 @@ func _ready() -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(200, 56)
+		b.custom_minimum_size = Vector2(220, 60)
+		b.theme_type_variation = &"BigButton"
 		b.tooltip_text = p.description
 		b.pressed.connect(choose_difficulty.bind(id))
 		row.add_child(b)
@@ -72,7 +72,8 @@ func _ready() -> void:
 	difficulty_detail = Label.new()
 	difficulty_detail.name = "DifficultyDetail"
 	difficulty_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	content.add_child(difficulty_detail)
+	_detail_style(difficulty_detail)
+	content.add_child(_framed(difficulty_detail))
 	_build_extra()
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override(&"separation", 20)
@@ -100,7 +101,7 @@ func _build_extra() -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(250, 250)
+		b.custom_minimum_size = Vector2(260, 330)
 		b.tooltip_text = a.description
 		b.pressed.connect(choose_archetype.bind(id))
 		var box := VBoxContainer.new()
@@ -108,31 +109,35 @@ func _build_extra() -> void:
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 		b.add_child(box)
+		box.add_theme_constant_override(&"separation", 10)
 		var icon = ICON.new()
 		icon.name = "Icon"
+		icon.custom_minimum_size = Vector2(176, 176)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		icon.set_icon(a.icon)
+		icon.set_icon(a.icon, id)
 		box.add_child(icon)
-		var nm := Label.new()
-		nm.text = a.name.to_upper()
+		var nm := T.label(a.name.to_upper(), 24, icon.color, "display_bold")
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.add_theme_font_size_override(&"font_size", 22)
-		nm.add_theme_color_override(&"font_color", icon.color)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		T.glow(nm, icon.color, 0.3)
 		box.add_child(nm)
-		var tg := Label.new()
-		tg.text = a.tagline
+		var tg := T.label(a.tagline, 16, T.TEXT, "ui_medium")
 		tg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		tg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(tg)
+		_style_card(b, icon.color)
+		b.mouse_entered.connect(func(): icon.lit = 1.0)
+		b.mouse_exited.connect(func(): icon.lit = 1.0 if b.button_pressed else 0.0)
+		b.toggled.connect(func(on): icon.lit = 1.0 if on else 0.0)
 		row.add_child(b)
 		archetype_buttons[id] = b
 	archetype_detail = Label.new()
 	archetype_detail.name = "ArchetypeDetail"
 	archetype_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	archetype_detail.text = "Choose the AI's archetype."
-	content.add_child(archetype_detail)
+	_detail_style(archetype_detail)
+	content.add_child(_framed(archetype_detail))
 
 
 func choose_archetype(id: String) -> void:
@@ -153,11 +158,41 @@ func choose_archetype(id: String) -> void:
 
 
 func _section(text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override(&"font_size", 20)
-	l.add_theme_color_override(&"font_color", Color(0.55, 0.62, 0.68))
+	var l := T.caption("◢ " + text, T.CYAN)
+	l.add_theme_font_size_override(&"font_size", 15)
 	content.add_child(l)
+
+
+const T := preload("res://scripts/ui/design/ui_tokens.gd")
+const SURF := preload("res://scripts/ui/design/ui_surfaces.gd")
+
+
+func _detail_style(l: Label) -> void:
+	l.add_theme_font_override(&"font", T.font("ui_medium"))
+	l.add_theme_font_size_override(&"font_size", 17)
+	l.add_theme_color_override(&"font_color", T.TEXT)
+
+
+func _framed(c: Control) -> PanelContainer:
+	var p := PanelContainer.new()
+	var face := T.PANEL_SUNKEN
+	face.a = 0.92
+	p.add_theme_stylebox_override(&"panel", SURF.plate(face, T.LINE, {"cut": T.CUT, "state": "sunken", "shadow": 0.0, "margin": 16}))
+	p.add_child(c)
+	return p
+
+
+# An archetype card: a raised plate lit in the archetype's colour.
+func _style_card(b: Button, col: Color) -> void:
+	var face := T.PANEL_RAISED
+	face.a = 1.0
+	var a := func(al: float) -> Color: return Color(col.r, col.g, col.b, al)
+	b.add_theme_stylebox_override(&"normal", SURF.plate(face, T.LINE_BRIGHT.darkened(0.2), {"cut": 12, "diag": true, "shadow": 0.6, "margin": 12}))
+	b.add_theme_stylebox_override(&"hover", SURF.plate(face.lerp(col, 0.06), a.call(0.7), {"cut": 12, "diag": true, "glow": a.call(0.16), "outer_glow": a.call(0.2), "shadow": 0.65, "margin": 12}))
+	var sel := SURF.plate(face.lerp(col, 0.12), col, {"cut": 12, "diag": true, "glow": a.call(0.24), "outer_glow": a.call(0.3), "brackets": col.lightened(0.4), "bar": a.call(0.95), "shadow": 0.6, "margin": 12})
+	b.add_theme_stylebox_override(&"pressed", sel)
+	b.add_theme_stylebox_override(&"hover_pressed", sel)
+	b.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
 
 
 func _button(parent: Control, n: String, label: String) -> Button:
@@ -165,7 +200,8 @@ func _button(parent: Control, n: String, label: String) -> Button:
 	b.name = n
 	b.text = label
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(220, 52)
+	b.custom_minimum_size = Vector2(240, 56)
+	b.theme_type_variation = &"BigButton"
 	parent.add_child(b)
 	return b
 

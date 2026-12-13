@@ -21,9 +21,8 @@ var _sm: Node
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_sm = get_node_or_null(^"/root/SaveManager")
-	var bg := ColorRect.new()
-	bg.color = Color(0.03, 0.035, 0.04)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := preload("res://scripts/ui/components/backdrop.gd").new()
+	bg.name = "Backdrop"
 	add_child(bg)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -35,10 +34,10 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 16)
 	margin.add_child(box)
-	var title := Label.new()
+	box.add_child(UiTokens.caption("◢ Extinction OS  //  Saved campaigns", UiTokens.CYAN))
+	var title := UiTokens.label("LOAD GAME", 46, UiTokens.TEXT_BRIGHT, "display_bold")
 	title.text = "LOAD GAME"
-	title.add_theme_font_size_override(&"font_size", 48)
-	title.add_theme_color_override(&"font_color", Color(0.3, 0.82, 0.52))
+	UiTokens.glow(title, UiTokens.CYAN, 0.25)
 	box.add_child(title)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

@@ -821,5 +821,41 @@ window.STEPS = (window.STEPS || []).concat([
       "full regression"
     ],
     verify: "Play: open Systems and Intel, wait for an event decision, raise Volatility."
+  },
+  {
+    n: "452b",
+    date: "12 Dec 2026",
+    title: "Third visual pass: tactile surfaces, rendered icons, Ability Deck, satellite map, colour schemes",
+    changed: [
+      "Every button, panel, card and input is a machined plate: top-lit gradient, bevel (lit upper-left, shaded lower-right), chamfer highlight, cut corners, corner brackets, hover glow and a pressed state that sinks in.",
+      "83 rendered 3D icons (glass and gunmetal, one per upgrade and ability) generated with ElevenLabs and recoloured live to the scheme or group colour; locked items go grey.",
+      "Systems: the ability drop-down is replaced by the Ability Deck: six colour-coded groups (Attack, Spread, Defend, Resources, Stealth, Endgame), icon cards with READY / cooldown ring / LOCKED, and a plain-English detail panel (what it does, what to target, costs) above the Activate button. Sector tiles became a compact 6 × 2 grid.",
+      "AI Lab: research nodes are chamfered 3D hex tiles with their rendered icon, status engraved in the bevel; powered conduits glow with data pulses; a holographic honeycomb backdrop; a category briefing panel with large floating artwork, summary and progress fills the empty left side.",
+      "World map: NASA Blue Marble satellite imagery (public domain) with deeper oceans, lighter coastal shelves, a drifting sun glint and slow procedural clouds with shadows; overlay colours tint the real ground.",
+      "New-game screen: archetype cards with machined medallion emblems (no black square), tactile difficulty buttons and framed details; load-game screen restyled to match.",
+      "Five colour schemes in Settings > Display: Cyan Command, Phosphor Green, Crimson Protocol (red, black and white), Ember Ops and Arctic White. The whole interface rebuilds instantly."
+    ],
+    files: [
+      ["scripts/ui/design/ui_schemes.gd", "new"],
+      ["scripts/ui/design/ui_surfaces.gd", "new"],
+      ["scripts/ui/design/theme_builder.gd", "new (runtime theme)"],
+      ["scripts/ui/components/ability_deck.gd", "new"],
+      ["scripts/ui/components/icon_view.gd", "new"],
+      ["scripts/ui/components/category_brief.gd", "new"],
+      ["scripts/ui/research_node.gd", "3D hex tiles"],
+      ["scripts/ui/archetype_icon.gd", "medallion emblems"],
+      ["scripts/ui/fx/map_satellite.gdshader", "new"],
+      ["scripts/ui/fx/map_clouds.gdshader", "new"],
+      ["scripts/ui/fx/icon_tint.gdshader", "new"],
+      ["scripts/ui/fx/research_backdrop.gdshader", "new"],
+      ["data/ui/ability_groups.json", "new"],
+      ["assets/icons/", "83 rendered icons"],
+      ["assets/map/earth_blue_marble.jpg", "NASA Blue Marble"]
+    ],
+    tests: [
+      "test_phase23c (new)",
+      "full regression"
+    ],
+    verify: "Play: open Systems (Ability Deck), AI Lab, the World map; switch colour schemes in Settings > Display."
   }
 ]);

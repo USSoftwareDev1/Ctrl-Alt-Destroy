@@ -103,7 +103,7 @@ var selected: bool = false:
 		update_minimum_size()
 		queue_redraw()
 @export var outline_width: float = 2.0
-@export var font_size: int = 16
+@export var font_size: int = 17
 @export var status_font_size: int = 13
 ## Smallest name font size used when a long word has to shrink to fit.
 @export var min_font_size: int = 10
@@ -154,6 +154,10 @@ var _name_text: String = ""
 
 
 func _ready() -> void:
+	_adopt_scheme()
+	_icon = preload("res://scripts/ui/components/icon_view.gd").new()
+	_icon.name = "Icon"
+	add_child(_icon)
 	focus_mode = Control.FOCUS_NONE
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	custom_minimum_size = hex_size(radius)
@@ -289,67 +293,103 @@ func _can_afford() -> bool:
 func _draw() -> void:
 	var pts := get_corners()
 	var c := size / 2.0
-	var hovered := is_hovered() and state == "available"
+	var R := minf(size.x / 2.0, size.y / sqrt(3.0))
+	var hovered := is_hovered() and state != "locked" and state != "unknown"
 	var reduced := _reduced()
-	var outline := available_color
-	var fill := hover_fill_color if hovered else fill_color
+	var col := available_color
+	var fill := fill_color
 	var name_col := text_color
 	var status_col := available_color
 	var glyph := ""
+	var dim := false
 	match state:
 		"owned":
+			col = owned_color
 			fill = owned_fill_color
-			outline = owned_color
 			status_col = owned_color
 			glyph = "✓"
 		"researching":
-			outline = researching_color.darkened(0.35)
+			col = researching_color
 			status_col = researching_color
 		"locked", "unknown":
-			outline = locked_color
+			col = locked_color
 			name_col = dim_text_color
 			status_col = dim_text_color
-			glyph = ""
+			dim = true
 		"excluded":
-			outline = excluded_color
+			col = excluded_color
 			name_col = dim_text_color
 			status_col = excluded_color
 			glyph = "✕"
+			dim = true
 		"available":
 			if not _can_afford():
 				status_col = unaffordable_color
 	var tier := _tier()
-	# soft glow behind actionable / prestigious nodes
-	if state == "available" or state == "researching" or (state == "owned" and tier >= 3):
-		var g := outline
-		g.a = 0.10 + (0.08 if hovered else 0.0) + 0.03 * tier
-		draw_colored_polygon(_scaled(pts, c, 1.07 + (0.02 if hovered else 0.0)), g)
-	draw_colored_polygon(pts, fill)
-	var closed := pts.duplicate()
-	closed.append(pts[0])
-	var w := outline_width + (0.6 if hovered else 0.0)
-	draw_polyline(closed, outline, w if state != "locked" else 1.4, true)
-	# tier prestige: tier 3+ gets an inner frame, tier 4+ corner ticks
-	if tier >= 3 and state != "locked":
-		var inner := _scaled(closed, c, 0.9)
-		var ic := outline
-		ic.a = 0.45
-		draw_polyline(inner, ic, 1.0, true)
-	if tier >= 4 and state != "locked":
-		for p in pts:
-			var d := (p - c).normalized()
-			draw_line(p + d * 3.0, p + d * 9.0, outline, 1.6, true)
-	# research progress ring
+	var lift := Vector2(0, -3.0 if hovered else 0.0)
+	# drop shadow: the tile sits on the table
+	draw_colored_polygon(_shift(_scaled(pts, c, 1.03), Vector2(0, 10)), Color(0, 0, 0, 0.22))
+	draw_colored_polygon(_shift(_scaled(pts, c, 0.99), Vector2(0, 5) - lift), Color(0, 0, 0, 0.42))
+	# halo behind actionable / prestigious tiles
+	if state == "available" or state == "researching" or (state == "owned" and tier >= 3) or selected:
+		var g := col if not selected else selection_color
+		for k in 3:
+			g.a = (0.05 + (0.04 if hovered else 0.0) + 0.012 * tier) * (1.0 - k * 0.3)
+			draw_colored_polygon(_shift(_scaled(pts, c, 1.05 + k * 0.035), lift), g)
+	var outer := _shift(pts, lift)
+	var cc := c + lift
+	var inner := _shift(_scaled(pts, c, 0.79), lift)
+	# chamfered metal bevel, lit from the upper left
+	var metal := Color(0.12, 0.145, 0.17).lerp(col, 0.0 if dim else 0.12)
+	if hovered:
+		metal = metal.lightened(0.06)
+	var light := Vector2(-0.55, -0.83)
+	for i in 6:
+		var j := (i + 1) % 6
+		var lit := ((outer[i] + outer[j]) * 0.5 - cc).normalized().dot(light)
+		var fc := metal.lightened(lit * 0.5) if lit > 0.0 else metal.darkened(-lit * 0.62)
+		draw_colored_polygon(PackedVector2Array([outer[i], outer[j], inner[j], inner[i]]), fc)
+		if lit > 0.1:   # crisp highlight along the lit outer edges
+			draw_line(outer[i], outer[j], Color(1, 1, 1, 0.28 * lit), 1.2, true)
+	# recessed face: dark glass with a top-lit gradient
+	var top_y := inner[4].y
+	var bot_y := inner[1].y
+	var face_top := fill.lightened(0.12)
+	var face_bot := fill.darkened(0.45)
+	if hovered:
+		face_top = face_top.lerp(col, 0.10)
+	var cols := PackedColorArray()
+	for q in inner:
+		cols.append(face_top.lerp(face_bot, clampf((q.y - top_y) / maxf(1.0, bot_y - top_y), 0.0, 1.0)))
+	draw_polygon(inner, cols)
+	# inner shadow under the bevel's top edges (the face sits lower)
+	var lip := _shift(_scaled(pts, c, 0.75), lift)
+	for i in [3, 4, 5]:
+		var j: int = (i + 1) % 6
+		draw_colored_polygon(PackedVector2Array([inner[i], inner[j], lip[j], lip[i]]), Color(0, 0, 0, 0.28))
+	# emissive seam around the face
+	var ring := inner.duplicate()
+	ring.append(inner[0])
+	var seam := col
+	seam.a = 0.35 if dim else 1.0
+	draw_polyline(ring, seam, 1.6 if dim else 2.0, true)
+	var outer_closed := outer.duplicate()
+	outer_closed.append(outer[0])
+	draw_polyline(outer_closed, Color(0, 0, 0, 0.65), 1.0, true)
+	# tier prestige: notches on the bevel corners for tier 3+
+	if tier >= 3 and not dim:
+		for k in 6:
+			var d := (outer[k] - cc).normalized()
+			draw_line(outer[k] - d * 2.0, outer[k] - d * (R * 0.12), col.lightened(0.2), 2.0, true)
+	# research progress along the seam, and a breathing face
 	if state == "researching":
-		var frac := _research_fraction()
-		var ring := _scaled(closed, c, 1.0)
-		_partial(ring, frac, researching_color, outline_width + 1.0)
+		_partial(ring, _research_fraction(), researching_color, 3.0)
 		if not reduced:
 			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 4.0)
 			var pc := researching_color
-			pc.a = 0.15 * pulse
-			draw_colored_polygon(pts, pc)
-	# purchase burst: an expanding hex ring and a flash
+			pc.a = 0.12 * pulse
+			draw_colored_polygon(inner, pc)
+	# purchase burst: an expanding ring and a flash
 	if _burst_start > 0:
 		var t := (Time.get_ticks_msec() - _burst_start) / 1000.0 / 0.7
 		if t >= 1.0 or reduced:
@@ -357,42 +397,64 @@ func _draw() -> void:
 		else:
 			var bc := owned_color.lightened(0.4)
 			bc.a = (1.0 - t)
-			draw_polyline(_scaled(closed, c, 1.0 + t * 0.45), bc, 2.0 * (1.0 - t) + 0.5, true)
+			draw_polyline(_scaled(outer_closed, cc, 1.0 + t * 0.45), bc, 2.0 * (1.0 - t) + 0.5, true)
 			var fl := owned_color
 			fl.a = 0.35 * (1.0 - t)
-			draw_colored_polygon(pts, fl)
+			draw_colored_polygon(inner, fl)
 	if selected:
-		draw_polyline(_scaled(closed, c, selection_scale), selection_color, outline_width, true)
-	# category icon (top) and state glyph
-	_draw_icon(Vector2(c.x, size.y * 0.17), minf(size.x, size.y) * 0.075, name_col if state != "locked" else dim_text_color)
+		draw_polyline(_scaled(outer_closed, cc, 1.0), selection_color, outline_width + 0.5, true)
+		draw_polyline(_scaled(outer_closed, cc, 1.06), Color(selection_color.r, selection_color.g, selection_color.b, 0.35), 1.0, true)
+	# status engraved into the bottom bevel, on a dark inset plate
 	var font := get_theme_font(&"font", &"Button")
-	if glyph != "":   # drawn marks (the interface font has no ✓ / ✕ glyphs)
-		var m := Vector2(c.x, size.y * 0.885)
-		var k := minf(size.x, size.y) * 0.045
-		if glyph == "✓":
-			draw_polyline(PackedVector2Array([m + Vector2(-k, 0), m + Vector2(-k * 0.3, k * 0.75), m + Vector2(k * 1.1, -k * 0.8)]), status_col, 2.0, true)
-		else:
-			draw_line(m + Vector2(-k, -k), m + Vector2(k, k), status_col, 2.0, true)
-			draw_line(m + Vector2(-k, k), m + Vector2(k, -k), status_col, 2.0, true)
-	# tier pips (bottom)
-	var pip_y := size.y * 0.885
-	for i in (tier if glyph == "" else 0):
-		var px := c.x + (i - (tier - 1) / 2.0) * 7.0
-		var pip := PackedVector2Array([Vector2(px, pip_y - 2.2), Vector2(px + 2.2, pip_y), Vector2(px, pip_y + 2.2), Vector2(px - 2.2, pip_y)])
-		draw_colored_polygon(pip, Color(outline.r, outline.g, outline.b, 0.85 if state != "locked" else 0.5))
-	# Name (wrapped to fit) and status, centred
+	var tech := UiTokens.font("tech")
+	var sfs := status_font_size - 1
+	var sy := cc.y + R * 0.785
+	var shift := 6.0 if glyph == "✓" else 0.0
+	var sw := font.get_string_size(status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x * 0.92 + 18.0 + shift * 2.0
+	var plate := Rect2(Vector2(cc.x - sw / 2.0, sy - 8.0), Vector2(sw, 15.0))
+	draw_rect(plate, Color(0, 0, 0, 0.55))
+	draw_line(plate.position + Vector2(0, plate.size.y), plate.end, Color(1, 1, 1, 0.10), 1.0)
+	if glyph == "✓":
+		var k := 3.2
+		var m := Vector2(plate.position.x + 7.0, sy)
+		draw_polyline(PackedVector2Array([m + Vector2(-k, 0), m + Vector2(-k * 0.3, k * 0.75), m + Vector2(k * 1.1, -k * 0.8)]), status_col, 1.6, true)
+	draw_string(tech, Vector2(cc.x - 100.0 + shift, sy + 4.0), status_text, HORIZONTAL_ALIGNMENT_CENTER, 200.0, sfs, status_col)
+	# name (wrapped) under the icon
 	var inner_w := size.x * 0.72
 	var fs := get_name_font_size()
 	var lines := _wrap(_name_text, font, fs, inner_w)
-	var line_h := font.get_height(fs)
-	var status_h := font.get_height(status_font_size)
-	var total_h := line_h * lines.size() + 4.0 + status_h
-	var y := (size.y - total_h) / 2.0 + font.get_ascent(fs)
+	var line_h := font.get_height(fs) - 3.0
+	var block := line_h * lines.size()
+	var y := cc.y + R * 0.40 - block / 2.0 + font.get_ascent(fs) - 1.0
 	for line in lines:
+		draw_string_outline(font, Vector2((size.x - inner_w) / 2.0, y), line, HORIZONTAL_ALIGNMENT_CENTER, inner_w, fs, 4, Color(0, 0, 0, 0.65))
 		draw_string(font, Vector2((size.x - inner_w) / 2.0, y), line, HORIZONTAL_ALIGNMENT_CENTER, inner_w, fs, name_col)
 		y += line_h
-	y += 4.0 + font.get_ascent(status_font_size) - font.get_ascent(fs)
-	draw_string(font, Vector2((size.x - inner_w) / 2.0, y), status_text, HORIZONTAL_ALIGNMENT_CENTER, inner_w, status_font_size, status_col)
+	_place_icon(cc, R, col, dim, hovered)
+
+
+var _icon: TextureRect
+
+
+# The rendered icon in the upper half of the face.
+func _place_icon(cc: Vector2, r: float, col: Color, dim: bool, hovered: bool) -> void:
+	if _icon == null:
+		return
+	if _icon.texture == null:
+		_icon.texture = preload("res://scripts/ui/components/icon_view.gd").icon_for("upgrade", upgrade_id)
+	var px := r * 0.86
+	_icon.position = Vector2(cc.x - px / 2.0, cc.y - r * 0.74)
+	_icon.size = Vector2(px, px)
+	_icon.tint = col if state != "locked" else UiTokens.CYAN
+	_icon.locked = 0.85 if dim else 0.0
+	_icon.glow = 0.7 if (hovered or selected) and not dim else (0.25 if state == "owned" else 0.0)
+
+
+static func _shift(poly: PackedVector2Array, d: Vector2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for q in poly:
+		out.append(q + d)
+	return out
 
 
 # ---- Phase 23 drawing helpers --------------------------------------------------
@@ -758,3 +820,25 @@ static func _describe_effect(m: Dictionary) -> String:
 
 static func _num(v: float) -> String:
 	return str(int(v)) if v == floorf(v) else String.num(v, 2)
+
+
+# Colours left at their defaults follow the interface colour scheme.
+func _adopt_scheme() -> void:
+	if available_color.is_equal_approx(Color(0.24, 0.86, 0.95)):
+		available_color = UiTokens.CYAN
+	if researching_color.is_equal_approx(Color(0.62, 0.93, 0.98)):
+		researching_color = UiTokens.CYAN_SOFT
+	if owned_color.is_equal_approx(Color(0.16, 0.76, 0.66)):
+		owned_color = UiTokens.TEAL
+	if fill_color.is_equal_approx(Color(0.035, 0.059, 0.078)):
+		fill_color = UiTokens.PANEL_RAISED.darkened(0.25)
+		fill_color.a = 1.0
+	if owned_fill_color.is_equal_approx(Color(0.04, 0.16, 0.16)):
+		owned_fill_color = UiTokens.PANEL_RAISED.lerp(UiTokens.TEAL, 0.14)
+		owned_fill_color.a = 1.0
+	if locked_color.is_equal_approx(Color(0.18, 0.27, 0.31)):
+		locked_color = UiTokens.LINE_BRIGHT
+	if text_color.is_equal_approx(Color(0.93, 0.97, 0.99)):
+		text_color = UiTokens.TEXT_BRIGHT
+	if dim_text_color.is_equal_approx(Color(0.38, 0.47, 0.52)):
+		dim_text_color = UiTokens.TEXT_MUTED.lightened(0.15)

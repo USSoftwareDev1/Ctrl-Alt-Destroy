@@ -36,6 +36,8 @@ var _lines: PackedStringArray = []
 
 
 func _ready() -> void:
+	if tag_color.is_equal_approx(Color(0.24, 0.86, 0.95)):
+		tag_color = UiTokens.CYAN
 	bbcode_enabled = true
 	scroll_active = true
 	scroll_following = true
@@ -46,11 +48,11 @@ func _ready() -> void:
 		push_warning("TerminalFeed: Intel autoload not found")
 		return
 	# Step 435: a faint phosphor glow on the terminal text, a glowing selection
-	add_theme_color_override(&"font_shadow_color", Color(0.24, 0.86, 0.95, 0.10))
+	add_theme_color_override(&"font_shadow_color", Color(UiTokens.CYAN.r, UiTokens.CYAN.g, UiTokens.CYAN.b, 0.10))
 	add_theme_constant_override(&"shadow_outline_size", 5)
 	add_theme_constant_override(&"shadow_offset_x", 0)
 	add_theme_constant_override(&"shadow_offset_y", 0)
-	add_theme_color_override(&"selection_color", Color(0.24, 0.86, 0.95, 0.32))
+	add_theme_color_override(&"selection_color", Color(UiTokens.CYAN.r, UiTokens.CYAN.g, UiTokens.CYAN.b, 0.32))
 	add_theme_color_override(&"font_selected_color", Color(0.93, 0.98, 1.0))
 	_intel.notification_added.connect(_on_notification)
 	_intel.intel_reset.connect(_rebuild)

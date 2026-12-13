@@ -122,6 +122,8 @@ var _land_fx: ColorRect         # land texture, over the fills
 
 
 func _ready() -> void:
+	if pulse_ability_color.is_equal_approx(Color(0.24, 0.86, 0.95)):
+		pulse_ability_color = UiTokens.CYAN
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	zoom = clampf(zoom, min_zoom, max_zoom)
@@ -250,6 +252,14 @@ func color_for_value(value: float) -> Color:
 ## blended toward it (fill_strength), so the map stays dark and readable and
 ## colour works as an accent. High contrast paints the data colour as is.
 @export_range(0.2, 1.0, 0.01) var fill_strength: float = 0.58
+
+
+# The overlay colour before display_color() darkened it toward the land tint.
+func _raw_color(d: Color, base: Color) -> Color:
+	if palette() == "high_contrast" or fill_strength <= 0.0:
+		return d
+	var r := base + (d - base) / fill_strength
+	return Color(clampf(r.r, 0.0, 1.0), clampf(r.g, 0.0, 1.0), clampf(r.b, 0.0, 1.0), 1.0)
 
 
 func display_color(c: Color) -> Color:
@@ -552,7 +562,7 @@ func _draw_map() -> void:
 	var area := Rect2(Vector2.ZERO, _content.size)
 	if _ocean == null:
 		_content.draw_rect(area, ocean)   # (the ocean shader draws behind otherwise)
-	if grid_step > 0.0:
+	if grid_step > 0.0 and not satellite:
 		var lon := ceilf(lon_range.x / grid_step) * grid_step
 		while lon <= lon_range.y:
 			_content.draw_line(_content_point(Vector2(lon, lat_range.x)), _content_point(Vector2(lon, lat_range.y)), grid, 1.0)
@@ -564,6 +574,9 @@ func _draw_map() -> void:
 	redraw_count += 1
 	for r in _draw_order:
 		var fill: Color = _colors.get(r.id, land)
+		if satellite:   # see-through: the overlay colour tints the real ground
+			fill = _raw_color(fill, land)
+			fill.a = satellite_fill_alpha
 		for ring in _fills.get(r.id, []):
 			_fill(_content, ring, fill)
 	for r in _draw_order:
@@ -695,14 +708,27 @@ static func _outline(target: CanvasItem, ring: PackedVector2Array, color: Color,
 
 # ---- Phase 23: map presentation ---------------------------------------------------
 
+## Third pass: the satellite look (real imagery, clouds, see-through overlay
+## colours). Off under test scripts unless CAD_MOTION=1, so tests keep the
+## plain, deterministic map.
+var satellite := true
+## How strongly overlay colours tint the satellite image (0..1).
+@export_range(0.0, 1.0, 0.01) var satellite_fill_alpha: float = 0.46
+const EARTH_PATH := "res://assets/map/earth_blue_marble.jpg"
+
+
 func _build_fx_layers() -> void:
+	satellite = (not OS.get_cmdline_args().has("--script") or OS.get_environment("CAD_MOTION") == "1") and ResourceLoader.exists(EARTH_PATH)
 	_ocean = ColorRect.new()
 	_ocean.name = "Ocean"
 	_ocean.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ocean.show_behind_parent = true
 	_ocean.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var om := ShaderMaterial.new()
-	om.shader = load("res://scripts/ui/fx/map_ocean.gdshader")
+	om.shader = load("res://scripts/ui/fx/map_satellite.gdshader" if satellite else "res://scripts/ui/fx/map_ocean.gdshader")
+	if satellite:
+		om.set_shader_parameter("earth", load(EARTH_PATH))
+	om.set_shader_parameter("accent", T.CYAN)
 	om.set_shader_parameter("land_mask", MASK)
 	om.set_shader_parameter("lon_range", lon_range)
 	om.set_shader_parameter("lat_range", lat_range)
@@ -713,7 +739,8 @@ func _build_fx_layers() -> void:
 	_land_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_land_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var lm := ShaderMaterial.new()
-	lm.shader = load("res://scripts/ui/fx/map_land.gdshader")
+	lm.shader = load("res://scripts/ui/fx/map_clouds.gdshader" if satellite else "res://scripts/ui/fx/map_land.gdshader")
+	lm.set_shader_parameter("accent", T.CYAN)
 	lm.set_shader_parameter("land_mask", MASK)
 	lm.set_shader_parameter("lon_range", lon_range)
 	lm.set_shader_parameter("lat_range", lat_range)

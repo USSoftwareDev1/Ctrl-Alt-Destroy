@@ -42,6 +42,7 @@ func _ready() -> void:
 	_terminal_filter()
 	_notifications()
 	_research_search()
+	_research_lab()
 	_intel_buttons()
 	_systems()
 	_intel_cards()
@@ -148,7 +149,7 @@ func _systems() -> void:
 	var grid := main.get_node_or_null(^"DisplayArea/SystemsView/SectorBars") as GridContainer
 	if sv == null or grid == null or sv.has_node(^"SystemsHeader"):
 		return
-	grid.columns = 4
+	grid.columns = 6
 	grid.offset_left = 40
 	grid.offset_right = -40
 	grid.offset_top = 84
@@ -185,25 +186,72 @@ func _systems() -> void:
 	update_ctx.call()
 	if map and map.has_signal("region_selected"):
 		map.region_selected.connect(update_ctx)
-	# framed bays for the ability console and the operations log
-	var console := _bay(sv, "AbilityConsoleFrame", "◢ Ability console", 12, 436, -246)
-	var ops := _bay(sv, "OperationsFrame", "◢ Operations log", 460, -12, -246)
-	var hint := T.label("Choose an ability, pick its target on the map or in the grid above, then activate it.", 13, T.TEXT_DIM, "ui_medium")
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.position = Vector2(14, 36)
-	hint.size = Vector2(396, 40)
-	console.add_child(hint)
-	sv.move_child(console, 0)
-	sv.move_child(ops, 0)
-	var hist := sv.get_node_or_null(^"AbilityHistory") as Control
+	# third pass: the Ability Deck (grouped visual cards) replaces the drop-down
+	var deck := preload("res://scripts/ui/components/ability_deck.gd").new()
+	deck.name = "AbilityDeck"
+	deck.selector = sv.get_node_or_null(^"AbilitySelector")
+	deck.button = sv.get_node_or_null(^"ActivateAbilityButton") as Control
+	deck.target_selector = sv.get_node_or_null(^"AbilityTargetSelector") as Control
+	deck.history = sv.get_node_or_null(^"AbilityHistory") as Control
+	deck.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	deck.offset_left = 12
+	deck.offset_right = -12
+	deck.offset_top = -404
+	deck.offset_bottom = -12
+	sv.add_child(deck)
+	sv.move_child(deck, 0)
+	if deck.selector is Control:
+		(deck.selector as Control).visible = false   # the deck drives it now
+	if deck.button:
+		deck.button.theme_type_variation = &"BigButton"
+	var hist := deck.history
 	if hist:
-		hist.offset_left = 484
-		hist.offset_top = -204
-		hist.offset_right = -36
-		(func():   # after the history built itself: the bay's caption names it
+		(func():   # after the history built itself: the deck's caption names it
 			var tl = hist.get("title_label")
 			if tl is Label:
 				tl.visible = false).call_deferred()
+
+
+## AI Lab (third pass): a holographic research-table backdrop and the
+## category briefing on the left; the tree moves right of it.
+func _research_lab() -> void:
+	var lab := main.get_node_or_null(^"DisplayArea/AILabView") as Control
+	var tree := main.get_node_or_null(^"DisplayArea/AILabView/ResearchTree") as Control
+	if lab == null or tree == null or lab.has_node(^"LabBackdrop"):
+		return
+	var bd := ColorRect.new()
+	bd.name = "LabBackdrop"
+	bd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bd.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bd.offset_left = 3
+	bd.offset_top = 3
+	bd.offset_right = -3
+	bd.offset_bottom = -3
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scripts/ui/fx/research_backdrop.gdshader")
+	mat.set_shader_parameter(&"accent", T.CYAN)
+	var b := T.BG_DEEP
+	b.a = 1.0
+	mat.set_shader_parameter(&"base", b)
+	mat.set_shader_parameter(&"focus", Vector2(0.56, 0.5))
+	var ui := get_node_or_null(^"/root/UiSettings")
+	if ui and ui.reduced_motion():
+		mat.set_shader_parameter(&"time_scale", 0.0)
+	bd.material = mat
+	lab.add_child(bd)
+	lab.move_child(bd, 0)
+	var brief := preload("res://scripts/ui/components/category_brief.gd").new()
+	brief.name = "CategoryBrief"
+	brief.tree = tree
+	brief.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	brief.offset_left = 24
+	brief.offset_top = 64
+	brief.offset_right = 24 + 400
+	brief.offset_bottom = -24
+	lab.add_child(brief)
+	lab.move_child(brief, 1)
+	tree.offset_left = 24 + 400 + 16
+	tree.offset_right = -264
 
 
 ## The AI's instability over the whole display (Volatility, malfunctions).

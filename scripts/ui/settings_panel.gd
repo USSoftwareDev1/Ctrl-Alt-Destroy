@@ -132,6 +132,17 @@ func _toggle(key: String, on: bool, setter: Callable) -> CheckBox:
 
 func _build_display() -> void:
 	var p := _page("DISPLAY")
+	var schemes := preload("res://scripts/ui/design/ui_schemes.gd")
+	var sc := OptionButton.new()
+	sc.name = "scheme"
+	for id in schemes.ORDER:
+		sc.add_item(schemes.get_name_of(id))
+		sc.set_item_tooltip(sc.item_count - 1, String(schemes.get_scheme(id).blurb))
+	sc.selected = maxi(0, schemes.ORDER.find(String(_ui.get_value("scheme"))))
+	sc.custom_minimum_size = Vector2(220, 0)
+	sc.item_selected.connect(func(i): _ui.set_value("scheme", schemes.ORDER[i]))
+	controls["scheme"] = sc
+	_row(p, "Colour scheme", "The interface's colours: Cyan Command, Phosphor Green, Crimson Protocol (red, black and white), Ember Ops or Arctic White. The screen refreshes to apply it.", sc)
 	_row(p, "Boot sequence", "Play the workstation start-up sequence when the game launches.", _toggle("boot", not bool(_ui.get_value("skip_boot")), func(v): _ui.set_value("skip_boot", not v)))
 	_row(p, "CRT scanlines", "A subtle scanline overlay across the whole interface.", _toggle("crt", bool(_ui.get_value("crt")), func(v): _ui.set_value("crt", v)))
 	var atm := HSlider.new()

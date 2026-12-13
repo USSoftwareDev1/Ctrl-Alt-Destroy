@@ -13,27 +13,29 @@ extends RefCounted
 ## from subtle gradients, shadows and a faint grid, never from neon.
 
 # ---- Palette ------------------------------------------------------------------
-const BG_DEEP := Color(0.016, 0.027, 0.039)        # behind everything
-const BG := Color(0.027, 0.043, 0.059)             # screen background
-const PANEL := Color(0.035, 0.059, 0.078, 0.94)    # panels
-const PANEL_RAISED := Color(0.051, 0.082, 0.106, 0.97)
-const PANEL_SUNKEN := Color(0.018, 0.032, 0.044, 0.96)  # terminal, inputs
-const LINE := Color(0.106, 0.18, 0.22)             # dim borders
-const LINE_BRIGHT := Color(0.18, 0.31, 0.37)       # hovered borders
-const CYAN := Color(0.24, 0.86, 0.95)              # the accent
-const CYAN_SOFT := Color(0.62, 0.93, 0.98)         # highlighted text
-const CYAN_DIM := Color(0.12, 0.42, 0.48)          # quiet accent lines
-const CYAN_GLOW := Color(0.24, 0.86, 0.95, 0.22)   # glows and fills
-const TEAL := Color(0.16, 0.76, 0.66)              # positive / growth
-const TEXT := Color(0.78, 0.85, 0.89)              # body text
-const TEXT_BRIGHT := Color(0.93, 0.97, 0.99)       # values, titles
-const TEXT_DIM := Color(0.5, 0.6, 0.66)            # labels
-const TEXT_MUTED := Color(0.3, 0.38, 0.43)         # hints, disabled
-const AMBER := Color(1.0, 0.71, 0.28)              # warning
-const AMBER_DIM := Color(0.35, 0.24, 0.08)
-const RED := Color(1.0, 0.33, 0.37)                # critical / danger
-const RED_DIM := Color(0.33, 0.07, 0.09)
-const VIOLET := Color(0.66, 0.55, 1.0)             # AI influence
+# Static, not constant: the colour scheme (UiSchemes) replaces them at start-up
+# and when the player picks another scheme. "CYAN" is the scheme's accent.
+static var BG_DEEP := Color(0.016, 0.027, 0.039)        # behind everything
+static var BG := Color(0.027, 0.043, 0.059)             # screen background
+static var PANEL := Color(0.035, 0.059, 0.078, 0.94)    # panels
+static var PANEL_RAISED := Color(0.051, 0.082, 0.106, 0.97)
+static var PANEL_SUNKEN := Color(0.018, 0.032, 0.044, 0.96)  # terminal, inputs
+static var LINE := Color(0.106, 0.18, 0.22)             # dim borders
+static var LINE_BRIGHT := Color(0.18, 0.31, 0.37)       # hovered borders
+static var CYAN := Color(0.24, 0.86, 0.95)              # the accent
+static var CYAN_SOFT := Color(0.62, 0.93, 0.98)         # highlighted text
+static var CYAN_DIM := Color(0.12, 0.42, 0.48)          # quiet accent lines
+static var CYAN_GLOW := Color(0.24, 0.86, 0.95, 0.22)   # glows and fills
+static var TEAL := Color(0.16, 0.76, 0.66)              # positive / growth
+static var TEXT := Color(0.78, 0.85, 0.89)              # body text
+static var TEXT_BRIGHT := Color(0.93, 0.97, 0.99)       # values, titles
+static var TEXT_DIM := Color(0.5, 0.6, 0.66)            # labels
+static var TEXT_MUTED := Color(0.3, 0.38, 0.43)         # hints, disabled
+static var AMBER := Color(1.0, 0.71, 0.28)              # warning
+static var AMBER_DIM := Color(0.35, 0.24, 0.08)
+static var RED := Color(1.0, 0.33, 0.37)                # critical / danger
+static var RED_DIM := Color(0.33, 0.07, 0.09)
+static var VIOLET := Color(0.66, 0.55, 1.0)             # AI influence
 
 # ---- Typography -----------------------------------------------------------------
 const FONT_UI := "res://fonts/Rajdhani-SemiBold.ttf"
@@ -62,6 +64,45 @@ const BORDER := 1
 const WGHT := 2003265652
 
 static var _fonts := {}
+## Id of the colour scheme the palette currently holds.
+static var scheme := "cyan"
+
+
+## Loads a colour scheme (UiSchemes id) into the palette. Unknown ids fall
+## back to the default scheme.
+static func apply_scheme(id: String) -> void:
+	var schemes := preload("res://scripts/ui/design/ui_schemes.gd")
+	var sc: Dictionary = schemes.get_scheme(id)
+	scheme = id if schemes.SCHEMES.has(id) else schemes.DEFAULT
+	for k in sc.colors:
+		var v: Color = sc.colors[k]
+		match String(k):
+			"BG_DEEP": BG_DEEP = v
+			"BG": BG = v
+			"PANEL": PANEL = v
+			"PANEL_RAISED": PANEL_RAISED = v
+			"PANEL_SUNKEN": PANEL_SUNKEN = v
+			"LINE": LINE = v
+			"LINE_BRIGHT": LINE_BRIGHT = v
+			"CYAN": CYAN = v
+			"CYAN_SOFT": CYAN_SOFT = v
+			"CYAN_DIM": CYAN_DIM = v
+			"CYAN_GLOW": CYAN_GLOW = v
+			"TEAL": TEAL = v
+			"TEXT": TEXT = v
+			"TEXT_BRIGHT": TEXT_BRIGHT = v
+			"TEXT_DIM": TEXT_DIM = v
+			"TEXT_MUTED": TEXT_MUTED = v
+			"AMBER": AMBER = v
+			"AMBER_DIM": AMBER_DIM = v
+			"RED": RED = v
+			"RED_DIM": RED_DIM = v
+			"VIOLET": VIOLET = v
+
+
+## Colour of the accent with another alpha.
+static func accent(alpha: float = 1.0) -> Color:
+	return Color(CYAN.r, CYAN.g, CYAN.b, alpha)
 
 
 ## A font by role: "ui", "ui_medium", "ui_bold", "display", "display_bold",

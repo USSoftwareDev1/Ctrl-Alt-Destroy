@@ -34,6 +34,8 @@ var _mods: Node
 
 
 func _ready() -> void:
+	if section_color.is_equal_approx(Color(0.24, 0.86, 0.95)):
+		section_color = UiTokens.CYAN
 	theme_type_variation = &"PromptPanel"
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	report = RichTextLabel.new()

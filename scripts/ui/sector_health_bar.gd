@@ -95,10 +95,7 @@ func _style() -> void:
 	value_label.add_theme_color_override(&"font_color", UiTokens.TEXT_BRIGHT)
 	value_label.custom_minimum_size.x = 44
 	bar.custom_minimum_size = Vector2(0, 10)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.02, 0.035, 0.048)
-	bg.border_color = UiTokens.LINE
-	bg.set_border_width_all(1)
+	var bg := preload("res://scripts/ui/design/ui_surfaces.gd").plate(UiTokens.BG_DEEP, UiTokens.LINE, {"cut": 2, "slice": 4, "state": "sunken", "shadow": 0.0, "margin": 0})
 	bar.add_theme_stylebox_override(&"background", bg)
 	bar.draw.connect(_draw_ticks)
 	status_chip = UiTokens.label("", 11, UiTokens.TEAL, "tech")
@@ -108,6 +105,11 @@ func _style() -> void:
 	status_chip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	status_chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	name_label.add_child(status_chip)
+	# third pass: the screen header names the target, so the tile stays compact
+	target_label.visible = false
+	if selection_color.is_equal_approx(Color(0.24, 0.86, 0.95)):
+		selection_color = UiTokens.CYAN
+	bar.custom_minimum_size = Vector2(0, 12)
 	mouse_entered.connect(func(): _hover = true; queue_redraw())
 	mouse_exited.connect(func(): _hover = false; queue_redraw())
 
@@ -136,29 +138,26 @@ func _set_status(id: StringName, status_name: String) -> void:
 	_status_color = STATUS_COLORS.get(id, UiTokens.CYAN)
 	status_chip.text = status_name.to_upper()
 	status_chip.add_theme_color_override(&"font_color", _status_color)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = _status_color
-	fill.border_color = _status_color.lightened(0.25)
-	fill.border_width_top = 1
+	var fill := preload("res://scripts/ui/design/ui_surfaces.gd").plate(_status_color.darkened(0.05), _status_color.lightened(0.35), {"cut": 2, "slice": 4, "shadow": 0.0, "margin": 0})
 	bar.add_theme_stylebox_override(&"fill", fill)
 	queue_redraw()
 
 
 func _draw() -> void:
 	var r := Rect2(Vector2(-14, -12), size + Vector2(28, 24))
+	var surf := preload("res://scripts/ui/design/ui_surfaces.gd")
+	var face := UiTokens.PANEL_RAISED.lerp(selection_color, 0.07 if selected else (0.03 if _hover else 0.0))
+	face.a = 1.0
 	var edge := selection_color if selected else (UiTokens.LINE_BRIGHT if _hover else UiTokens.LINE)
-	var fill := Color(0.035, 0.07, 0.09, 0.96) if selected else UiTokens.PANEL_SUNKEN
-	draw_style_box(UiTokens.box(fill, edge, 2 if selected else 1, UiTokens.CUT, 0), r)
-	draw_rect(Rect2(r.position + Vector2(0, 8), Vector2(3, r.size.y - 16)), _status_color)
-	if selected:   # corner brackets
-		var c := selection_color
-		var L := 12.0
-		for k in 4:
-			var o := r.position + Vector2(r.size.x if k % 2 else 0.0, r.size.y if k >= 2 else 0.0)
-			var sx := -1.0 if k % 2 else 1.0
-			var sy := -1.0 if k >= 2 else 1.0
-			draw_line(o + Vector2(0, sy * 3), o + Vector2(sx * L, sy * 3), c, selection_width)
-			draw_line(o + Vector2(sx * 3, 0), o + Vector2(sx * 3, sy * L), c, selection_width)
+	var opts := {"cut": UiTokens.CUT, "diag": true, "shadow": 0.55, "margin": 0}
+	if selected:
+		opts["glow"] = Color(selection_color.r, selection_color.g, selection_color.b, 0.16)
+		opts["brackets"] = selection_color.lightened(0.3)
+	draw_style_box(surf.plate(face, edge, opts), r)
+	# status light: a lit strip along the left edge with a soft halo
+	var strip := Rect2(r.position + Vector2(5, 10), Vector2(3, r.size.y - 20))
+	draw_rect(strip.grow(2), Color(_status_color.r, _status_color.g, _status_color.b, 0.18))
+	draw_rect(strip, _status_color)
 
 
 func _process(_delta: float) -> void:

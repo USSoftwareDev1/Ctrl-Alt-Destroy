@@ -11,6 +11,9 @@ extends Node
 ##   atmosphere     strength of atmospheric effects 0..1 (urgency tint,
 ##                  distortion, glow)
 ##   developer      show developer tools (debug buttons, tick counter)
+##   scheme         interface colour scheme (UiSchemes id: cyan, phosphor,
+##                  crimson, ember, arctic). Changing it rebuilds the theme and
+##                  reloads the current screen so every panel takes it.
 ##
 ## Saved to user://ui_settings.cfg. Also owns the screen-wide overlay layer
 ## (CRT) so every scene gets it.
@@ -26,7 +29,11 @@ const DEFAULTS := {
 	"palette": "standard",
 	"atmosphere": 1.0,
 	"developer": false,
+	"scheme": "cyan",
 }
+## The scheme baked into themes/extinction_theme.tres (no rebuild needed).
+const BAKED_SCHEME := "cyan"
+const THEME_PATH := "res://themes/extinction_theme.tres"
 const TEXT_SCALES := [0.9, 1.0, 1.15, 1.3]
 const PALETTES := ["standard", "deuteranopia", "protanopia", "tritanopia", "high_contrast"]
 const PALETTE_LABELS := {"standard": "Standard", "deuteranopia": "Deuteranopia (red-green)", "protanopia": "Protanopia (red-green)", "tritanopia": "Tritanopia (blue-yellow)", "high_contrast": "High contrast"}
@@ -46,6 +53,7 @@ func _ready() -> void:
 	load_settings()
 	_build_overlay()
 	_apply_all()
+	_ready_done = true
 
 
 func get_value(key: String) -> Variant:
@@ -63,6 +71,8 @@ func set_value(key: String, v: Variant, save := true) -> void:
 ## Under test scripts motion is reduced (deterministic UI) unless the
 ## environment variable CAD_MOTION=1 asks for it (screenshot scripts).
 var _test_motion_off := false
+var _ready_done := false
+var _theme_scheme := BAKED_SCHEME
 
 
 func reduced_motion() -> bool:
@@ -125,6 +135,8 @@ func _apply_all() -> void:
 
 func _apply(key: String) -> void:
 	match key:
+		"scheme":
+			_apply_scheme()
 		"crt":
 			if _crt:
 				_crt.visible = bool(values.crt) and DisplayServer.get_name() != "headless" and not _test_motion_off   # test scripts see clean pixels
@@ -135,3 +147,30 @@ func _apply(key: String) -> void:
 			var s := float(values.text_scale)
 			if get_tree() and get_tree().root:
 				get_tree().root.content_scale_factor = clampf(s, 0.75, 1.5)
+
+
+## Loads the colour scheme into the palette and, if it isn't the one baked
+## into the project theme, builds a matching theme for the whole window. After
+## start-up, the current screen is reloaded so code-built panels take the new
+## colours too (game state lives in autoloads, so nothing is lost).
+func _apply_scheme() -> void:
+	var id := String(values.get("scheme", "cyan"))
+	var tokens := preload("res://scripts/ui/design/ui_tokens.gd")
+	tokens.apply_scheme(id)
+	if tokens.scheme == _theme_scheme and (_ready_done or tokens.scheme == BAKED_SCHEME):
+		return
+	_theme_scheme = tokens.scheme
+	var tree := get_tree()
+	if tree == null or tree.root == null:
+		return
+	# Rebuild the shared theme resource in place: the project theme and every
+	# scene that names themes/extinction_theme.tres use this same instance.
+	var shared: Theme = load(THEME_PATH)
+	var built: Theme = load("res://scripts/ui/design/theme_builder.gd").make()
+	shared.clear()
+	shared.merge_with(built)
+	shared.default_font = built.default_font
+	shared.default_font_size = built.default_font_size
+	shared.emit_changed()
+	if _ready_done and tree.current_scene and tree.current_scene.scene_file_path != "":
+		tree.reload_current_scene.call_deferred()

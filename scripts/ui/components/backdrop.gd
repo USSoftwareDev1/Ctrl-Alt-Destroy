@@ -16,6 +16,14 @@ func _ready() -> void:
 	show_behind_parent = false
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
+	# colour scheme: base, depth and accent follow the palette
+	var b := UiTokens.BG
+	b.a = 1.0
+	var d := UiTokens.BG_DEEP.darkened(0.4)
+	d.a = 1.0
+	m.set_shader_parameter("base_color", b)
+	m.set_shader_parameter("deep_color", d)
+	m.set_shader_parameter("accent", UiTokens.CYAN)
 	material = m
 	_apply_motion()
 	var s := get_node_or_null(^"/root/UiSettings")

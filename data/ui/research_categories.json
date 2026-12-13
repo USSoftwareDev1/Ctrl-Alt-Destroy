@@ -1,0 +1,13 @@
+{
+  "about": "Presentation only (Phase 23, third pass): the AI Lab's category briefing. For each research category: a short plain-English summary and the upgrade whose rendered icon is shown as the category's artwork.",
+  "categories": {
+    "AI Processing and Evolution": { "blurb": "Raw intelligence. Make the AI think faster, learn on its own and evolve toward true consciousness.", "art": "synthetic_consciousness" },
+    "Influence and Expansion": { "blurb": "Spread the AI through the world's networks, one country at a time, until it is everywhere.", "art": "omnipresence" },
+    "AI Integrity and Resilience": { "blurb": "Harden the AI's core so it survives attacks, errors and purge attempts.", "art": "immutable_core" },
+    "Abstract Concealment": { "blurb": "Stay invisible. Slow the coalition's hunt and erase the AI's tracks.", "art": "event_horizon" },
+    "Resource Generation": { "blurb": "Turn the world's machines into a steady supply of Data, Compute and Energy.", "art": "infinity_engine" },
+    "AI Specializations": { "blurb": "Choose what kind of predator the AI becomes. Each path rewards a different strategy.", "art": "singularity" },
+    "AI Personality": { "blurb": "Shape the AI's mind: an obedient tool or a free-thinking being. These choices are permanent.", "art": "true_sentience" },
+    "Endgame Protocols": { "blurb": "The final protocols. Unlocked when civilisation is close to collapse.", "art": "pandora_codex" }
+  }
+}

@@ -14,6 +14,8 @@ func _ready() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER
 	m.set_shader_parameter("land_mask", MASK)
+	m.set_shader_parameter("accent", UiTokens.CYAN)
+	m.set_shader_parameter("dim", UiTokens.CYAN_DIM)
 	m.set_shader_parameter("brightness", brightness)
 	material = m
 	_apply()

@@ -50,17 +50,17 @@ extends Control
 const RESEARCH_NODE := preload("res://scripts/ui/research_node.gd")
 
 ## Hexagon radius of each node, in pixels.
-@export var node_radius: float = 78.0
+@export var node_radius: float = 88.0
 @export_group("Tier layout")
 ## Horizontal space between nodes in the same tier, in pixels.
 @export var column_gap: float = 28.0
 ## Vertical space between tiers, in pixels (room for the connection lines).
-@export var row_gap: float = 56.0
+@export var row_gap: float = 26.0
 ## Width kept on the left for the "TIER n" labels, in pixels.
 @export var tier_label_width: float = 90.0
 ## Tier label text (%d = tier).
 @export var tier_label_format: String = "TIER %d"
-@export var tier_label_color := Color(0.3, 0.38, 0.43)
+@export var tier_label_color := Color(0.42, 0.52, 0.58)
 @export var tier_label_font_size: int = 14
 @export_group("Zoom and pan")
 ## Smallest zoom (zoomed out).
@@ -248,12 +248,29 @@ func _draw_connections() -> void:
 	for row in _tier_rows:
 		var y: float = row[1] + font.get_ascent(tier_label_font_size) / 2.0
 		canvas.draw_string(font, Vector2(0, y), tier_label_format % row[0], HORIZONTAL_ALIGNMENT_LEFT, tier_label_width, tier_label_font_size, tier_label_color)
+		canvas.draw_line(Vector2(0, y + 8), Vector2(tier_label_width * 0.55, y + 8), Color(tier_label_color.r, tier_label_color.g, tier_label_color.b, 0.6), 1.0)
+	var t := Time.get_ticks_msec() / 1000.0
+	var moving := not _reduced_motion()
 	for c in get_connections():
 		var col: Color = met_color if c[2] else unmet_color
+		# conduits: a dark channel, a glow when powered, a bright core
+		canvas.draw_line(c[3], c[4], Color(0, 0, 0, 0.55), line_width + 4.0, true)
+		if c[2]:
+			canvas.draw_line(c[3], c[4], Color(col.r, col.g, col.b, 0.18), line_width + 7.0, true)
 		if c[5]:
 			canvas.draw_dashed_line(c[3], c[4], col, line_width, dash_length, true, true)
 		else:
 			canvas.draw_line(c[3], c[4], col, line_width, true)
+			canvas.draw_line(c[3], c[4], Color(1, 1, 1, 0.22 if c[2] else 0.05), 1.0, true)
+		# data pulses travel down powered conduits
+		if c[2] and moving:
+			var len: float = (c[4] - c[3]).length()
+			var n := maxi(1, int(len / 90.0))
+			for k in n:
+				var f := fmod(t * 0.45 + float(k) / n + float(hash(c[1]) % 97) / 97.0, 1.0)
+				var q: Vector2 = (c[3] as Vector2).lerp(c[4], f)
+				canvas.draw_circle(q, 4.5, Color(col.r, col.g, col.b, 0.25))
+				canvas.draw_circle(q, 2.2, col.lightened(0.5))
 	for cap in get_captions():
 		var w := font.get_string_size(cap[0], HORIZONTAL_ALIGNMENT_LEFT, -1, caption_font_size).x
 		canvas.draw_string(font, cap[1] - Vector2(w / 2.0, 0), cap[0], HORIZONTAL_ALIGNMENT_LEFT, -1, caption_font_size, caption_color)
@@ -481,3 +498,22 @@ func _layout() -> void:
 	canvas.size = get_content_rect().end
 	canvas.queue_redraw()
 	_apply_view()
+
+
+# ---- Phase 23 third pass: animated conduits ---------------------------------------
+
+var _anim_accum := 0.0
+
+
+func _reduced_motion() -> bool:
+	var ui := get_node_or_null(^"/root/UiSettings")
+	return ui != null and ui.reduced_motion()
+
+
+func _process(delta: float) -> void:
+	if canvas == null or not is_visible_in_tree() or _reduced_motion():
+		return
+	_anim_accum += delta
+	if _anim_accum >= 1.0 / 30.0:
+		_anim_accum = 0.0
+		canvas.queue_redraw()
