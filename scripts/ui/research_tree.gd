@@ -165,6 +165,7 @@ func rebuild() -> void:
 		n.upgrade_id = id
 		n.radius = node_radius
 		n.clicked.connect(select)
+		n.double_clicked.connect(_buy_from_double_click)
 		canvas.add_child(n)
 	_layout()
 	if selected_id != "" and get_node_for(selected_id) == null:
@@ -517,3 +518,11 @@ func _process(delta: float) -> void:
 	if _anim_accum >= 1.0 / 30.0:
 		_anim_accum = 0.0
 		canvas.queue_redraw()
+
+
+## Double-clicking a research node selects and buys it, exactly like the Buy
+## button (Upgrades.purchase checks every rule; a refusal plays the reject sound).
+func _buy_from_double_click(id: String) -> void:
+	select(id)
+	if _upgrades and _upgrades.get_level(id) == 0 and not _upgrades.is_researching(id):
+		_upgrades.purchase(id)

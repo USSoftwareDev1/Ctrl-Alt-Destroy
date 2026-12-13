@@ -27,6 +27,8 @@ const PLAYER_STATE := preload("res://scripts/simulation/player_state.gd")
 
 ## Emitted when the node is left-clicked (inside the hexagon).
 signal clicked(upgrade_id: String)
+## Emitted on a double click: the tree buys the upgrade (normal purchase rules).
+signal double_clicked(upgrade_id: String)
 
 ## True while this node is the selected one (drawn with an inner ring).
 var selected: bool = false:
@@ -185,6 +187,10 @@ func _ready() -> void:
 
 func _on_gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
+	if mb and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed and mb.double_click and _has_point(mb.position):
+		accept_event()
+		double_clicked.emit(upgrade_id)
+		return
 	if mb and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and _has_point(mb.position):
 		accept_event()
 		clicked.emit(upgrade_id)
@@ -275,7 +281,7 @@ func _process(_delta: float) -> void:
 		_was_affordable = can
 		queue_redraw()
 	# animation only (presentation): research ring, purchase burst, hover lift
-	if state == "researching" or _burst_start > 0 or (is_hovered() and state == "available"):
+	if state == "researching" or _burst_start > 0:
 		queue_redraw()
 
 
@@ -443,11 +449,20 @@ func _place_icon(cc: Vector2, r: float, col: Color, dim: bool, hovered: bool) ->
 	if _icon.texture == null:
 		_icon.texture = preload("res://scripts/ui/components/icon_view.gd").icon_for("upgrade", upgrade_id)
 	var px := r * 0.86
-	_icon.position = Vector2(cc.x - px / 2.0, cc.y - r * 0.74)
-	_icon.size = Vector2(px, px)
-	_icon.tint = col if state != "locked" else UiTokens.CYAN
-	_icon.locked = 0.85 if dim else 0.0
-	_icon.glow = 0.7 if (hovered or selected) and not dim else (0.25 if state == "owned" else 0.0)
+	var pos := Vector2(cc.x - px / 2.0, cc.y - r * 0.74)
+	if not _icon.position.is_equal_approx(pos):
+		_icon.position = pos
+	if not _icon.size.is_equal_approx(Vector2(px, px)):
+		_icon.size = Vector2(px, px)
+	var tint: Color = col if state != "locked" else UiTokens.CYAN
+	if not _icon.tint.is_equal_approx(tint):
+		_icon.tint = tint
+	var lk := 0.85 if dim else 0.0
+	if _icon.locked != lk:
+		_icon.locked = lk
+	var gw := 0.7 if (hovered or selected) and not dim else (0.25 if state == "owned" else 0.0)
+	if _icon.glow != gw:
+		_icon.glow = gw
 
 
 static func _shift(poly: PackedVector2Array, d: Vector2) -> PackedVector2Array:
