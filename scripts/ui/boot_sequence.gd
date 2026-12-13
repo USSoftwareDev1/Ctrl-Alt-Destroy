@@ -236,6 +236,7 @@ func _title() -> void:
 		audio.start_sound("boot_powerup")
 		sound_len = maxf(2.4, audio.sound_length("boot_powerup"))
 		audio.hold_music_until(Time.get_ticks_msec() + int(sound_len * 1000.0))
+	_title_breakup(sound_len)
 	logo.position = ((size - logo.custom_minimum_size) / 2.0).round()
 	logo.play_reveal(1.1)
 	var sub := T.label("EXTINCTION OS  //  YOU SHOULD NOT BE HERE", 15, T.CYAN_DIM.lightened(0.35), "mono")
@@ -247,6 +248,59 @@ func _title() -> void:
 	await get_tree().create_timer(0.3 if M.reduced() else sound_len - 0.15).timeout
 	if not skipped:
 		_go_to_menu()
+
+
+## Seconds into the startup sound when its dark drone arrives: the title
+## starts to break up and fade away at that moment.
+const TITLE_DRONE_AT := 3.3
+
+
+## The title glitches apart and fades to black as the drone arrives, finishing
+## just before the menu appears. Reduced motion: a plain fade, no glitching.
+## Driven by the real clock from the moment the startup sound began, so it
+## stays locked to the audio whatever the frame rate does.
+var _breakup_mat: ShaderMaterial
+var _breakup_t0 := 0
+var _breakup_start := 0.0
+var _breakup_end := 0.0
+
+
+func _title_breakup(sound_len: float) -> void:
+	var gl := ColorRect.new()
+	gl.name = "TitleGlitch"
+	gl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	gl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_breakup_mat = ShaderMaterial.new()
+	_breakup_mat.shader = preload("res://scripts/ui/fx/title_glitch.gdshader")
+	_breakup_mat.set_shader_parameter("seed", randf() * 50.0)
+	gl.material = _breakup_mat
+	add_child(gl)
+	_breakup_t0 = Time.get_ticks_msec()
+	_breakup_start = minf(TITLE_DRONE_AT, maxf(0.0, sound_len - 1.2))
+	_breakup_end = maxf(_breakup_start + 0.4, sound_len - 0.3)
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	if _breakup_mat == null:
+		return
+	var t := (Time.get_ticks_msec() - _breakup_t0) / 1000.0 - _breakup_start
+	if t < 0.0:
+		return
+	var span := _breakup_end - _breakup_start
+	var g := 0.0
+	if not M.reduced():
+		# a hard hit of damage, a brief recovery, then it tears itself apart
+		if t < 0.12:
+			g = lerpf(0.0, 0.95, t / 0.12)
+		elif t < 0.5:
+			g = lerpf(0.95, 0.35, (t - 0.12) / 0.38)
+		else:
+			g = lerpf(0.35, 1.0, clampf((t - 0.5) / maxf(0.1, span - 0.5), 0.0, 1.0))
+	_breakup_mat.set_shader_parameter("glitch", g)
+	# the blackout eases in and completes just before the menu appears
+	var f := clampf(t / span, 0.0, 1.0)
+	_breakup_mat.set_shader_parameter("fade", f * f * (3.0 - 2.0 * f))
 
 
 func _unhandled_input(event: InputEvent) -> void:
