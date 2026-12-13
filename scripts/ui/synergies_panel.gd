@@ -155,6 +155,6 @@ func _row(text: String, variation: StringName) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.theme_type_variation = variation
-	l.add_theme_font_size_override(&"font_size", row_font_size)
+	l.add_theme_font_size_override(&"font_size", UiTokens.fs(row_font_size))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l

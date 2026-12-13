@@ -46,7 +46,7 @@ func _ready() -> void:
 	var title := Label.new()
 	title.text = "AUDIO"
 	title.add_theme_font_override(&"font", UiTokens.font("display_bold"))
-	title.add_theme_font_size_override(&"font_size", 22)
+	title.add_theme_font_size_override(&"font_size", UiTokens.fs(22))
 	title.add_theme_color_override(&"font_color", UiTokens.CYAN)
 	box.add_child(title)
 	var grid := GridContainer.new()

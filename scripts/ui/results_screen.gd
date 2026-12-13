@@ -75,12 +75,12 @@ func _build_narrative() -> void:
 	title_label = Label.new()
 	title_label.name = "EndingTitle"
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_label.add_theme_font_size_override(&"font_size", 64)
+	title_label.add_theme_font_size_override(&"font_size", UiTokens.fs(64))
 	_narrative.add_child(title_label)
 	narrative_label = Label.new()
 	narrative_label.name = "NarrativeText"
 	narrative_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	narrative_label.add_theme_font_size_override(&"font_size", 26)
+	narrative_label.add_theme_font_size_override(&"font_size", UiTokens.fs(26))
 	_narrative.add_child(narrative_label)
 	skip_button = Button.new()
 	skip_button.name = "SkipButton"
@@ -137,7 +137,7 @@ func _text(parent: Control, n: String, font_size: int) -> Label:
 	var l := Label.new()
 	l.name = n
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override(&"font_size", font_size)
+	l.add_theme_font_size_override(&"font_size", UiTokens.fs(font_size))
 	parent.add_child(l)
 	return l
 

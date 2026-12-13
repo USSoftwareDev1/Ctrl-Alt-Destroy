@@ -159,7 +159,7 @@ func choose_archetype(id: String) -> void:
 
 func _section(text: String) -> void:
 	var l := T.caption("◢ " + text, T.CYAN)
-	l.add_theme_font_size_override(&"font_size", 15)
+	l.add_theme_font_size_override(&"font_size", UiTokens.fs(15))
 	content.add_child(l)
 
 
@@ -169,7 +169,7 @@ const SURF := preload("res://scripts/ui/design/ui_surfaces.gd")
 
 func _detail_style(l: Label) -> void:
 	l.add_theme_font_override(&"font", T.font("ui_medium"))
-	l.add_theme_font_size_override(&"font_size", 17)
+	l.add_theme_font_size_override(&"font_size", UiTokens.fs(17))
 	l.add_theme_color_override(&"font_color", T.TEXT)
 
 

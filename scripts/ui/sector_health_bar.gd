@@ -83,15 +83,15 @@ var _hover := false
 func _style() -> void:
 	name_label.theme_type_variation = &""
 	name_label.add_theme_font_override(&"font", UiTokens.font("display"))
-	name_label.add_theme_font_size_override(&"font_size", 15)
+	name_label.add_theme_font_size_override(&"font_size", UiTokens.fs(15))
 	name_label.add_theme_color_override(&"font_color", UiTokens.TEXT_BRIGHT)
 	target_label.theme_type_variation = &""
 	target_label.add_theme_font_override(&"font", UiTokens.font("tech"))
-	target_label.add_theme_font_size_override(&"font_size", 12)
+	target_label.add_theme_font_size_override(&"font_size", UiTokens.fs(12))
 	target_label.add_theme_color_override(&"font_color", UiTokens.TEXT_DIM)
 	value_label.theme_type_variation = &""
 	value_label.add_theme_font_override(&"font", UiTokens.font("mono_bold"))
-	value_label.add_theme_font_size_override(&"font_size", 18)
+	value_label.add_theme_font_size_override(&"font_size", UiTokens.fs(18))
 	value_label.add_theme_color_override(&"font_color", UiTokens.TEXT_BRIGHT)
 	value_label.custom_minimum_size.x = 44
 	bar.custom_minimum_size = Vector2(0, 10)
@@ -189,6 +189,7 @@ func refresh() -> void:
 		target_label.text = data.get_region(cid).name if data and data.has_region(cid) else cid
 		var s = _world.get_country(cid).get_sector(sector_id)
 		h = s.health if s else 0.0
+	_fit_name()
 	bar.value = h
 	var t := str(floori(h))
 	if value_label.text != t:
@@ -210,3 +211,20 @@ func refresh() -> void:
 			if st.stress > 0.0:
 				status_text += "\nStress: %s / 100" % String.num(st.stress, 1)
 	bar.tooltip_text = "%s Health: %s / 100%s" % [name_label.text, String.num(h, 1), status_text]
+
+
+# Long names ("Communications", "Transportation") shrink a little so they
+# never run into the status chip.
+var _fitted_for := ""
+func _fit_name() -> void:
+	var key := "%s|%s|%d" % [name_label.text, status_chip.text, int(size.x)]
+	if key == _fitted_for or size.x <= 0.0:
+		return
+	_fitted_for = key
+	var font := name_label.get_theme_font(&"font")
+	var chip_w := status_chip.get_theme_font(&"font").get_string_size(status_chip.text, HORIZONTAL_ALIGNMENT_LEFT, -1, status_chip.get_theme_font_size(&"font_size")).x
+	var room := size.x - chip_w - 10.0
+	var fsz := UiTokens.fs(15)
+	while fsz > 11 and font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x > room:
+		fsz -= 1
+	name_label.add_theme_font_size_override(&"font_size", fsz)

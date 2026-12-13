@@ -110,24 +110,44 @@ static func accent(alpha: float = 1.0) -> Color:
 static func font(kind: String = "ui") -> Font:
 	if _fonts.has(kind):
 		return _fonts[kind]
+	# readability pass: every face one weight heavier, thin faces emboldened
 	var f: Font
 	match kind:
-		"ui_medium": f = load(FONT_UI_MEDIUM)
-		"ui_bold": f = load(FONT_UI_BOLD)
+		"ui_medium": f = _bolder(load(FONT_UI), 0.0)
+		"ui_bold": f = _bolder(load(FONT_UI_BOLD), 0.35)
 		"display", "display_bold":
 			var v := FontVariation.new()
 			v.base_font = load(FONT_DISPLAY)
-			v.variation_opentype = {WGHT: 800 if kind == "display_bold" else 600}
+			v.variation_opentype = {WGHT: 900 if kind == "display_bold" else 700}
 			f = v
 		"mono", "mono_bold":
 			var v := FontVariation.new()
 			v.base_font = load(FONT_MONO)
-			v.variation_opentype = {WGHT: 700 if kind == "mono_bold" else 500}
+			v.variation_opentype = {WGHT: 800 if kind == "mono_bold" else 600}
 			f = v
-		"tech": f = load(FONT_TECH)
-		_: f = load(FONT_UI)
+		"tech": f = _bolder(load(FONT_TECH), 0.45)
+		_: f = _bolder(load(FONT_UI_BOLD), 0.0)
 	_fonts[kind] = f
 	return f
+
+
+## Every text size in the interface is this many points larger than the
+## number written in code (readability pass). Use fs() for literal sizes.
+const TEXT_BOOST := 1
+
+
+## A literal font size with the readability boost applied.
+static func fs(size: int) -> int:
+	return size + TEXT_BOOST
+
+
+static func _bolder(base: Font, embolden: float) -> Font:
+	if embolden <= 0.0:
+		return base
+	var v := FontVariation.new()
+	v.base_font = base
+	v.variation_embolden = embolden
+	return v
 
 
 ## The standard cut-corner box: fill, border colour and width, corner cut,
@@ -173,7 +193,7 @@ static func label(text: String, size: int = SIZE_BODY, color: Color = TEXT, kind
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override(&"font", font(kind))
-	l.add_theme_font_size_override(&"font_size", size)
+	l.add_theme_font_size_override(&"font_size", fs(size))
 	l.add_theme_color_override(&"font_color", color)
 	return l
 

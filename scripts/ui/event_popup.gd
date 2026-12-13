@@ -91,8 +91,8 @@ func _build() -> void:
 	_effects_view.scroll_active = false
 	_effects_view.add_theme_font_override(&"normal_font", UiTokens.font("ui_medium"))
 	_effects_view.add_theme_font_override(&"bold_font", UiTokens.font("ui_bold"))
-	_effects_view.add_theme_font_size_override(&"normal_font_size", UiTokens.SIZE_LABEL + 1)
-	_effects_view.add_theme_font_size_override(&"bold_font_size", UiTokens.SIZE_LABEL + 1)
+	_effects_view.add_theme_font_size_override(&"normal_font_size", UiTokens.fs(UiTokens.SIZE_LABEL + 1))
+	_effects_view.add_theme_font_size_override(&"bold_font_size", UiTokens.fs(UiTokens.SIZE_LABEL + 1))
 	_effects_view.add_theme_constant_override(&"line_separation", 2)
 	box.add_child(_effects_view)
 	var data := Control.new()   # plain-text copies, never drawn

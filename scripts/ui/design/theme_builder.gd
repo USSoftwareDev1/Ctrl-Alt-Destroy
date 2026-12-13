@@ -29,7 +29,7 @@ func k(type: String, name: String, v: int) -> void:
 func f(type: String, kind: String, size: int = -1) -> void:
 	th.set_font("font", type, T.font(kind))
 	if size > 0:
-		th.set_font_size("font_size", type, size)
+		th.set_font_size("font_size", type, T.fs(size))
 
 
 func s(type: String, name: String, sb: StyleBox) -> void:
@@ -42,7 +42,7 @@ func variation(name: String, base: String) -> void:
 
 func build() -> void:
 	th.default_font = T.font("ui")
-	th.default_font_size = T.SIZE_BODY
+	th.default_font_size = T.fs(T.SIZE_BODY)
 	_buttons()
 	_labels()
 	_panels()
@@ -191,8 +191,8 @@ func _labels() -> void:
 	# Rich text (terminal feed, reports)
 	th.set_font("normal_font", "RichTextLabel", T.font("mono"))
 	th.set_font("bold_font", "RichTextLabel", T.font("mono_bold"))
-	th.set_font_size("normal_font_size", "RichTextLabel", 14)
-	th.set_font_size("bold_font_size", "RichTextLabel", 14)
+	th.set_font_size("normal_font_size", "RichTextLabel", T.fs(14))
+	th.set_font_size("bold_font_size", "RichTextLabel", T.fs(14))
 	c("RichTextLabel", "default_color", T.TEXT)
 	c("RichTextLabel", "selection_color", Color(T.CYAN.r, T.CYAN.g, T.CYAN.b, 0.25))
 	k("RichTextLabel", "line_separation", 3)
