@@ -673,8 +673,16 @@ func _hook(root: Node, node_name: String, sig: String, callable: Callable) -> vo
 
 
 func _on_purchased(_id: String, _level: int) -> void:
+	_last_purchase_ms = Time.get_ticks_msec()
 	play("purchase")
 	voice("system", "upgrade")
+
+
+## When the purchase sound just played (buying an upgrade starts its research
+## in the same moment), the research-start cue is skipped so the two never
+## layer into one muddy sound.
+var _last_purchase_ms := -100000
+const PURCHASE_MASKS_RESEARCH_MS := 600
 
 
 ## Step 420: a rejected purchase. The announcement only when Data was short.
@@ -685,6 +693,8 @@ func _on_purchase_refused(_id: String, why: String) -> void:
 
 
 func _on_research_started(_id: String, _hours: int) -> void:
+	if Time.get_ticks_msec() - _last_purchase_ms < PURCHASE_MASKS_RESEARCH_MS:
+		return
 	play("research_start")
 
 
