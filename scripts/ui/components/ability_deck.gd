@@ -52,6 +52,7 @@ var _d_name: Label
 var _d_meta: Label
 var _d_desc: Label
 var _d_target: Label
+var _diagram: Control
 var _d_costs: HBoxContainer
 var _d_state: Label
 var _log_caption: Label
@@ -183,6 +184,15 @@ func _build_detail() -> void:
 	_d_target.name = "DetailTarget"
 	_d_target.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail.add_child(_d_target)
+	# visual-first pass: the target as a little diagram (the sentence stays
+	# as the tooltip); each step lights up once it is satisfied
+	_d_target.visible = false
+	_diagram = Control.new()
+	_diagram.name = "TargetDiagram"
+	_diagram.custom_minimum_size = Vector2(0, 58)
+	_diagram.mouse_filter = Control.MOUSE_FILTER_PASS
+	_diagram.draw.connect(_draw_diagram)
+	_detail.add_child(_diagram)
 	_d_costs = HBoxContainer.new()
 	_d_costs.name = "DetailCosts"
 	_d_costs.add_theme_constant_override(&"separation", 14)
@@ -462,6 +472,8 @@ func _refresh_detail(id: String) -> void:
 	_d_state.text = text
 	_d_state.add_theme_color_override(&"font_color", info[1])
 	_d_icon.locked = 0.0 if info[2] else 0.85
+	_diagram.tooltip_text = _d_target.text
+	_diagram.queue_redraw()
 	if target_selector:
 		target_selector.visible = d.targets_ability()
 
@@ -563,6 +575,8 @@ func _relayout() -> void:
 	_d_desc.size.x = dw
 	_d_target.position = Vector2(0, 92 + maxf(_d_desc.get_minimum_size().y, 22) + 6)
 	_d_target.size = Vector2(dw, 0)
+	_diagram.position = _d_target.position
+	_diagram.size = Vector2(dw, 58)
 	_d_costs.position = Vector2(0, inner_h - 104)
 	# the Activate button and the target chooser sit under the details
 	var origin := position
@@ -596,3 +610,60 @@ func _draw() -> void:
 	if history and history.visible:
 		var x2 := size.x - LOG_W - 24.0
 		draw_line(Vector2(x2, top), Vector2(x2, size.y - 14), Color(T.LINE.r, T.LINE.g, T.LINE.b, 0.8), 1.0)
+
+
+# ---- Target diagram ------------------------------------------------------------
+
+const GLYPHS := preload("res://scripts/ui/design/ui_glyphs.gd")
+
+
+## The steps an ability needs: [[glyph, caption, satisfied], ...].
+func target_steps(d) -> Array:
+	var map: Control = button.get("map") if button else null
+	var sectors: Control = button.get("sectors") if button else null
+	var has_country: bool = map != null and String(map.selected_region_id) != ""
+	var has_sector: bool = sectors != null and sectors.get("selected_sector_id") != null and String(sectors.selected_sector_id) != ""
+	var multi: bool = sectors != null and sectors.get("selected_sector_ids") != null and not (sectors.selected_sector_ids as Array).is_empty()
+	match String(d.target_type):
+		"selected_sector":
+			return [["international_cooperation", "COUNTRY", has_country], ["infrastructure_health", "SECTOR", has_sector]]
+		"selected_sectors":
+			return [["international_cooperation", "COUNTRY", has_country], ["infrastructure_health", "SECTORS · CTRL", multi]]
+		"selected_country":
+			return [["international_cooperation", "COUNTRY", has_country]]
+		"random_sector":
+			return [["international_cooperation", "COUNTRY", has_country], ["crisis", "RANDOM SECTOR", has_country]]
+		"ability":
+			var ok: bool = target_selector != null and target_selector.has_method("get_target_id") and String(target_selector.get_target_id()) != ""
+			return [["clock", "ABILITY ON COOLDOWN", ok]]
+	return [["ai_influence", "NO TARGET NEEDED", true]]
+
+
+func _draw_diagram() -> void:
+	var d = _abilities.get_definition(String(button.ability_id)) if button and _abilities else null
+	if d == null:
+		return
+	var steps := target_steps(d)
+	var x := 0.0
+	var tech := T.font("tech")
+	for i in steps.size():
+		var st: Array = steps[i]
+		var ok: bool = st[2]
+		var col := T.TEAL if ok else T.CYAN_SOFT
+		var c := Vector2(x + 22, 22)
+		_diagram.draw_circle(c, 20, Color(col.r, col.g, col.b, 0.14 if ok else 0.06))
+		_diagram.draw_arc(c, 20, 0, TAU, 32, Color(col.r, col.g, col.b, 0.9 if ok else 0.45), 1.8, true)
+		GLYPHS.draw(_diagram, st[0], c, 10.0, col, 1.7)
+		if ok:
+			var b := c + Vector2(14, 14)
+			_diagram.draw_circle(b, 7, T.BG_DEEP)
+			_diagram.draw_polyline(PackedVector2Array([b + Vector2(-3.5, 0), b + Vector2(-1, 2.6), b + Vector2(3.6, -2.6)]), T.TEAL, 1.8, true)
+		var cap: String = st[1]
+		var tw := tech.get_string_size(cap, HORIZONTAL_ALIGNMENT_LEFT, -1, T.fs(11)).x
+		_diagram.draw_string(tech, Vector2(c.x - tw / 2.0, 56), cap, HORIZONTAL_ALIGNMENT_LEFT, -1, T.fs(11), Color(col.r, col.g, col.b, 0.95 if ok else 0.7))
+		x += maxf(60.0, tw + 22.0)
+		if i < steps.size() - 1:
+			var a := Vector2(x - 4, 22)
+			_diagram.draw_line(a, a + Vector2(26, 0), T.CYAN_DIM.lightened(0.3), 2.0, true)
+			_diagram.draw_colored_polygon(PackedVector2Array([a + Vector2(30, 0), a + Vector2(22, -5), a + Vector2(22, 5)]), T.CYAN_DIM.lightened(0.3))
+			x += 40.0

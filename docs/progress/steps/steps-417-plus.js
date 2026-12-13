@@ -857,5 +857,36 @@ window.STEPS = (window.STEPS || []).concat([
       "full regression"
     ],
     verify: "Play: open Systems (Ability Deck), AI Lab, the World map; switch colour schemes in Settings > Display."
+  },
+  {
+    n: "452c",
+    date: "13 Dec 2026",
+    title: "Visual-first pass: fewer words, more pictures; new type",
+    changed: [
+      "New type: Audiowide for headings, names, tabs and buttons, Oxanium for everything else (both OFL), two points larger than before; the CTRL-ALT-DESTROY logo keeps Orbitron.",
+      "Country panel: a radar chart of the country's profile, every stat as icon + segmented gauge + number (names in tooltips) and a stage-coloured crisis meter.",
+      "Upgrade details: a visual dossier: the rendered icon on a pedestal, tier pips, effects as icon chips, synergy partners and requirements as small hex icons with a tick or lock, cost and research-time chips.",
+      "Top bars: resources as coloured glyphs with fill meters; global collapse and stability as ring gauges with just the number.",
+      "Terminal feed: a compact day-hour stamp and a coloured icon per entry type instead of tag words.",
+      "Intel: three large threat dials and a threat board (alert ladder, budget chips, coalition technology tiles, research ring, ability cards with status lamps); the full report behind a Details toggle.",
+      "Ability Deck: the targeting sentence became a live diagram (country, then sector) that ticks off each step; event and decision effects carry their glyphs.",
+      "Also: double-click buys an upgrade; research tooltips no longer blink; sector tiles show a status lamp instead of the word."
+    ],
+    files: [
+      ["scripts/ui/design/ui_glyphs.gd", "new: vector icon set + inline textures"],
+      ["scripts/ui/components/attribute_radar.gd", "new"],
+      ["scripts/ui/components/upgrade_dossier.gd", "new"],
+      ["scripts/ui/components/ring_gauge.gd", "new"],
+      ["scripts/ui/components/threat_dials.gd", "new"],
+      ["scripts/ui/components/threat_board.gd", "new"],
+      ["scripts/ui/country_attributes_panel.gd", "icon gauges"],
+      ["scripts/ui/terminal_feed.gd", "icons"],
+      ["fonts/", "Audiowide, Oxanium (+ OFL licences)"]
+    ],
+    tests: [
+      "test_phase23c (double click)",
+      "full regression"
+    ],
+    verify: "Play: select a country, an upgrade, open Intel and Systems; trigger a decision event."
   }
 ]);

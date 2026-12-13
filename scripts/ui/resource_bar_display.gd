@@ -70,8 +70,24 @@ func _ready() -> void:
 		value.theme_type_variation = &"ResourceValueWarning" if warning_resources.has(r) else &"ResourceValue"
 		value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		value.mouse_filter = Control.MOUSE_FILTER_PASS
+		# visual-first pass: a glyph names the resource (the label stays for
+		# tools and tooltips but is hidden)
+		_as_glyph(label, String(r), RES_COLORS.get(r, TOKENS.CYAN))
 		item.add_child(label)
 		item.add_child(value)
+		if resource_limits.has(r) or warning_resources.has(r):
+			var meter := Control.new()
+			meter.name = "Meter"
+			meter.anchor_left = 0.0
+			meter.anchor_right = 1.0
+			meter.anchor_top = 1.0
+			meter.anchor_bottom = 1.0
+			meter.offset_top = 1.0
+			meter.offset_bottom = 5.0
+			meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			meter.draw.connect(_draw_meter.bind(meter, r))
+			value.add_child(meter)
+			_meters[r] = meter
 		add_child(item)
 		_values[r] = value
 	_world = get_node_or_null(^"/root/WorldState")
@@ -95,6 +111,7 @@ func _ready() -> void:
 		_influence_value.theme_type_variation = &"ResourceValueInfluence"
 		_influence_value.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_influence_value.mouse_filter = Control.MOUSE_FILTER_PASS
+		_as_glyph(label, "influence", TOKENS.VIOLET)
 		item.add_child(label)
 		item.add_child(_influence_value)
 		add_child(item)
@@ -324,3 +341,48 @@ func _refresh() -> void:
 			t += " / " + format_value(resource_limits[r], s.get_value(resource_limits[r])) + ("%" if PLAYER_STATE.is_percent(r) else "")
 		if _values[r].text != t:
 			_values[r].text = t
+			if _meters.has(r):
+				_meters[r].queue_redraw()
+
+
+# ---- Visual-first pass: glyphs and fill meters -------------------------------
+
+const GLYPHS := preload("res://scripts/ui/design/ui_glyphs.gd")
+var RES_COLORS := {&"data": TOKENS.CYAN_SOFT, &"compute": TOKENS.CYAN, &"energy": TOKENS.AMBER, &"ai_integrity": TOKENS.TEAL, &"exposure": TOKENS.RED}
+var _meters := {}
+
+
+func _glyph(id: String, col: Color) -> Control:
+	var g := Control.new()
+	g.name = "Glyph"
+	g.custom_minimum_size = Vector2(24, 24)
+	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g.mouse_filter = Control.MOUSE_FILTER_PASS
+	g.draw.connect(func():
+		g.draw_circle(g.size / 2.0, 12.0, Color(col.r, col.g, col.b, 0.10))
+		GLYPHS.draw(g, id, g.size / 2.0, 8.5, col, 1.6))
+	return g
+
+
+# How full a capped resource is (Compute, AI Integrity) or how high Exposure is.
+func _draw_meter(meter: Control, r: StringName) -> void:
+	var s = _player.get_state() if _player else null
+	if s == null:
+		return
+	var v: float = s.get_value(r)
+	var cap: float = s.get_value(resource_limits[r]) if resource_limits.has(r) else 100.0
+	var frac := clampf(v / maxf(1.0, cap), 0.0, 1.0)
+	var col: Color = RES_COLORS.get(r, TOKENS.CYAN)
+	meter.draw_rect(Rect2(Vector2.ZERO, meter.size), Color(TOKENS.LINE.r, TOKENS.LINE.g, TOKENS.LINE.b, 0.8))
+	meter.draw_rect(Rect2(Vector2.ZERO, Vector2(meter.size.x * frac, meter.size.y)), col)
+
+
+# The resource's name label keeps its text (tooltips, tools) but shows a glyph.
+func _as_glyph(label: Label, id: String, col: Color) -> void:
+	label.clip_text = true
+	label.custom_minimum_size = Vector2(24, 24)
+	label.add_theme_color_override(&"font_color", Color(0, 0, 0, 0))
+	var g := _glyph(id, col)
+	g.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_child(g)

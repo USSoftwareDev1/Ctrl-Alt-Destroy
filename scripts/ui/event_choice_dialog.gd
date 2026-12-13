@@ -195,6 +195,7 @@ func _show_current() -> void:
 		option_buttons[i].tooltip_text = o.description
 		option_texts[i].text = option_text(_ev, _choice.event, i)
 		_views[i].text = option_bbcode(_ev, _choice.event, i)
+		_iconize_option(i)
 		_hover_card(i, false)
 	var waiting: int = _ev.get_pending_choices().size() - 1
 	queue_label.text = "" if waiting <= 0 else "%d more decision%s waiting" % [waiting, "" if waiting == 1 else "s"]
@@ -255,3 +256,28 @@ func _on_option(i: int) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"ui_accept")):
 		get_viewport().set_input_as_handled()
+
+
+# Visual-first pass: each consequence line gets its glyph.
+var _glyph_tex := {}
+func _iconize_option(i: int) -> void:
+	if _glyph_tex.is_empty():
+		_glyph_tex = await preload("res://scripts/ui/design/ui_glyphs.gd").bake(self, 32)
+		if _glyph_tex.is_empty():
+			return
+	if _choice.is_empty() or not _choice.has("event") or not visible:
+		return
+	var view: RichTextLabel = _views[i]
+	var d = _ev.get_definition(_choice.event)
+	view.clear()
+	var first := true
+	if d.options[i].description != "":
+		view.append_text("[color=#%s][i]%s[/i][/color]" % [UiTokens.TEXT_DIM.to_html(false), String(d.options[i].description).replace("[", "[lb]")])
+		first = false
+	for e in _ev.describe_option(_choice.event, i):
+		var col: Color = {"benefit": UiTokens.TEAL, "cost": UiTokens.AMBER, "drawback": UiTokens.RED}.get(e.kind, UiTokens.TEXT)
+		if not first:
+			view.append_text("\n")
+		first = false
+		view.add_image(_glyph_tex.get(preload("res://scripts/ui/design/ui_glyphs.gd").for_text(String(e.text))), 20, 20, col, INLINE_ALIGNMENT_CENTER)
+		view.append_text("  [color=#%s]%s[/color]" % [col.to_html(false), String(e.text).replace("[", "[lb]")])

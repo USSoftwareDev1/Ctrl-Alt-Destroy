@@ -57,6 +57,7 @@ func _ready() -> void:
 	_intel.notification_added.connect(_on_notification)
 	_intel.intel_reset.connect(_rebuild)
 	_rebuild()
+	_bake_icons()
 
 
 ## Text of one notification line, with colour tags.
@@ -102,27 +103,120 @@ func get_plain_lines() -> PackedStringArray:
 	return out
 
 
+# ---- Visual-first pass: an icon per kind instead of the tag word ------------
+
+const GLYPHS := preload("res://scripts/ui/design/ui_glyphs.gd")
+## kind -> glyph drawn at the start of each line.
+const KIND_GLYPHS := {"": "exposure", "event": "alert_level", "malfunction": "crisis", "ai_dialogue": "ai_influence",
+	"endgame": "collapse", "outcome": "collapse", "archetype": "digitalization", "opposition": "government_capacity",
+	"synergy": "research_capacity", "conflict": "alert_level", "crisis": "crisis", "world_event": "international_cooperation"}
+var _icons := {}        # kind -> Texture2D (baked once from the glyphs)
+var _kinds: Array = []  # kind of each line in _lines
+var _shows: Array = []  # display text of each line (compact, no tag word)
+
+
+func _kind_color(kind: String) -> Color:
+	var tag: Array = kind_tags.get(kind, [tag_text, tag_color])
+	return tag[1]
+
+
+## The line as shown: a compact day·hour stamp, the priority mark, the body.
+func display_line(n: Dictionary) -> String:
+	var body: String = n.text.replace("[", "[lb]")
+	if kind_text_colors.has(n.get("kind", "")):
+		body = "[color=#%s]%s[/color]" % [(kind_text_colors[n.kind] as Color).to_html(false), body]
+	var pr := PRIORITY.of(n)
+	if pr == PRIORITY.CRITICAL:
+		body = "[b]%s[/b]" % body
+	var mark := "" if pr == PRIORITY.ORDINARY else "[color=#%s]%s[/color] " % [priority_colors[pr].to_html(false), PRIORITY.GLYPHS[pr]]
+	return "[color=#%s]%03d·%02d[/color]  %s%s" % [time_color.to_html(false), n.day, n.hour, mark, body]
+
+
+# Draws every kind's glyph into a small offscreen strip once and cuts it into
+# textures the feed can place inline. Without a renderer (headless) the
+# feed keeps its text tags.
+func _bake_icons() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var kinds := KIND_GLYPHS.keys()
+	var cell := 32
+	var vp := SubViewport.new()
+	vp.size = Vector2i(cell * kinds.size(), cell)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var canvas := Control.new()
+	canvas.size = Vector2(vp.size)
+	canvas.draw.connect(func():
+		for i in kinds.size():
+			var col := _kind_color(String(kinds[i]))
+			var c := Vector2(cell * i + cell / 2.0, cell / 2.0)
+			canvas.draw_circle(c, 14.0, Color(col.r, col.g, col.b, 0.14))
+			GLYPHS.draw(canvas, KIND_GLYPHS[kinds[i]], c, 10.0, col, 2.2))
+	vp.add_child(canvas)
+	add_child(vp)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	if not is_instance_valid(vp):
+		return
+	var img := vp.get_texture().get_image()
+	if img and not img.is_empty():
+		for i in kinds.size():
+			_icons[String(kinds[i])] = ImageTexture.create_from_image(img.get_region(Rect2i(cell * i, 0, cell, cell)))
+	vp.queue_free()
+	_render()
+
+
 func _on_notification(n: Dictionary) -> void:
 	if not is_shown(n):
 		return
 	_lines.append(format_line(n))
+	_kinds.append(String(n.get("kind", "")))
+	_shows.append(display_line(n))
 	if _lines.size() > max_lines:
 		_lines = _lines.slice(_lines.size() - max_lines)
+		_kinds = _kinds.slice(_kinds.size() - max_lines)
+		_shows = _shows.slice(_shows.size() - max_lines)
 		_render()
 	else:
-		append_text(("\n" if _lines.size() > 1 else "") + _lines[_lines.size() - 1])
+		if _lines.size() > 1:
+			append_text("\n")
+		_render_line(_lines.size() - 1)
 
 
 func _rebuild() -> void:
 	_lines.clear()
+	_kinds.clear()
+	_shows.clear()
 	for n in _intel.get_notifications():
 		if is_shown(n):
 			_lines.append(format_line(n))
+			_kinds.append(String(n.get("kind", "")))
+			_shows.append(display_line(n))
 	if _lines.size() > max_lines:
 		_lines = _lines.slice(_lines.size() - max_lines)
+		_kinds = _kinds.slice(_kinds.size() - max_lines)
+		_shows = _shows.slice(_shows.size() - max_lines)
 	_render()
 
 
 func _render() -> void:
 	clear()
-	append_text("\n".join(_lines))
+	if _icons.is_empty() or _shows.size() != _lines.size():
+		append_text("\n".join(_lines))
+		return
+	for i in _lines.size():
+		if i > 0:
+			append_text("\n")
+		_render_line(i)
+
+
+func _render_line(i: int) -> void:
+	var k: String = _kinds[i] if i < _kinds.size() else ""
+	var tex: Texture2D = _icons.get(k, _icons.get("")) if i < _kinds.size() else null
+	if tex == null or i >= _shows.size():
+		append_text(_lines[i])
+		return
+	var stamp_end := String(_shows[i]).find("[/color]") + 8
+	append_text(String(_shows[i]).substr(0, stamp_end) + " ")
+	add_image(tex, 22, 22, Color(1, 1, 1), INLINE_ALIGNMENT_CENTER)
+	append_text(" " + String(_shows[i]).substr(stamp_end))

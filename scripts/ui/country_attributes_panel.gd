@@ -83,8 +83,10 @@ func _build_crisis_row() -> void:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var name_label := Label.new()
-	name_label.text = "Crisis Pressure"
-	name_label.theme_type_variation = &"AttributeName"
+	name_label.text = "CRISIS"
+	name_label.add_theme_font_override(&"font", UiTokens.font("display"))
+	name_label.add_theme_font_size_override(&"font_size", UiTokens.fs(13))
+	name_label.add_theme_color_override(&"font_color", UiTokens.TEXT_DIM)
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crisis_value = Label.new()
@@ -99,8 +101,10 @@ func _build_crisis_row() -> void:
 	crisis_bar.max_value = 100.0
 	crisis_bar.step = 0.0
 	crisis_bar.show_percentage = false
-	crisis_bar.custom_minimum_size.y = 4
-	crisis_bar.theme_type_variation = &"AttributeBar"
+	crisis_bar.custom_minimum_size.y = 14
+	crisis_bar.add_theme_stylebox_override(&"background", StyleBoxEmpty.new())
+	crisis_bar.add_theme_stylebox_override(&"fill", StyleBoxEmpty.new())
+	crisis_bar.draw.connect(_draw_crisis_meter)
 	crisis_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	crisis_effects = Label.new()
 	crisis_effects.name = "Effects"
@@ -319,38 +323,97 @@ func status_effects_lines(country_id: String) -> PackedStringArray:
 
 func _build_rows() -> void:
 	_build_crisis_row()
+	# visual-first pass: a radar of the key stats, then one row per attribute
+	# drawn as icon + segmented gauge + number (the name lives in the tooltip)
+	# the radar sits above the list (outside it, so the list stays rows only)
+	_radar = preload("res://scripts/ui/components/attribute_radar.gd").new()
+	_radar.name = "AttributeRadar"
+	_place_radar.call_deferred()
+	add_theme_constant_override(&"separation", 7)
 	for a in COUNTRY_STATE.ATTRIBUTES:
-		var row := VBoxContainer.new()
+		var row := HBoxContainer.new()
 		row.name = String(a)
-		row.add_theme_constant_override(&"separation", 2)
-		row.tooltip_text = PURPOSES.get(a, "")
+		row.add_theme_constant_override(&"separation", 10)
+		row.custom_minimum_size.y = 26
+		row.tooltip_text = "%s\n%s" % [COUNTRY_STATE.LABELS[a], PURPOSES.get(a, "")]
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		var line := HBoxContainer.new()
-		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# the name label keeps its text (tooltips, tools) but shows a glyph
 		var name_label := Label.new()
+		name_label.name = "Name"
 		name_label.text = COUNTRY_STATE.LABELS[a]
-		name_label.theme_type_variation = &"AttributeName"
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.clip_text = true
+		name_label.custom_minimum_size = Vector2(26, 26)
+		name_label.add_theme_color_override(&"font_color", Color(0, 0, 0, 0))
 		name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var value_label := Label.new()
-		value_label.theme_type_variation = &"AttributeValue"
-		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		line.add_child(name_label)
-		line.add_child(value_label)
+		var icon := Control.new()
+		icon.name = "Icon"
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.draw.connect(_draw_icon.bind(icon, a))
+		name_label.add_child(icon)
 		var bar := ProgressBar.new()
+		bar.name = "Bar"
 		bar.min_value = COUNTRY_STATE.MIN_VALUE
 		bar.max_value = COUNTRY_STATE.MAX_VALUE
 		bar.step = 0.0
 		bar.show_percentage = false
-		bar.custom_minimum_size.y = 4
-		bar.theme_type_variation = &"AttributeBar"
+		bar.custom_minimum_size = Vector2(0, 12)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(line)
+		bar.add_theme_stylebox_override(&"background", StyleBoxEmpty.new())
+		bar.add_theme_stylebox_override(&"fill", StyleBoxEmpty.new())
+		bar.draw.connect(_draw_gauge.bind(bar, a))
+		var value_label := Label.new()
+		value_label.name = "Value"
+		value_label.theme_type_variation = &"AttributeValue"
+		value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		value_label.custom_minimum_size.x = 44
+		value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(name_label)
 		row.add_child(bar)
+		row.add_child(value_label)
 		add_child(row)
 		_values[a] = value_label
 		_bars[a] = bar
+
+
+var _radar: Control
+## The attributes the radar shows (the country's profile at a glance).
+const RADAR := [&"digitalization", &"security", &"economic_health", &"social_stability",
+	&"government_capacity", &"research_capacity", &"recovery_capacity", &"offline_resilience"]
+
+
+# The colour a gauge uses: AI influence violet, alert level amber to red,
+# everything else the scheme accent.
+static func gauge_color(a: StringName, v: float) -> Color:
+	match a:
+		&"ai_influence": return UiTokens.VIOLET
+		&"alert_level": return UiTokens.AMBER.lerp(UiTokens.RED, clampf(v / 100.0, 0.0, 1.0))
+	return UiTokens.CYAN
+
+
+func _draw_icon(icon: Control, a: StringName) -> void:
+	var col := gauge_color(a, _bars[a].value if _bars.has(a) else 50.0)
+	preload("res://scripts/ui/design/ui_glyphs.gd").draw(icon, String(a), icon.size / 2.0, 10.0, col, 1.6)
+
+
+# Twenty segments, lit up to the value, brightest at the leading edge.
+func _draw_gauge(bar: ProgressBar, a: StringName) -> void:
+	var n := 20
+	var gap := 2.0
+	var w := (bar.size.x - gap * (n - 1)) / n
+	var v := bar.value / maxf(1.0, bar.max_value)
+	var lit := int(round(v * n))
+	var col := gauge_color(a, bar.value)
+	for i in n:
+		var r := Rect2(Vector2(i * (w + gap), 0), Vector2(w, bar.size.y))
+		if i < lit:
+			var k := 0.55 + 0.45 * float(i + 1) / maxf(1.0, lit)
+			bar.draw_rect(r, Color(col.r, col.g, col.b, k))
+			bar.draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), col.lightened(0.45))
+		else:
+			bar.draw_rect(r, Color(UiTokens.LINE.r, UiTokens.LINE.g, UiTokens.LINE.b, 0.55))
 
 
 func _show(country_id: String) -> void:
@@ -371,7 +434,9 @@ func _refresh() -> void:
 		crisis_value.add_theme_color_override(&"font_color", collapse_color)
 	else:
 		crisis_value.remove_theme_color_override(&"font_color")
-	crisis_bar.value = state.crisis_pressure
+	if crisis_bar.value != state.crisis_pressure:
+		crisis_bar.value = state.crisis_pressure
+		crisis_bar.queue_redraw()
 	crisis_effects.text = crisis_effects_text(_country_id)
 	var tip := crisis_tooltip(_country_id)
 	if crisis_row.tooltip_text != tip:
@@ -380,4 +445,54 @@ func _refresh() -> void:
 	for a in COUNTRY_STATE.ATTRIBUTES:
 		var v: float = _world.get_effective_attribute(_country_id, a)   # with modifiers (e.g. offline resilience +15)
 		_values[a].text = value_format % v
-		_bars[a].value = v
+		if _bars[a].value != v:
+			_bars[a].value = v
+			_bars[a].queue_redraw()
+			_bars[a].get_parent().get_node(^"Name/Icon").queue_redraw()
+	if _radar:
+		var vals := {}
+		for a in RADAR:
+			vals[a] = _world.get_effective_attribute(_country_id, a)
+		_radar.set_values(vals)
+
+
+# Crisis pressure as a segmented meter banded by stage colour (calm teal,
+# amber, red, dark red), with the bands' boundaries marked.
+func _draw_crisis_meter() -> void:
+	var b := crisis_bar
+	var n := 25
+	var gap := 2.0
+	var w := (b.size.x - gap * (n - 1)) / n
+	var lit := int(round(b.value / 100.0 * n))
+	for i in n:
+		var t := float(i + 0.5) / n
+		var col := UiTokens.TEAL
+		if t > 0.8:
+			col = Color(0.62, 0.12, 0.18)
+		elif t > 0.6:
+			col = UiTokens.RED
+		elif t > 0.4:
+			col = UiTokens.AMBER
+		elif t > 0.2:
+			col = UiTokens.TEAL.lerp(UiTokens.AMBER, 0.45)
+		var r := Rect2(Vector2(i * (w + gap), 0), Vector2(w, b.size.y))
+		if i < lit:
+			b.draw_rect(r, col)
+			b.draw_rect(Rect2(r.position, Vector2(r.size.x, 2)), col.lightened(0.4))
+		else:
+			b.draw_rect(r, Color(col.r, col.g, col.b, 0.14))
+
+
+func _place_radar() -> void:
+	var host := get_parent() as Control
+	if host == null or _radar.get_parent():
+		return
+	host.add_child(_radar)
+	_radar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_radar.offset_left = offset_left
+	_radar.offset_right = offset_right
+	_radar.offset_top = offset_top
+	_radar.offset_bottom = offset_top + 228.0
+	offset_top += 236.0
+	_radar.visible = visible
+	visibility_changed.connect(func(): _radar.visible = visible)

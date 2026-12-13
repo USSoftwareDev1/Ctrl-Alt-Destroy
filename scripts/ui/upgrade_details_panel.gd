@@ -37,6 +37,7 @@ extends Panel
 var title_label: Label
 var meta_label: Label
 var body_label: Label
+var dossier: VBoxContainer
 var buy_button: Button
 var devolve_button: Button
 
@@ -80,7 +81,18 @@ func _build() -> void:
 	box.add_child(title_label)
 	box.add_child(meta_label)
 	box.add_child(scroll)
-	scroll.add_child(body_label)
+	# visual-first pass: the dossier shows the upgrade as pictures; the text
+	# body stays (hidden) as the full wording and for the empty-state hint
+	var inner := VBoxContainer.new()
+	inner.name = "Inner"
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inner)
+	inner.add_child(body_label)
+	dossier = preload("res://scripts/ui/components/upgrade_dossier.gd").new()
+	dossier.name = "Dossier"
+	dossier.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.add_child(dossier)
+	meta_label.visible = false
 	buy_button = Button.new()
 	buy_button.name = "BuyButton"
 	buy_button.focus_mode = Control.FOCUS_NONE
@@ -125,6 +137,8 @@ func refresh() -> void:
 		title_label.theme_type_variation = &"InfoEmpty"
 		_set_text(meta_label, "")
 		_set_text(body_label, empty_hint)
+		body_label.visible = true
+		dossier.visible = false
 		buy_button.visible = false
 		devolve_button.visible = false
 		return
@@ -135,6 +149,9 @@ func refresh() -> void:
 	var details: String = n.build_tooltip()
 	var cut := details.find("\n")
 	_set_text(body_label, details.substr(cut + 1) if cut >= 0 else "")
+	body_label.visible = false
+	dossier.visible = true
+	dossier.show_upgrade(n.upgrade_id, n)
 	buy_button.visible = true
 	devolve_button.visible = true
 	var id: String = n.upgrade_id

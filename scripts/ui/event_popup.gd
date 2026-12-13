@@ -146,6 +146,7 @@ func _show_current() -> void:
 	effects_label.text = effects_text(_popup.effects)
 	effects_label.visible = effects_label.text != ""
 	_effects_view.text = effects_bbcode(_popup.effects)
+	_iconize_effects(_popup.effects)
 	_effects_view.visible = effects_label.visible
 	var waiting: int = _ev.get_pending_popups().size() - 1
 	queue_label.text = "" if waiting <= 0 else "%d more report%s waiting" % [waiting, "" if waiting == 1 else "s"]
@@ -203,3 +204,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if visible and not is_transmission() and event.is_action_pressed(&"ui_cancel"):
 		dismiss()
 		get_viewport().set_input_as_handled()
+
+
+# Visual-first pass: each effect line gets its glyph (teal benefit, amber drawback).
+var _glyph_tex := {}
+func _iconize_effects(effects: Array) -> void:
+	if _glyph_tex.is_empty():
+		_glyph_tex = await preload("res://scripts/ui/design/ui_glyphs.gd").bake(self, 32)
+		if _glyph_tex.is_empty():
+			return
+	if _popup.is_empty() or _popup.get("effects", []) != effects:
+		return
+	_effects_view.clear()
+	for i in effects.size():
+		var e: Dictionary = effects[i]
+		var col: Color = UiTokens.TEAL if e.kind == "benefit" else (UiTokens.AMBER if e.kind == "drawback" else UiTokens.TEXT)
+		if i > 0:
+			_effects_view.append_text("\n")
+		_effects_view.add_image(_glyph_tex.get(preload("res://scripts/ui/design/ui_glyphs.gd").for_text(String(e.text))), 20, 20, col, INLINE_ALIGNMENT_CENTER)
+		_effects_view.append_text("  [color=#%s]%s[/color]" % [col.to_html(false), String(e.text).replace("[", "[lb]")])

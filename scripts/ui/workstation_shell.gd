@@ -46,6 +46,7 @@ func _ready() -> void:
 	_intel_buttons()
 	_systems()
 	_intel_cards()
+	_intel_visual()
 	_map_legend()
 	_empty_target()
 	_instability()
@@ -324,6 +325,54 @@ func _intel_cards() -> void:
 		card.add_child(stripe)
 		iv.add_child(card)
 		iv.move_child(card, 0)
+
+
+## Intel, visual-first pass: three threat dials replace the bar cards and a
+## threat board replaces the written report (kept behind a Details toggle).
+func _intel_visual() -> void:
+	var iv := main.get_node_or_null(^"DisplayArea/IntelView") as Control
+	if iv == null or iv.has_node(^"ThreatDials"):
+		return
+	var dials := preload("res://scripts/ui/components/threat_dials.gd").new()
+	dials.name = "ThreatDials"
+	dials.position = Vector2(24, 24)
+	dials.size = Vector2(480, 436)
+	iv.add_child(dials)
+	# the old meters stay live (tools, tests) but invisible under the dials
+	for n in ["AwarenessDisplay", "TraceMeter", "ResearchMeter"]:
+		for nm in [n, n + "Card"]:
+			var c := iv.get_node_or_null(NodePath(nm)) as Control
+			if c:
+				c.modulate.a = 0.0
+				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	iv.move_child(dials, iv.get_child_count() - 1)
+	var report := iv.get_node_or_null(^"IntelReport") as Control
+	if report == null:
+		return
+	var board := preload("res://scripts/ui/components/threat_board.gd").new()
+	board.name = "ThreatBoard"
+	board.set_anchors_preset(Control.PRESET_FULL_RECT)
+	board.offset_left = report.offset_left
+	board.offset_top = report.offset_top
+	board.offset_right = report.offset_right
+	board.offset_bottom = report.offset_bottom
+	iv.add_child(board)   # drawn over the written report, which stays live beneath
+	var toggle := Button.new()
+	toggle.name = "IntelDetailsToggle"
+	toggle.text = "DETAILS"
+	toggle.toggle_mode = true
+	toggle.focus_mode = Control.FOCUS_NONE
+	toggle.theme_type_variation = &"HeaderButton"
+	toggle.tooltip_text = "Show the full written intelligence report"
+	toggle.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	toggle.offset_left = -150
+	toggle.offset_right = -40
+	toggle.offset_top = 36
+	toggle.offset_bottom = 66
+	iv.add_child(toggle)
+	toggle.toggled.connect(func(on):
+		board.visible = not on
+		toggle.text = "BOARD" if on else "DETAILS")
 
 
 func _bay(parent: Control, n: String, title: String, left: float, right: float, top: float) -> Panel:
