@@ -192,7 +192,7 @@ func _build_audio() -> void:
 		_row(p, {"Alert": "Alerts"}.get(b, b), "Volume of the %s channel." % {"Master": "overall", "Alert": "alert"}.get(b, b.to_lower()), s)
 	for k in _audio.OPTION_DEFAULTS:
 		var on: bool = _audio.get_option(k)
-		_row(p, String(_audio.OPTION_LABELS[k]), {"repetitive_warnings": "Terminal blips, scans, countermeasures and other frequent warnings.", "voice_announcements": "EXTINCTION OS spoken announcements.", "intercepts": "Radio chatter overheard from the government coalition."}.get(k, ""), _toggle(k, on, func(v): _audio.set_option(k, v)))
+		_row(p, String(_audio.OPTION_LABELS[k]), {"repetitive_warnings": "Terminal blips, scans, countermeasures and other frequent warnings.", "voice_announcements": "EXTINCTION OS spoken announcements.", "intercepts": "Radio chatter overheard from the government coalition.", "ai_voice": "The stolen AI speaks its lines aloud."}.get(k, ""), _toggle(k, on, func(v): _audio.set_option(k, v)))
 
 
 func _reset() -> void:

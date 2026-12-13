@@ -74,6 +74,38 @@
     "outcome_tone": { "file": "res://audio/sfx/outcome_tone.mp3", "bus": "Ambience", "volume_db": -16.0, "cooldown": 5.0 }
   },
   "voices": {
+    "ai": {
+      "about": "The stolen AI's own lines (data/ai/ai_dialogue.json), spoken in the same voice as the workstation announcer. One file per line id (\"<id>_<variant>\" when a line has several variants). Played whenever AIDialogue speaks; the dialogue's own cooldowns decide when.",
+      "bus": "Voice",
+      "volume_db": -2.0,
+      "lines": {
+        "initial_activation": "res://audio/voice/ai/initial_activation.mp3",
+        "research_completed": "res://audio/voice/ai/research_completed.mp3",
+        "malfunction_occurred": "res://audio/voice/ai/malfunction_occurred.mp3",
+        "low_integrity": "res://audio/voice/ai/low_integrity.mp3",
+        "high_volatility": "res://audio/voice/ai/high_volatility.mp3",
+        "rising_autonomy": "res://audio/voice/ai/rising_autonomy.mp3",
+        "high_loyalty": "res://audio/voice/ai/high_loyalty.mp3",
+        "low_loyalty": "res://audio/voice/ai/low_loyalty.mp3",
+        "milestone_first_full_influence": "res://audio/voice/ai/milestone_first_full_influence.mp3",
+        "milestone_global_influence_25": "res://audio/voice/ai/milestone_global_influence_25.mp3",
+        "milestone_global_influence_50": "res://audio/voice/ai/milestone_global_influence_50.mp3",
+        "milestone_global_influence_75": "res://audio/voice/ai/milestone_global_influence_75.mp3",
+        "milestone_first_collapse": "res://audio/voice/ai/milestone_first_collapse.mp3",
+        "milestone_first_permanent_collapse": "res://audio/voice/ai/milestone_first_permanent_collapse.mp3",
+        "milestone_global_collapse_25": "res://audio/voice/ai/milestone_global_collapse_25.mp3",
+        "milestone_global_collapse_50": "res://audio/voice/ai/milestone_global_collapse_50.mp3",
+        "milestone_global_collapse_75": "res://audio/voice/ai/milestone_global_collapse_75.mp3",
+        "milestone_alert_stage_1": "res://audio/voice/ai/milestone_alert_stage_1.mp3",
+        "milestone_alert_stage_2": "res://audio/voice/ai/milestone_alert_stage_2.mp3",
+        "milestone_alert_stage_3": "res://audio/voice/ai/milestone_alert_stage_3.mp3",
+        "milestone_alert_stage_4": "res://audio/voice/ai/milestone_alert_stage_4.mp3",
+        "milestone_alert_stage_5": "res://audio/voice/ai/milestone_alert_stage_5.mp3",
+        "milestone_endgame_countdown": "res://audio/voice/ai/milestone_endgame_countdown.mp3",
+        "milestone_first_tier4_upgrade": "res://audio/voice/ai/milestone_first_tier4_upgrade.mp3",
+        "milestone_all_autonomy_upgrades": "res://audio/voice/ai/milestone_all_autonomy_upgrades.mp3"
+      }
+    },
     "system": {
       "about": "EXTINCTION OS, the workstation's own announcer (not the stolen AI's personality dialogue).",
       "bus": "Voice",

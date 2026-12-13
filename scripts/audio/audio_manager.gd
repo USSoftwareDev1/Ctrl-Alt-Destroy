@@ -35,8 +35,8 @@ const BUSES: Array[String] = ["Music", "Interface", "Ambience", "Alert", "Voice"
 const RADIO_BUS := "Radio"
 const POOL_SIZE := 12
 ## Options shown in the settings panel (Step 431 and extras).
-const OPTION_DEFAULTS := {"repetitive_warnings": true, "voice_announcements": true, "intercepts": true}
-const OPTION_LABELS := {"repetitive_warnings": "Repetitive warning sounds", "voice_announcements": "System voice announcements", "intercepts": "Intercepted government transmissions"}
+const OPTION_DEFAULTS := {"repetitive_warnings": true, "voice_announcements": true, "intercepts": true, "ai_voice": true}
+const OPTION_LABELS := {"repetitive_warnings": "Repetitive warning sounds", "voice_announcements": "System voice announcements", "intercepts": "Intercepted government transmissions", "ai_voice": "The AI's voice"}
 const SCENE_MODES := {
 	"res://scenes/main_menu.tscn": "menu", "res://scenes/new_game.tscn": "menu", "res://scenes/load_game.tscn": "menu",
 	"res://scenes/main.tscn": "game", "res://scenes/sim_lab.tscn": "silent",
@@ -305,6 +305,8 @@ func voice(kind: String, line: String) -> bool:
 	if kind == "system" and not get_option("voice_announcements"):
 		return false
 	if kind == "intercept" and not get_option("intercepts"):
+		return false
+	if kind == "ai" and not get_option("ai_voice"):
 		return false
 	var key := "voice:%s:%s" % [kind, line]
 	var now := Time.get_ticks_msec()
@@ -638,6 +640,7 @@ func _connect_game() -> void:
 		return
 	_connected = true
 	var r := get_tree().root
+	_hook(r, "AIDialogue", "dialogue_spoken", _on_ai_spoke)
 	_hook(r, "Upgrades", "upgrade_purchased", _on_purchased)
 	_hook(r, "Upgrades", "purchase_refused", _on_purchase_refused)
 	_hook(r, "Upgrades", "research_started", _on_research_started)
@@ -670,6 +673,34 @@ func _hook(root: Node, node_name: String, sig: String, callable: Callable) -> vo
 	var n := root.get_node_or_null(NodePath(node_name))
 	if n and n.has_signal(sig):
 		n.connect(sig, callable)
+
+
+## Every line the stolen AI says is also spoken aloud (voice "ai" in the
+## catalogue, one file per line id; lines with several variants use
+## "<id>_<variant index>"). Lines without a recording stay text only.
+func _on_ai_spoke(entry: Dictionary) -> void:
+	var id := String(entry.get("id", ""))
+	var lines: Dictionary = data.get("voices", {}).get("ai", {}).get("lines", {})
+	if lines.has(id):
+		voice("ai", id)
+		return
+	var idx := _ai_variant_index(id, String(entry.get("text", "")))
+	if idx >= 0 and lines.has("%s_%d" % [id, idx]):
+		voice("ai", "%s_%d" % [id, idx])
+
+
+var _ai_variants := {}   # line id -> variants (read once from the dialogue file)
+
+
+func _ai_variant_index(id: String, text: String) -> int:
+	if _ai_variants.is_empty():
+		var f := FileAccess.open("res://data/ai/ai_dialogue.json", FileAccess.READ)
+		var j = JSON.parse_string(f.get_as_text()) if f else null
+		if j is Dictionary:
+			for l in j.get("lines", []):
+				_ai_variants[String(l.get("id", ""))] = l.get("variants", [])
+	var vs: Array = _ai_variants.get(id, [])
+	return vs.find(text)
 
 
 func _on_purchased(_id: String, _level: int) -> void:
