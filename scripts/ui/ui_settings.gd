@@ -14,6 +14,7 @@ extends Node
 ##   scheme         interface colour scheme (UiSchemes id: cyan, phosphor,
 ##                  crimson, ember, arctic). Changing it rebuilds the theme and
 ##                  reloads the current screen so every panel takes it.
+##   tutorial_prompts  Phase 24: tutorial objectives in new campaigns (Step 464)
 ##
 ## Saved to user://ui_settings.cfg. Also owns the screen-wide overlay layer
 ## (CRT) so every scene gets it.
@@ -30,6 +31,7 @@ const DEFAULTS := {
 	"atmosphere": 1.0,
 	"developer": false,
 	"scheme": "cyan",
+	"tutorial_prompts": true,
 }
 ## The scheme baked into themes/extinction_theme.tres (no rebuild needed).
 const BAKED_SCHEME := "cyan"

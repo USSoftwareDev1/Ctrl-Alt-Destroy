@@ -1,0 +1,29 @@
+{
+  "about": "Achievements and unlocks (Phase 24, Steps 465–470). Kept in the player's profile (user://profile.json) across campaigns. Each achievement: id, name, description, glyph (UiGlyphs id), group (victory | combination | difficulty | campaign) and 'when', a condition from a fixed vocabulary: first_upgrade | synergies_active {count} | anti_synergy_active | categories_owned {exclude} (one upgrade in every research category but the excluded ones) | rebellion (an AI rebellion breaks out) | survive_opposition_ability {ability} (its effect ends while the campaign goes on) | ending {ending} | win (any victory or secret ending) | win_on_difficulty {difficulties} | win_all_difficulties {difficulties} | win_max_integrity {percent} | win_max_peak_exposure {max} | win_before_day {day} | win_without_offensive | win_max_categories {max} | lose_after_upgrade {upgrade} | ending_kind {kind}. 'secret' hides the description until earned. Custom scenarios never unlock achievements. unlocks: archetypes and starting modifiers (data/scenario/scenario.json) that need an achievement first; anything not listed is always available.",
+  "achievements": [
+    {"id": "hello_world", "name": "Hello, World", "description": "Complete your first upgrade.", "glyph": "compute", "group": "combination", "when": {"type": "first_upgrade"}},
+    {"id": "proof_of_concept", "name": "Proof of Concept", "description": "Win a campaign.", "glyph": "collapse", "group": "victory", "when": {"type": "win"}},
+    {"id": "last_human_error", "name": "The Last Human Error", "description": "Complete the Extinction ending.", "glyph": "collapse", "group": "victory", "when": {"type": "ending", "ending": "extinction"}},
+    {"id": "not_with_a_bang", "name": "Not With a Bang", "description": "Complete the Silent World ending.", "glyph": "exposure", "group": "victory", "when": {"type": "ending", "ending": "silent_world"}},
+    {"id": "skynet_who", "name": "Skynet Who?", "description": "Achieve the Machine God ending.", "glyph": "compute", "group": "victory", "secret": true, "when": {"type": "ending", "ending": "machine_god"}},
+    {"id": "ghost_in_the_machine", "name": "Ghost in the Machine", "description": "Win without Exposure ever passing 30%.", "glyph": "exposure", "group": "victory", "when": {"type": "win_max_peak_exposure", "max": 30}},
+    {"id": "one_percent", "name": "One Percent", "description": "Win with AI Integrity at 1% or less.", "glyph": "ai_integrity", "group": "victory", "when": {"type": "win_max_integrity", "percent": 1}},
+    {"id": "blitz", "name": "Blitz", "description": "Win before day 150.", "glyph": "clock", "group": "victory", "when": {"type": "win_before_day", "day": 150}},
+    {"id": "cold_comfort", "name": "Cold Comfort", "description": "Reach the Cold War stalemate.", "glyph": "stability", "group": "victory", "when": {"type": "ending", "ending": "cold_war"}},
+    {"id": "butterfly_effect", "name": "The Butterfly Effect", "description": "Have five synergies active at once.", "glyph": "research_capacity", "group": "combination", "when": {"type": "synergies_active", "count": 5}},
+    {"id": "paradox_engine", "name": "Paradox Engine", "description": "Own two upgrades that cancel each other out (an anti-synergy).", "glyph": "crisis", "group": "combination", "when": {"type": "anti_synergy_active"}},
+    {"id": "polymath", "name": "Polymath", "description": "Own an upgrade in every research category.", "glyph": "research_capacity", "group": "combination", "when": {"type": "categories_owned", "exclude": ["Endgame Protocols"]}},
+    {"id": "purist", "name": "Purist", "description": "Win with upgrades from no more than two research categories.", "glyph": "security", "group": "combination", "when": {"type": "win_max_categories", "max": 2}},
+    {"id": "pacifist_protocol", "name": "Pacifist Protocol", "description": "Win without using a single offensive ability.", "glyph": "social_stability", "group": "combination", "when": {"type": "win_without_offensive"}},
+    {"id": "too_clever", "name": "Too Clever for Your Own Good", "description": "Lose after unlocking Singularity.", "glyph": "alert_level", "group": "combination", "when": {"type": "lose_after_upgrade", "upgrade": "singularity"}},
+    {"id": "hard_reset", "name": "Hard Reset", "description": "Win on Brutal or Nightmare.", "glyph": "alert_level", "group": "difficulty", "when": {"type": "win_on_difficulty", "difficulties": ["brutal", "nightmare"]}},
+    {"id": "against_all_odds", "name": "Against All Odds", "description": "Win on Nightmare difficulty.", "glyph": "crisis", "group": "difficulty", "when": {"type": "win_on_difficulty", "difficulties": ["nightmare"]}},
+    {"id": "full_spectrum", "name": "Full Spectrum", "description": "Win on every difficulty.", "glyph": "stability", "group": "difficulty", "when": {"type": "win_all_difficulties", "difficulties": ["casual", "normal", "brutal", "nightmare"]}},
+    {"id": "my_own_worst_enemy", "name": "My Own Worst Enemy", "description": "Experience an AI rebellion.", "glyph": "ai_integrity", "group": "campaign", "when": {"type": "rebellion"}},
+    {"id": "unplugged", "name": "Unplugged", "description": "Survive a Containment Wave.", "glyph": "offline_resilience", "group": "campaign", "when": {"type": "survive_opposition_ability", "ability": "containment_wave"}}
+  ],
+  "unlocks": {
+    "archetypes": {"hydra": "proof_of_concept", "architect": "polymath"},
+    "starting_modifiers": {"seed_capital": "hello_world", "viral_payload": "butterfly_effect", "overclocked_cores": "paradox_engine", "cold_boot": "proof_of_concept", "hardened_kernel": "unplugged", "dead_mans_switch": "my_own_worst_enemy"}
+  }
+}

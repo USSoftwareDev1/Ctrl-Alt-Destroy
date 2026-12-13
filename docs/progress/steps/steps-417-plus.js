@@ -888,5 +888,50 @@ window.STEPS = (window.STEPS || []).concat([
       "full regression"
     ],
     verify: "Play: select a country, an upgrade, open Intel and Systems; trigger a decision event."
+  },
+  {
+    n: "453–464",
+    date: "13 Dec 2026",
+    title: "Phase 24 batch 1: the tutorial",
+    changed: [
+      "Tutorial objective manager (Tutorial autoload): ten objectives from data/tutorial/tutorial.json, one at a time, each completed by real play: pick a foothold, earn 10 Data, buy an upgrade, reach a second country, open Systems, use an ability, open Intel (awareness and trace), AI Integrity, synergies and anti-synergies, how you win.",
+      "A briefing card docked on the right of the terminal: glyph, short title, one or two lines, a progress gauge for numeric goals; pulsing brackets point at what to use (the map, the Data counter, the AI LAB button, then the research tree inside it...).",
+      "Explanations wait for GOT IT and pause the clock while shown; action steps can be skipped one at a time.",
+      "TURN OFF on the card disables tutorial prompts for good; Settings > Display > Tutorial prompts brings them back. Finishing the tutorial turns them off for later campaigns by itself.",
+      "Onboarding only: the tutorial reads the game and never changes the simulation; saves carry its progress, older saves run without it."
+    ],
+    files: [
+      ["scripts/tutorial/tutorial_manager.gd", "new autoload Tutorial"],
+      ["scripts/ui/tutorial_overlay.gd", "new: card + highlight"],
+      ["data/tutorial/tutorial.json", "new: objectives (editable text)"],
+      ["scripts/ui/view_switcher.gd", "view_changed signal"],
+      ["scripts/ui/ui_settings.gd, settings_panel.gd", "tutorial_prompts"]
+    ],
+    tests: ["test_tutorial (new)"],
+    verify: "New Game → Begin: the card asks you to pick a foothold; follow the brackets through all ten objectives."
+  },
+  {
+    n: "465–474",
+    date: "13 Dec 2026",
+    title: "Phase 24 batch 2: achievements and replayability",
+    changed: [
+      "Persistent achievement manager (Achievements autoload, user://profile.json): 20 achievements from data, including Hello World, Ghost in the Machine, My Own Worst Enemy, Skynet Who?, One Percent, Too Clever for Your Own Good, Unplugged, Against All Odds, The Butterfly Effect and The Last Human Error, plus endings, difficulty wins and unusual upgrade combinations (Paradox Engine, Polymath, Purist, Pacifist Protocol). An ACHIEVEMENT UNLOCKED banner shows in game.",
+      "Unlockable archetypes: Hydra (fast spread, fragile) and Architect (fast research, softer hits), with new rendered emblems; locked cards show the achievement they need.",
+      "Six unlockable starting modifiers (up to two per campaign): Seed Capital, Cold Boot, Hardened Kernel, Overclocked Cores, Viral Payload, Dead Man's Switch, through the modifier system.",
+      "Records screen (main menu): campaign history (ending, date, difficulty, archetype, mode, seed, country, day, score) and the achievement wall.",
+      "New Game modes: Standard, Custom Scenario (sliders for starting Data, Compute, Energy, Integrity, foothold influence, coalition budget and campaign length; achievements off) and Daily Challenge (offline: the local date picks the world, difficulty, archetype and modifier; best score and attempts kept).",
+      "World seed field: any number or word builds its own world; empty keeps the designed world."
+    ],
+    files: [
+      ["scripts/meta/achievement_manager.gd", "new autoload Achievements"],
+      ["scripts/simulation/scenario.gd", "new autoload Scenario"],
+      ["data/meta/achievements.json, data/scenario/scenario.json", "new"],
+      ["scripts/ui/new_game_screen.gd", "modes, seed, modifiers, locks"],
+      ["scripts/ui/records_screen.gd, scenes/records.tscn", "new"],
+      ["scripts/ui/achievement_toast.gd", "new"],
+      ["data/archetypes/archetypes.json, assets/icons/archetypes/", "Hydra, Architect"]
+    ],
+    tests: ["test_phase24b (new)", "full regression"],
+    verify: "Main menu → Records; New Game → try Daily Challenge and Custom Scenario; buy your first upgrade for Hello, World."
   }
 ]);

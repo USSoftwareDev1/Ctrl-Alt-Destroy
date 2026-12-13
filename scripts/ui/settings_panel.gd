@@ -144,6 +144,7 @@ func _build_display() -> void:
 	controls["scheme"] = sc
 	_row(p, "Colour scheme", "The interface's colours: Cyan Command, Phosphor Green, Crimson Protocol (red, black and white), Ember Ops or Arctic White. The screen refreshes to apply it.", sc)
 	_row(p, "Boot sequence", "Play the workstation start-up sequence when the game launches.", _toggle("boot", not bool(_ui.get_value("skip_boot")), func(v): _ui.set_value("skip_boot", not v)))
+	_row(p, "Tutorial prompts", "Objective cards that teach the basics at the start of a new campaign. They switch off by themselves once the tutorial is finished.", _toggle("tutorial", bool(_ui.get_value("tutorial_prompts")), func(v): _ui.set_value("tutorial_prompts", v)))
 	_row(p, "CRT scanlines", "A subtle scanline overlay across the whole interface.", _toggle("crt", bool(_ui.get_value("crt")), func(v): _ui.set_value("crt", v)))
 	var atm := HSlider.new()
 	atm.name = "atmosphere"

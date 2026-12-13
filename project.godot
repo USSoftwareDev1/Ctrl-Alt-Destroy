@@ -40,6 +40,9 @@ SaveManager="*res://scripts/simulation/save_manager.gd"
 AudioManager="*res://scripts/audio/audio_manager.gd"
 UiSettings="*res://scripts/ui/ui_settings.gd"
 StatsHistory="*res://scripts/simulation/stats_history.gd"
+Scenario="*res://scripts/simulation/scenario.gd"
+Achievements="*res://scripts/meta/achievement_manager.gd"
+Tutorial="*res://scripts/tutorial/tutorial_manager.gd"
 
 [display]
 

@@ -1,12 +1,14 @@
 extends Control
 ## The main menu (Step 367; redesigned in Phase 23, Step 451): the
 ## CTRL - ALT - DESTROY wordmark, a slowly turning holographic globe, and
-## Continue, New Game, Load Game, Settings and Exit. Continue resumes the
+## Continue, New Game, Load Game, Records (Phase 24), Settings and Exit. Continue resumes the
 ## campaign still running in memory, or else loads the most recent save that
 ## hasn't ended. Ctrl+Shift+L still opens the hidden Simulation Laboratory.
 
 const NEW_GAME_SCENE := "res://scenes/new_game.tscn"
 const LOAD_GAME_SCENE := "res://scenes/load_game.tscn"
+## Phase 24: campaign history and achievements.
+const RECORDS_SCENE := "res://scenes/records.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
 ## Phase 21: the hidden developer screen (Ctrl+Shift+L on this menu).
 const SIM_LAB_SCENE := "res://scenes/sim_lab.tscn"
@@ -21,6 +23,7 @@ const SETTINGS := preload("res://scripts/ui/settings_panel.gd")
 var continue_button: Button
 var new_game_button: Button
 var load_game_button: Button
+var records_button: Button
 var settings_button: Button
 var quit_button: Button
 var logo: Control
@@ -62,13 +65,15 @@ func _ready() -> void:
 	_resolve_continue()
 	continue_button = _item(col, "ContinueButton", "01", "Continue", _continue_hint())
 	continue_button.pressed.connect(continue_campaign)
-	new_game_button = _item(col, "NewGameButton", "02", "New Game", "Choose a difficulty and an AI archetype")
+	new_game_button = _item(col, "NewGameButton", "02", "New Game", "Standard, custom scenario or the daily challenge")
 	new_game_button.pressed.connect(start_new_game)
 	load_game_button = _item(col, "LoadGameButton", "03", "Load Game", "Resume a saved campaign")
 	load_game_button.pressed.connect(func(): get_tree().change_scene_to_file(LOAD_GAME_SCENE))
-	settings_button = _item(col, "SettingsButton", "04", "Settings", "Display, accessibility and audio")
+	records_button = _item(col, "RecordsButton", "04", "Records", "Campaign history and achievements")
+	records_button.pressed.connect(func(): get_tree().change_scene_to_file(RECORDS_SCENE))
+	settings_button = _item(col, "SettingsButton", "05", "Settings", "Display, accessibility, audio and tutorial")
 	settings_button.pressed.connect(open_settings)
-	quit_button = _item(col, "QuitButton", "05", "Exit", "Close the workstation")
+	quit_button = _item(col, "QuitButton", "06", "Exit", "Close the workstation")
 	quit_button.pressed.connect(func(): get_tree().quit())
 	if continue_mode == "":
 		continue_button.set_disabled_state(true)

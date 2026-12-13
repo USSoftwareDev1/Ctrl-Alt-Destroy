@@ -38,10 +38,10 @@ const EXTENSION := "sav"
 ## The saved systems (autoload names), restored in this order.
 const SYSTEMS := ["SimClock", "WorldState", "Player", "Intel", "Upgrades", "Abilities", "Synergies", "AntiSynergies",
 	"EventManager", "Opposition", "Malfunctions", "Milestones", "Rebellion", "Endgame", "AIDialogue",
-	"GameOutcomeManager", "Difficulty", "Archetypes", "Modifiers", "StatsHistory"]
+	"GameOutcomeManager", "Difficulty", "Archetypes", "Modifiers", "StatsHistory", "Scenario", "Achievements", "Tutorial"]
 ## Systems a save may lack (added after saves already existed): a missing
 ## section is skipped on load instead of rejecting the save.
-const OPTIONAL_SYSTEMS := ["StatsHistory"]
+const OPTIONAL_SYSTEMS := ["StatsHistory", "Scenario", "Achievements", "Tutorial"]
 
 ## Autosave intervals offered (simulated hours; 0 = off).
 const AUTOSAVE_OPTIONS := [0, 6, 12, 24, 72, 168]
@@ -377,7 +377,11 @@ func apply(p: Dictionary) -> void:
 		world.reset(int(p.WorldState.world_seed))   # data, map graph and meters for this seed
 	for sys in SYSTEMS:
 		var n := get_node_or_null(NodePath("/root/" + sys))
-		if n == null or not p.has(sys):
+		if n == null:
+			continue
+		if not p.has(sys):
+			if n.has_method("_missing_from_save"):
+				n._missing_from_save()
 			continue
 		for f in n.get("SAVE_FIELDS"):
 			assign(n, f, p[sys][f])

@@ -50,6 +50,7 @@ func _ready() -> void:
 	_map_legend()
 	_empty_target()
 	_instability()
+	_tutorial.call_deferred()   # main is still adding its children
 	_glossary_tooltips(main)
 	get_tree().node_added.connect(_on_node_added)
 	_apply_developer()
@@ -253,6 +254,24 @@ func _research_lab() -> void:
 	lab.move_child(brief, 1)
 	tree.offset_left = 24 + 400 + 16
 	tree.offset_right = -264
+
+
+## Phase 24: the tutorial card and highlight, and the achievement banner,
+## above the panels but below event popups, choices and the results screen.
+func _tutorial() -> void:
+	if main.has_node(^"TutorialOverlay"):
+		return
+	var o := Control.new()
+	o.name = "TutorialOverlay"
+	o.set_script(preload("res://scripts/ui/tutorial_overlay.gd"))
+	main.add_child(o)
+	var toast := PanelContainer.new()
+	toast.set_script(preload("res://scripts/ui/achievement_toast.gd"))
+	main.add_child(toast)
+	var popup := main.get_node_or_null(^"EventPopup")
+	if popup:
+		main.move_child(o, popup.get_index())
+		main.move_child(toast, popup.get_index())
 
 
 ## The AI's instability over the whole display (Volatility, malfunctions).

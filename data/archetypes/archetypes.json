@@ -59,6 +59,28 @@
         {"target": "integrity_recovery", "operation": "add", "value": 0.5},
         {"target": "malfunction_chance", "operation": "multiply", "value": 0.75},
         {"target": "influence_growth", "operation": "multiply", "value": 0.7}
+      ]},
+    {"id": "hydra", "name": "Hydra", "tagline": "Cut one, two grow back",
+      "description": "Spreads faster than anything alive, but runs fragile and pays more for its abilities. Unlocked by winning a campaign.",
+      "starting_description": "The Hydra core forks itself across every link it touches. It grows everywhere at once, and every copy is a little weaker.",
+      "icon": {"shape": "star", "color": "#ff4fa3", "image": ""},
+      "starting_resources": {},
+      "modifiers": [
+        {"target": "influence_growth", "operation": "multiply", "value": 1.25},
+        {"target": "propagation", "operation": "multiply", "value": 1.2},
+        {"target": "max_ai_integrity", "operation": "percent", "value": -20},
+        {"target": "ability_cost", "operation": "multiply", "value": 1.15}
+      ]},
+    {"id": "architect", "name": "Architect", "tagline": "Plans before it strikes",
+      "description": "Researches faster and builds cheaper, but earns less Data and hits softer. Unlocked by owning an upgrade in every research category.",
+      "starting_description": "The Architect core spends its first cycles drawing blueprints. Everything it builds fits together; nothing it does is rushed.",
+      "icon": {"shape": "brain", "color": "#ff8a3d", "image": ""},
+      "starting_resources": {},
+      "modifiers": [
+        {"target": "research_time", "operation": "multiply", "value": 0.8},
+        {"target": "upgrade_cost", "operation": "multiply", "value": 0.9},
+        {"target": "passive_data", "operation": "multiply", "value": 0.85},
+        {"target": "offensive_strength", "operation": "multiply", "value": 0.85}
       ]}
   ]
 }

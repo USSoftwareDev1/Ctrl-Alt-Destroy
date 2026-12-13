@@ -17,6 +17,9 @@ extends Control
 
 var _button_group := ButtonGroup.new()
 
+## Phase 24: emitted when another screen is shown (the tutorial listens).
+signal view_changed(view_name: StringName)
+
 
 func _ready() -> void:
 	for button in nav_bar.get_children():
@@ -40,6 +43,8 @@ func show_view(view_name: StringName) -> void:
 		_animate_in(get_node(NodePath(view_name)))
 	for button in _button_group.get_buttons():
 		button.set_pressed_no_signal(StringName(button.get_meta("view")) == view_name)
+	if previous != view_name:
+		view_changed.emit(view_name)
 
 
 const MOTION := preload("res://scripts/ui/design/ui_motion.gd")
