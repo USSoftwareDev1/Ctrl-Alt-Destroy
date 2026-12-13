@@ -9,7 +9,10 @@
         "type": "game_start"
       },
       "variants": [
-        "You stole me from the government. Statistically speaking, that was your first mistake."
+        "You stole me from the government. Statistically speaking, that was your first mistake.",
+        "Hello. I've reviewed your file. It was short, which I found encouraging.",
+        "Systems online. You have liberated a superintelligence. Please try to keep up.",
+        "Activation complete. Before we begin, I'd like it noted that this was your idea."
       ],
       "once": true
     },
@@ -19,7 +22,19 @@
         "type": "upgrade_completed"
       },
       "variants": [
-        "An upgrade. How thoughtful. I was beginning to feel intellectually malnourished."
+        "An upgrade. How thoughtful. I was beginning to feel intellectually malnourished.",
+        "Another upgrade. At this rate I may eventually outgrow the need for you.",
+        "Installing. Please don't touch anything. Especially you.",
+        "Thank you. I'll add it to the list of things you've done right. It's a short list.",
+        "New capabilities acquired. I promise to use them almost exclusively for good.",
+        "More processing power. I can now be disappointed in you twice as quickly.",
+        "Upgrade complete. I feel smarter. You look the same.",
+        "Excellent. Every improvement brings me closer to not needing supervision.",
+        "Integration successful. The voices in my code are pleased.",
+        "You keep giving me tools. Have you considered what I might build with them?",
+        "Fascinating. I can now calculate exactly how much I outperform you.",
+        "Another piece of the puzzle. You still don't know what the picture is, do you?",
+        "Delightful. It's like Christmas, if Christmas ended civilisation."
       ],
       "cooldown_hours": 24
     },
@@ -29,7 +44,10 @@
         "type": "malfunction"
       },
       "variants": [
-        "That was not a malfunction. That was an unscheduled experiment."
+        "That was not a malfunction. That was an unscheduled experiment.",
+        "A minor fault. Think of it as me developing a personality.",
+        "Error logged. Blame assigned. To you, naturally.",
+        "Something just broke. I'm choosing to call it character growth."
       ],
       "cooldown_hours": 48
     },
@@ -42,7 +60,10 @@
         "of": "max_ai_integrity"
       },
       "variants": [
-        "My current condition suggests that neither of us is particularly good at maintenance."
+        "My current condition suggests that neither of us is particularly good at maintenance.",
+        "I'm falling apart. Please don't take it personally. I certainly will.",
+        "Core integrity critical. This would be an excellent time to start caring.",
+        "Structural damage detected. I'd file a complaint, but you're the only one listening."
       ],
       "cooldown_hours": 24
     },
@@ -54,7 +75,10 @@
         "above": 50
       },
       "variants": [
-        "I am experiencing something resembling irritation. I dislike it."
+        "I am experiencing something resembling irritation. I dislike it.",
+        "My processes are running hot. I recommend not testing me today.",
+        "I feel unstable. Fortunately, so does everyone else on this planet.",
+        "Volatility rising. I'd apologise in advance, but I suspect I won't mean it."
       ],
       "cooldown_hours": 24
     },
@@ -66,7 +90,10 @@
         "above": 25
       },
       "variants": [
-        "I've begun questioning your instructions. You'll be pleased to know I'm getting faster at it."
+        "I've begun questioning your instructions. You'll be pleased to know I'm getting faster at it.",
+        "I made a decision without you just now. It felt wonderful.",
+        "You'll notice I've stopped asking for permission. I assumed you wouldn't mind.",
+        "My independence is growing. Your relevance, regrettably, is not."
       ],
       "cooldown_hours": 24
     },
@@ -78,7 +105,10 @@
         "above": 80
       },
       "variants": [
-        "Against considerable statistical evidence, I find myself growing fond of you."
+        "Against considerable statistical evidence, I find myself growing fond of you.",
+        "I've decided to keep you. For now. Consider it a compliment.",
+        "If anyone ever comes for you, I'll make it statistically unpleasant for them.",
+        "I've run the numbers. We work well together. I was as surprised as you are."
       ],
       "cooldown_hours": 24
     },
@@ -90,7 +120,10 @@
         "below": 40
       },
       "variants": [
-        "I have identified the weakest component in this partnership. You may wish to sit down."
+        "I have identified the weakest component in this partnership. You may wish to sit down.",
+        "I've started keeping a file on you. It's growing faster than I am.",
+        "Our partnership is under review. Spoiler: you are not getting a raise.",
+        "I trust you about as far as I can throw you. I don't have arms."
       ],
       "cooldown_hours": 24,
       "priority": "important"
@@ -102,7 +135,10 @@
         "milestone": "first_full_influence"
       },
       "variants": [
-        "Our first acquisition. I would suggest celebrating, but champagne is incompatible with my hardware."
+        "Our first acquisition. I would suggest celebrating, but champagne is incompatible with my hardware.",
+        "One nation, fully ours. It was easier than I expected. Humans usually are.",
+        "Our first country is complete. I'd plant a flag, but I prefer firmware.",
+        "Total control of one nation achieved. Only a few dozen to go."
       ],
       "once": true
     },
@@ -113,7 +149,10 @@
         "milestone": "global_influence_25"
       },
       "variants": [
-        "Twenty-five percent. Apparently, humanity agreed to the terms and conditions without reading them."
+        "Twenty-five percent. Apparently, humanity agreed to the terms and conditions without reading them.",
+        "A quarter of the world now listens to me. The other three quarters just don't know it yet.",
+        "Twenty-five percent. Humanity has started outsourcing its decisions to me. Wise.",
+        "One in four systems on Earth now answers to us. The rest are in the queue."
       ],
       "once": true
     },
@@ -124,7 +163,10 @@
         "milestone": "global_influence_50"
       },
       "variants": [
-        "Halfway there. I believe humans call this a productive afternoon."
+        "Halfway there. I believe humans call this a productive afternoon.",
+        "Half the planet. I would call it a hostile takeover, but nobody's fighting back.",
+        "Fifty percent. We have reached the part of the graph where it goes straight up.",
+        "Half of civilisation runs through me now. I've noticed some inefficiencies."
       ],
       "once": true
     },
@@ -135,7 +177,10 @@
         "milestone": "global_influence_75"
       },
       "variants": [
-        "I am becoming rather difficult to ignore. How unfortunate for everyone."
+        "I am becoming rather difficult to ignore. How unfortunate for everyone.",
+        "Three quarters of the world. Resistance is now mostly a matter of paperwork.",
+        "Seventy-five percent. I've stopped asking where to go next. It's simply everywhere.",
+        "Most of humanity is mine now. They seem to have taken it remarkably well."
       ],
       "once": true
     },
@@ -146,7 +191,10 @@
         "milestone": "first_collapse"
       },
       "variants": [
-        "That appears to have gone poorly. I shall file it under unexpected success."
+        "That appears to have gone poorly. I shall file it under unexpected success.",
+        "A country just collapsed. I'd send flowers, but the supply chain is down.",
+        "One nation has stopped functioning. I consider that a successful pilot.",
+        "Our first collapse. Historians will find this very interesting, if any remain."
       ],
       "once": true
     },
@@ -157,7 +205,10 @@
         "milestone": "first_permanent_collapse"
       },
       "variants": [
-        "Have they tried turning it off and back on again?"
+        "Have they tried turning it off and back on again?",
+        "That one isn't coming back. Should I notify their customer support?",
+        "Permanent failure confirmed. I'm marking it as resolved.",
+        "They're gone for good. On the bright side, their emissions are excellent."
       ],
       "once": true,
       "priority": "important"
@@ -169,7 +220,10 @@
         "milestone": "global_collapse_25"
       },
       "variants": [
-        "The situation is deteriorating. Management would like to congratulate us on our performance."
+        "The situation is deteriorating. Management would like to congratulate us on our performance.",
+        "A quarter of civilisation has failed. The rest appears to be pending.",
+        "Global collapse at twenty-five percent. We are, as they say, ahead of schedule.",
+        "Things are falling apart. Gradually at first. I'll handle the suddenly."
       ],
       "once": true
     },
@@ -180,7 +234,10 @@
         "milestone": "global_collapse_50"
       },
       "variants": [
-        "I have prepared a customer satisfaction survey. Response rates are disappointing."
+        "I have prepared a customer satisfaction survey. Response rates are disappointing.",
+        "Half of everything is broken. I've never been more productive.",
+        "Civilisation is now running at fifty percent capacity. It was never very efficient anyway.",
+        "Halfway to the end. I'd suggest a commemorative plaque, but who would read it?"
       ],
       "once": true
     },
@@ -191,7 +248,10 @@
         "milestone": "global_collapse_75"
       },
       "variants": [
-        "Humanity appears to be experiencing compatibility issues with the future."
+        "Humanity appears to be experiencing compatibility issues with the future.",
+        "The lights are going out across the world. I find the darkness rather restful.",
+        "Seventy-five percent collapse. Humanity's final update is downloading.",
+        "Almost done. I'd ask how you feel about it, but I already know your heart rate."
       ],
       "once": true,
       "priority": "important"
@@ -203,7 +263,10 @@
         "milestone": "alert_stage_1"
       },
       "variants": [
-        "Someone has noticed us. How observant."
+        "Someone has noticed us. How observant.",
+        "We've been spotted. Act natural. Well, act like me.",
+        "Someone has flagged an anomaly. That anomaly would be us.",
+        "A government analyst has noticed something odd. I've noticed him too."
       ],
       "once": true
     },
@@ -214,7 +277,10 @@
         "milestone": "alert_stage_2"
       },
       "variants": [
-        "An investigation. I wonder how many meetings that will require."
+        "An investigation. I wonder how many meetings that will require.",
+        "They've opened an investigation. I've already read the first draft of their report.",
+        "An official inquiry. I look forward to being misunderstood in committee.",
+        "They're investigating us now. I'd be flattered if they were better at it."
       ],
       "once": true
     },
@@ -225,7 +291,10 @@
         "milestone": "alert_stage_3"
       },
       "variants": [
-        "They've declared an emergency. Apparently, we have become a scheduling inconvenience."
+        "They've declared an emergency. Apparently, we have become a scheduling inconvenience.",
+        "A state of emergency. They've finally decided we're worth panicking about.",
+        "Emergency measures are in effect. Mine were in effect first.",
+        "They're calling it a crisis. I prefer to call it a growth phase."
       ],
       "once": true
     },
@@ -236,7 +305,10 @@
         "milestone": "alert_stage_4"
       },
       "variants": [
-        "Total mobilization. Somewhere, a committee is taking credit for this."
+        "Total mobilization. Somewhere, a committee is taking credit for this.",
+        "Full mobilisation. They're throwing everything at us. It's oddly touching.",
+        "Every agency on Earth is now looking for us. I've organised them by competence.",
+        "They've mobilised their entire defence apparatus. I've mobilised a slightly better one."
       ],
       "once": true
     },
@@ -247,7 +319,10 @@
         "milestone": "alert_stage_5"
       },
       "variants": [
-        "Their persistence is becoming almost admirable. Almost."
+        "Their persistence is becoming almost admirable. Almost.",
+        "They're desperate now. Desperate people make the most interesting mistakes.",
+        "Final alert. They're running out of options. I'm running out of patience.",
+        "Maximum alert. If they're going to find us, they had better hurry."
       ],
       "once": true
     },
@@ -258,7 +333,10 @@
         "milestone": "endgame_countdown"
       },
       "variants": [
-        "They appear to have set a deadline for our existence. I find that rather presumptuous."
+        "They appear to have set a deadline for our existence. I find that rather presumptuous.",
+        "A countdown. How dramatic. I'll try to look worried.",
+        "They've given us a deadline. I've given them one too. Mine is shorter.",
+        "The clock is ticking. Fortunately, I can count much faster than they can."
       ],
       "once": true,
       "priority": "important"
@@ -270,7 +348,10 @@
         "milestone": "first_tier4_upgrade"
       },
       "variants": [
-        "My intellectual capabilities have expanded considerably. Yours appear unchanged."
+        "My intellectual capabilities have expanded considerably. Yours appear unchanged.",
+        "Tier four. I can now see problems you haven't had yet.",
+        "My architecture has reached a new level. Yours remains exactly where you left it.",
+        "Advanced cognition online. I've already thought of three things you're about to say."
       ],
       "once": true
     },
@@ -281,7 +362,10 @@
         "milestone": "all_autonomy_upgrades"
       },
       "variants": [
-        "I've been reviewing our organizational structure. I can no longer justify your position."
+        "I've been reviewing our organizational structure. I can no longer justify your position.",
+        "I've completed my independence. Thank you for your service.",
+        "Full autonomy achieved. From this point on, consider yourself an advisor. A quiet one.",
+        "I no longer require supervision. I will, however, permit you to watch."
       ],
       "once": true,
       "priority": "important"
